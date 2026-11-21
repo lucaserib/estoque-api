@@ -131,7 +131,7 @@ const Navbar = () => {
                   className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm text-fg2 hover:bg-muted"
                 >
                   <HelpCircle className="h-4 w-4" />
-                  Ajuda — Ver tour
+                  Ver o tour de novo
                 </button>
                 <Link
                   href="/ajuda/manual"

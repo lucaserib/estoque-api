@@ -116,7 +116,7 @@ export function FaturamentoComFreteCard({ periodo = "mes-atual", desde, ate, rot
       }
       toast.success(
         corpo.gravadas > 0
-          ? `${corpo.gravadas} nota(s) atualizada(s)${corpo.completo ? "" : " — clique de novo para continuar"}.`
+          ? `${corpo.gravadas} nota(s) atualizada(s)${corpo.completo ? "" : ". Clique de novo para continuar"}.`
           : "Notas fiscais já estão em dia."
       );
       await carregar();
@@ -267,7 +267,7 @@ export function FaturamentoComFreteCard({ periodo = "mes-atual", desde, ate, rot
                         </td>
                         <td className="px-3 py-2 text-right font-medium text-foreground">{formatBRL(d.comFrete)}</td>
                         <td className="px-5 py-2 text-right">
-                          {d.notasQuantidade > 0 ? formatBRL(d.notasValor) : <span className="text-faint">—</span>}
+                          {d.notasQuantidade > 0 ? formatBRL(d.notasValor) : <span className="text-faint">-</span>}
                         </td>
                       </tr>
                     ))

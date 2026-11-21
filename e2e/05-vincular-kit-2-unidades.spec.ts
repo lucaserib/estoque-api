@@ -38,5 +38,6 @@ test("vincular anúncio de kit com 2 unidades atualiza a composição e o custo 
 
   const linhaVenda = page.locator("tr", { hasText: "200000001020" }).first();
   await expect(linhaVenda).toBeVisible({ timeout: 10_000 });
-  await expect(linhaVenda.locator("text=/—|sem custo/i")).toHaveCount(0);
+  await expect(linhaVenda.locator("td").filter({ hasText: /^\s*-\s*$/ })).toHaveCount(0);
+  await expect(linhaVenda.getByText(/sem custo/i)).toHaveCount(0);
 });

@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { MercadoLivreService } from "@/services/mercadoLivreService";
 
 const MAX_EVENTOS_POR_EXECUCAO = 200;
+const MAX_TENTATIVAS = 5;
 
 export async function GET(request: NextRequest) {
   const authHeader = request.headers.get("authorization");
@@ -15,7 +16,7 @@ export async function GET(request: NextRequest) {
   }
 
   const eventosPendentes = await prisma.mercadoLivreWebhook.findMany({
-    where: { processed: false },
+    where: { processed: false, attempts: { lt: MAX_TENTATIVAS } },
     orderBy: { receivedAt: "asc" },
     take: MAX_EVENTOS_POR_EXECUCAO,
     select: { id: true },

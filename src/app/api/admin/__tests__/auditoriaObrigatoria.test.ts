@@ -3,7 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 const RAIZ = path.resolve(__dirname, "..");
-const POSTS_SEM_ALTERACAO = new Set(["ia/teste/route.ts", "email/publico/route.ts", "email/gerar/route.ts"]);
+const POSTS_SEM_ALTERACAO = new Set(["ia/teste/route.ts", "email/publico/route.ts", "email/gerar/route.ts", "agente/testar/route.ts"]);
 
 function rotas(dir: string): string[] {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entrada) => {

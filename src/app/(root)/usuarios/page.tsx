@@ -273,7 +273,7 @@ export default function UsuariosPage() {
                       )}
                     </DataTableCell>
                     <DataTableCell className="text-muted-foreground">
-                      {ROLE_ESCOPO[usuario.role] || "—"}
+                      {ROLE_ESCOPO[usuario.role] || "-"}
                     </DataTableCell>
                     <DataTableCell numeric className="text-muted-foreground">
                       {new Date(usuario.createdAt).toLocaleDateString("pt-BR")}
@@ -322,10 +322,10 @@ export default function UsuariosPage() {
                     </StatusPill>
                   </DataTableCell>
                   <DataTableCell className="text-muted-foreground">
-                    {ROLE_ESCOPO[convite.role] || "—"}
+                    {ROLE_ESCOPO[convite.role] || "-"}
                   </DataTableCell>
                   <DataTableCell numeric className="text-muted-foreground">
-                    —
+                    -
                   </DataTableCell>
                   <DataTableCell className="pr-4">
                     <div className="flex items-center gap-2">

@@ -217,7 +217,7 @@ export default function FinanceiroPage() {
   const alertas: Array<{ texto: string; href?: string; acao?: string }> = [];
   if (qualidade && qualidade.vendasSemCusto > 0) {
     alertas.push({
-      texto: `${qualidade.vendasSemCusto} venda(s) sem custo do produto (${moeda(qualidade.faturamentoSemCusto)} de faturamento) — o CMV e o lucro estão subestimados.`,
+      texto: `${qualidade.vendasSemCusto} venda(s) sem custo do produto (${moeda(qualidade.faturamentoSemCusto)} de faturamento). O CMV e o lucro estão subestimados.`,
       href: "/financeiro/vendas?soIncompletas=true",
       acao: "Ver vendas",
     });
@@ -247,7 +247,7 @@ export default function FinanceiroPage() {
   const pe = resumoPeriodo?.pontoEquilibrioMes;
   const meta = resumoPeriodo?.metaMes;
   const textoPontoEquilibrio = !pe
-    ? "—"
+    ? "-"
     : pe.motivoIndisponivel === "SEM_DESPESAS_CADASTRADAS"
       ? "Cadastre as despesas fixas"
       : pe.motivoIndisponivel === "MARGEM_NEGATIVA"
@@ -393,7 +393,7 @@ export default function FinanceiroPage() {
                 },
                 {
                   label: "Meta do mês",
-                  value: meta?.percentualMeta != null ? percentual(meta.percentualMeta) : "—",
+                  value: meta?.percentualMeta != null ? percentual(meta.percentualMeta) : "-",
                   note: meta?.metaFaturamentoMensal == null ? "defina em Configurações" : `de ${moeda(meta.metaFaturamentoMensal)}`,
                 },
                 {
@@ -437,7 +437,7 @@ export default function FinanceiroPage() {
             items={[
               {
                 label: carteiraMp?.nome ?? "Mercado Pago",
-                value: carteiraMp ? moeda(carteiraMp.saldoAtual) : "—",
+                value: carteiraMp ? moeda(carteiraMp.saldoAtual) : "-",
                 note: carteiraMp?.precisaAjuste ? "informe o saldo atual em Fluxo de caixa" : "disponível agora",
               },
               { label: "A liberar (Mercado Pago)", value: moeda(carteiraMp?.saldoALiberar ?? 0), note: "vendas aguardando liberação" },
@@ -542,7 +542,7 @@ export default function FinanceiroPage() {
                       #{venda.pedidoExternoId}
                     </Link>
                   </DataTableCell>
-                  <DataTableCell className="max-w-[280px] truncate">{venda.itens[0]?.titulo ?? "—"}</DataTableCell>
+                  <DataTableCell className="max-w-[280px] truncate">{venda.itens[0]?.titulo ?? "-"}</DataTableCell>
                   <DataTableCell>{formatarDataVenda(venda.dataVenda)}</DataTableCell>
                   <DataTableCell numeric>{moeda(venda.calculo.receitaTotal)}</DataTableCell>
                   <DataTableCell numeric emphasis>
@@ -556,7 +556,7 @@ export default function FinanceiroPage() {
       </SectionCard>
 
       <p className="text-center text-xs text-faint">
-        Os números do Financeiro usam a data de criação do pedido no fuso de Brasília — o mesmo critério do Mercado Livre.{" "}
+        Os números do Financeiro usam a data de criação do pedido no fuso de Brasília, o mesmo critério do Mercado Livre.{" "}
         <Link href="/financeiro/conferencia" className="underline">
           Conferir com o Mercado Livre
         </Link>

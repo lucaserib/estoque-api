@@ -53,7 +53,7 @@ export function TesteConexaoIa() {
               texto={
                 m.ok
                   ? `${m.modelo} (${m.papel}) respondeu em ${m.duracaoMs} ms`
-                  : `${m.modelo} (${m.papel}) falhou: ${m.erro}${resultado.workspaceDefinido ? "" : " — se a chave for de usuário (sk-ant-usr), defina ANTHROPIC_WORKSPACE_ID"}`
+                  : `${m.modelo} (${m.papel}) falhou: ${m.erro}${resultado.workspaceDefinido ? "" : ". Se a chave for de usuário (sk-ant-usr), defina ANTHROPIC_WORKSPACE_ID"}`
               }
             />
           ))}

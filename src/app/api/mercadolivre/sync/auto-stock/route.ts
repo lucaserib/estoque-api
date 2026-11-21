@@ -4,6 +4,11 @@ import { prisma } from "@/lib/prisma";
 import { MercadoLivreService } from "@/services/mercadoLivreService";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
 import { permissaoErrorResponse } from "@/lib/permissoes";
+import {
+  INCLUDE_PRODUTO_PARA_ENVIO,
+  anuncioRecebeEnvioAutomatico,
+  estoqueParaEnvio,
+} from "@/modules/catalogo/envioEstoqueMl";
 
 export async function POST(request: NextRequest) {
   try {
@@ -58,28 +63,7 @@ export async function POST(request: NextRequest) {
 
       const produtosML = await prisma.produtoMercadoLivre.findMany({
         where: whereClause,
-        include: {
-          produto: {
-            include: {
-              estoques: {
-                where: { armazem: { tipo: "LOCAL" } },
-                select: { quantidade: true },
-              },
-              componentes: {
-                include: {
-                  produto: {
-                    include: {
-                      estoques: {
-                        where: { armazem: { tipo: "LOCAL" } },
-                        select: { quantidade: true },
-                      },
-                    },
-                  },
-                },
-              },
-            },
-          },
-        },
+        include: { produto: { include: INCLUDE_PRODUTO_PARA_ENVIO } },
       });
 
       let syncedItems = 0;
@@ -88,35 +72,11 @@ export async function POST(request: NextRequest) {
       const ENVIO_MIN_INTERVALO_MS = 10 * 60 * 1000;
 
       for (const produtoML of produtosML) {
-        if (!produtoML.produto) continue;
-
-        const isFulfillment =
-          produtoML.mlLogisticType === "fulfillment" ||
-          produtoML.mlShippingMode === "fulfillment";
-        if (isFulfillment) continue;
+        if (!produtoML.produto || !anuncioRecebeEnvioAutomatico(produtoML)) continue;
+        const computedStock = estoqueParaEnvio(produtoML.produto);
+        if (computedStock === null) continue;
 
         try {
-          let computedStock: number;
-          if (
-            produtoML.produto.isKit &&
-            produtoML.produto.componentes.length > 0
-          ) {
-            computedStock = Math.min(
-              ...produtoML.produto.componentes.map((componente) => {
-                const estoqueComponente = componente.produto.estoques.reduce(
-                  (sum, estoque) => sum + estoque.quantidade,
-                  0
-                );
-                return Math.floor(estoqueComponente / componente.quantidade);
-              })
-            );
-          } else {
-            computedStock = produtoML.produto.estoques.reduce(
-              (sum, estoque) => sum + estoque.quantidade,
-              0
-            );
-          }
-
           const currentMLStock = produtoML.mlAvailableQuantity;
           const diff = computedStock - currentMLStock;
 

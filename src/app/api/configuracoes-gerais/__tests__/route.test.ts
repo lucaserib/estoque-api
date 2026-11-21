@@ -80,3 +80,32 @@ describe("PATCH /api/configuracoes-gerais", () => {
     expect(chamada.update.avgDeliveryDaysPadrao).toBe(10);
   });
 });
+
+describe("PATCH /api/configuracoes-gerais por papel", () => {
+  it("só o administrador muda nome e logo da loja", async () => {
+    for (const role of ["COMPRAS", "ESTOQUE", "VENDAS", "LEITURA"]) {
+      verifyUserMock.mockResolvedValue({ contaId: "conta-1", role });
+      const response = await PATCH(criarRequestPATCH({ nomeLoja: "Outra" }) as never);
+      expect(response.status).toBe(403);
+      const response2 = await PATCH(criarRequestPATCH({ logoUrl: null }) as never);
+      expect(response2.status).toBe(403);
+    }
+    expect(upsertMock).not.toHaveBeenCalled();
+  });
+
+  it("prazo padrão de reposição só para quem edita pedidos de compra", async () => {
+    upsertMock.mockResolvedValue({ aliquotaImposto: 0, nomeLoja: null, logoUrl: null, tema: "SISTEMA", avgDeliveryDaysPadrao: 9 });
+    verifyUserMock.mockResolvedValue({ contaId: "conta-1", role: "VENDAS" });
+    expect((await PATCH(criarRequestPATCH({ avgDeliveryDaysPadrao: 9 }) as never)).status).toBe(403);
+    verifyUserMock.mockResolvedValue({ contaId: "conta-1", role: "COMPRAS" });
+    expect((await PATCH(criarRequestPATCH({ avgDeliveryDaysPadrao: 9 }) as never)).status).toBe(200);
+  });
+
+  it("logo só aceita endereço do armazenamento de imagens do Skubo", async () => {
+    const externa = await PATCH(criarRequestPATCH({ logoUrl: "https://exemplo.com/logo.png" }) as never);
+    expect(externa.status).toBe(400);
+    upsertMock.mockResolvedValue({ aliquotaImposto: 0, nomeLoja: null, logoUrl: null, tema: "SISTEMA", avgDeliveryDaysPadrao: 7 });
+    const remover = await PATCH(criarRequestPATCH({ logoUrl: null }) as never);
+    expect(remover.status).toBe(200);
+  });
+});

@@ -2,6 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { put, del } from "@vercel/blob";
 import { verifyUser } from "@/helpers/verifyUser";
 import { prisma } from "@/lib/prisma";
+import { permissaoErrorResponse } from "@/lib/permissoes";
+import {
+  armazenamentoDeImagensConfigurado,
+  armazenamentoIndisponivelResponse,
+  urlDoArmazenamentoDeImagens,
+} from "@/lib/armazenamentoImagens";
 
 interface AvatarResponse {
   image: string;
@@ -13,7 +19,6 @@ interface AvatarError {
 }
 
 const MAX_SIZE_BYTES = 2 * 1024 * 1024;
-const BLOB_HOST_FRAGMENT = ".public.blob.vercel-storage.com";
 
 const EXTENSION_BY_TYPE: Record<string, string> = {
   "image/jpeg": "jpg",
@@ -62,6 +67,7 @@ export async function POST(
 ): Promise<NextResponse<AvatarResponse | AvatarError>> {
   try {
     const user = await verifyUser(request);
+    if (!armazenamentoDeImagensConfigurado()) return armazenamentoIndisponivelResponse();
 
     const formData = await request.formData();
     const file = formData.get("file");
@@ -108,7 +114,7 @@ export async function POST(
       data: { image: blob.url },
     });
 
-    if (imagemAnterior && imagemAnterior.includes(BLOB_HOST_FRAGMENT)) {
+    if (imagemAnterior && urlDoArmazenamentoDeImagens(imagemAnterior)) {
       try {
         await del(imagemAnterior);
       } catch (deleteError) {
@@ -118,6 +124,8 @@ export async function POST(
 
     return NextResponse.json({ image: blob.url });
   } catch (error) {
+    const respostaAcesso = permissaoErrorResponse(error);
+    if (respostaAcesso) return respostaAcesso;
     console.error("Erro ao enviar avatar:", error);
     return NextResponse.json(
       { error: "Erro interno do servidor" },

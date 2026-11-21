@@ -16,7 +16,7 @@ const ROTULOS_ORIGEM: Record<string, string> = {
 };
 
 function pct(valor: number | null) {
-  return valor === null ? "—" : formatPercent(valor * 100, 1);
+  return valor === null ? "-" : formatPercent(valor * 100, 1);
 }
 
 function Funil({ funil }: { funil: MetricasComerciais["funil"] }) {
@@ -72,7 +72,7 @@ export function PainelComercial({ comercial }: { comercial: MetricasComerciais }
           note={`Receita: ${pct(receita.churnReceita)}`}
           status={(receita.churnLogo ?? 0) > 0.05 ? "warning" : "neutral"}
         />
-        <StatCard icon={Gift} label="Fator de indicação" value={comercial.fatorIndicacao === null ? "—" : comercial.fatorIndicacao.toFixed(2)} note="Indicações pagas ÷ assinantes" />
+        <StatCard icon={Gift} label="Fator de indicação" value={comercial.fatorIndicacao === null ? "-" : comercial.fatorIndicacao.toFixed(2)} note="Indicações pagas ÷ assinantes" />
       </div>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <StatCard icon={Wallet} label="Perguntas da IA vendidas (mês)" value={formatBRL(creditos.receitaMesCentavos)} note={`${creditos.vendasMes} venda(s)`} />

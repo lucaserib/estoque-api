@@ -168,7 +168,10 @@ export async function aplicarDetalheProdutoBling(params: {
   const imagemInfo = BlingService.extractImageInfo(detalhe);
   let imagemUrl = imagemInfo?.url ?? null;
   if (imagemInfo?.temporaria) {
-    imagemUrl = (await rehostTemporaryImage(imagemInfo.url, sku)) ?? imagemInfo.url;
+    const atual = existenteId
+      ? await prisma.produto.findUnique({ where: { id: existenteId }, select: { imagemUrl: true } })
+      : null;
+    imagemUrl = (await rehostTemporaryImage(imagemInfo.url, atual?.imagemUrl)) ?? imagemInfo.url;
   }
 
   const dadosComuns = {
@@ -267,11 +270,11 @@ export async function sincronizarProdutoUnico(
         }
       }
       throw new BlingProdutoIgnorado(
-        `"${detalhe.nome}" é pai de variações no Bling — ${importadas} variação(ões) importada(s) com o próprio SKU.`
+        `"${detalhe.nome}" é pai de variações no Bling. ${importadas} variação(ões) importada(s) com o próprio SKU.`
       );
     }
     throw new BlingProdutoIgnorado(
-      `"${detalhe.nome}" (id ${blingProdutoId}) está sem código (SKU) no Bling — preencha o código no Bling para ele entrar no estoque.`
+      `"${detalhe.nome}" (id ${blingProdutoId}) está sem código (SKU) no Bling. Preencha o código no Bling para ele entrar no estoque.`
     );
   }
   const sku = normalizeSku(skuBruto);
@@ -294,7 +297,7 @@ export async function sincronizarProdutoUnico(
       existente = { id: skuOcupado.id };
     } else if (skuOcupado) {
       throw new Error(
-        `SKU ${sku} já pertence ao produto ${skuOcupado.blingId} do Bling — há dois cadastros ativos no Bling com o mesmo SKU.`
+        `SKU ${sku} já pertence ao produto ${skuOcupado.blingId} do Bling. Há dois cadastros ativos no Bling com o mesmo SKU.`
       );
     }
   }

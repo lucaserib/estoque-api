@@ -66,7 +66,7 @@ function mesAtualString(): string {
 }
 
 function formatarValorDivergencia(campo: string, valor: number | string | null): string {
-  if (valor == null) return "—";
+  if (valor == null) return "-";
   if (campo === "faturamento" || campo === "tarifa") return moeda(Number(valor));
   if (campo === "data") {
     return new Date(String(valor)).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" });

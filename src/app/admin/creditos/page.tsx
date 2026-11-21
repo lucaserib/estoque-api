@@ -37,7 +37,7 @@ export default function AdminCreditosPage() {
         <StatCard
           icon={Coins}
           label="Custo por pergunta (mês)"
-          value={dados.mes.custoPorPerguntaCentavos === null ? "—" : formatBRL(Math.round(dados.mes.custoPorPerguntaCentavos))}
+          value={dados.mes.custoPorPerguntaCentavos === null ? "-" : formatBRL(Math.round(dados.mes.custoPorPerguntaCentavos))}
           note={`Custo total ${formatBRL(dados.mes.custoCentavos)}`}
         />
         <StatCard icon={TrendingUp} label="Perguntas em aberto" value={formatNumberBR(dados.totalSaldoEmAberto)} note="Saldo válido de todas as contas" />
@@ -49,8 +49,8 @@ export default function AdminCreditosPage() {
             p.nome,
             formatNumberBR(p.vendas),
             formatBRL(p.receitaCentavos),
-            p.custoEstimadoCentavos === null ? "—" : formatBRL(p.custoEstimadoCentavos),
-            p.margemCentavos === null ? "—" : formatBRL(p.margemCentavos),
+            p.custoEstimadoCentavos === null ? "-" : formatBRL(p.custoEstimadoCentavos),
+            p.margemCentavos === null ? "-" : formatBRL(p.margemCentavos),
           ])}
           vazio="Nenhum pacote vendido ainda."
         />

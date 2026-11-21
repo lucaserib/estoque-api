@@ -9,7 +9,7 @@ import { useTheme } from "next-themes";
 import { useSession } from "next-auth/react";
 import { TourSlides } from "@/components/onboarding/TourSlides";
 import { InstalarCelularBanner } from "@/components/InstalarCelularBanner";
-import { AssistenteIa } from "@/components/ia/AssistenteIa";
+import { Kubo } from "@/components/agente/Kubo";
 import { NovaTarefaGlobal } from "@/components/operacao/NovaTarefa";
 import { EVENTO_ABRIR_TOUR } from "@/lib/eventosCliente";
 import { BannerConfirmarEmail } from "@/components/conta/BannerConfirmarEmail";
@@ -70,7 +70,7 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
 
       <BottomNav />
       <InstalarCelularBanner />
-      {status === "authenticated" && <AssistenteIa />}
+      {status === "authenticated" && <Kubo />}
       {status === "authenticated" && <NovaTarefaGlobal />}
 
       <TourSlides open={tourAberto} onOpenChange={setTourAberto} onConcluido={marcarTourVisto} />

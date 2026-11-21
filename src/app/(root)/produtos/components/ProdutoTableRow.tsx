@@ -14,6 +14,8 @@ import { formatBRL } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { InlineStockAdjust } from "./InlineStockAdjust";
 import type { Pendencia } from "@/lib/pendencias";
+import { BotaoResolverComKubo } from "@/components/agente/BotaoResolverComKubo";
+import { chavePerguntaDaPendencia, kuboResolvePendencia } from "@/components/agente/eventos";
 
 interface ArmazemOption {
   id: string;
@@ -187,7 +189,7 @@ export const ProdutoTableRow = memo<ProdutoTableRowProps>(
 
         <DataTableCell>
           {pendencias.length === 0 ? (
-            <span className="text-xs text-muted-foreground">—</span>
+            <span className="text-xs text-muted-foreground">-</span>
           ) : (
             <div
               className="flex flex-wrap gap-1"
@@ -201,6 +203,11 @@ export const ProdutoTableRow = memo<ProdutoTableRowProps>(
               {pendencias.length > 3 && (
                 <StatusPill tone="neutral">+{pendencias.length - 3}</StatusPill>
               )}
+              {(() => {
+                const resolvivel = pendencias.find((p) => kuboResolvePendencia(p.codigo));
+                const chave = resolvivel ? chavePerguntaDaPendencia(resolvivel.codigo, produto.id) : null;
+                return chave ? <BotaoResolverComKubo perguntaChave={chave} rotulo="Resolver" variant="ghost" className="h-6 px-1.5 text-xs text-primary" /> : null;
+              })()}
             </div>
           )}
         </DataTableCell>

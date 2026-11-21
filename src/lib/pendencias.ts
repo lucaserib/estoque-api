@@ -120,7 +120,7 @@ export function calcularPendencias(
       codigo: "SEM_PRAZO_FORNECEDOR",
       severidade: "atencao",
       mensagem:
-        "Fornecedor principal sem prazo de entrega — a reposição usa o padrão",
+        "Fornecedor principal sem prazo de entrega, a reposição usa o padrão",
       acao: "Definir prazo de entrega",
     });
   }

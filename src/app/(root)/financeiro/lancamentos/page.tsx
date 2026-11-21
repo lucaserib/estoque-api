@@ -318,7 +318,7 @@ function LancamentosPageContent() {
     return grupos;
   }, [categorias]);
 
-  const nomeCategoria = (id: string) => categorias.find((c) => c.id === id)?.nome ?? "—";
+  const nomeCategoria = (id: string) => categorias.find((c) => c.id === id)?.nome ?? "-";
 
   function OpcoesCategoria() {
     return (
@@ -602,7 +602,7 @@ function LancamentosPageContent() {
       <PageHeader
         eyebrow="Financeiro"
         title="Lançamentos"
-        subtitle="Contas a pagar e a receber — únicas, recorrentes ou parceladas."
+        subtitle="Contas a pagar e a receber: únicas, recorrentes ou parceladas."
         actions={podeEditarFinanceiro ? <Button onClick={abrirCriacao}>Novo lançamento</Button> : undefined}
       />
 
@@ -703,7 +703,7 @@ function LancamentosPageContent() {
                       )}
                     </DataTableCell>
                     <DataTableCell>{lancamento.categoria?.nome ?? nomeCategoria(lancamento.categoriaId)}</DataTableCell>
-                    <DataTableCell>{lancamento.contaFinanceira?.nome ?? "—"}</DataTableCell>
+                    <DataTableCell>{lancamento.contaFinanceira?.nome ?? "-"}</DataTableCell>
                     <DataTableCell>{formatDateBR(lancamento.vencimento)}</DataTableCell>
                     <DataTableCell><StatusPill tone={tone}>{rotulo}</StatusPill></DataTableCell>
                     <DataTableCell numeric className={cor}>{sinal} {formatBRL(lancamento.valor)}</DataTableCell>

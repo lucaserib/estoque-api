@@ -26,7 +26,7 @@ export function DeltaIndicator({ delta, label, className, inverse = false }: Del
         className
       )}
     >
-      {isEmpty ? "—" : `${delta > 0 ? "▲" : "▼"} ${formatPercent(Math.abs(delta))}`}
+      {isEmpty ? "-" : `${delta > 0 ? "▲" : "▼"} ${formatPercent(Math.abs(delta))}`}
       {label && <span className="font-normal opacity-70">{label}</span>}
     </span>
   );

@@ -245,7 +245,7 @@ export default function ImportarEstoquePage() {
               <p className="text-sm text-muted-foreground">
                 Colunas esperadas: <strong>sku</strong>, <strong>quantidade</strong>,{" "}
                 <strong>custoMedio</strong> (em reais, opcional) e{" "}
-                <strong>armazem</strong> (nome — criado automaticamente se não
+                <strong>armazem</strong> (nome, criado sozinho se não
                 existir). O SKU precisa já existir em Produtos.
               </p>
 
@@ -334,17 +334,17 @@ export default function ImportarEstoquePage() {
                 <DataTableBody>
                   {linhas.map((linha, index) => (
                     <DataTableRow key={index} className={!linha.valida ? "bg-destructive/5" : undefined}>
-                      <DataTableCell className="pl-4">{linha.sku || "—"}</DataTableCell>
+                      <DataTableCell className="pl-4">{linha.sku || "-"}</DataTableCell>
                       {modo === "completo" && (
                         <DataTableCell numeric>{linha.quantidade}</DataTableCell>
                       )}
                       <DataTableCell numeric>
                         {linha.custoMedio !== undefined
                           ? (linha.custoMedio / 100).toFixed(2)
-                          : "—"}
+                          : "-"}
                       </DataTableCell>
                       {modo === "completo" && (
-                        <DataTableCell>{linha.armazem || "—"}</DataTableCell>
+                        <DataTableCell>{linha.armazem || "-"}</DataTableCell>
                       )}
                       <DataTableCell className="pr-4">
                         {linha.valida ? (

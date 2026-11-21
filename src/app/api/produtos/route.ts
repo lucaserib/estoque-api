@@ -8,6 +8,9 @@ import { normalizeSku } from "@/lib/sku";
 import { normalizeImageUrl } from "@/lib/imageUrl";
 import { Prisma } from "@prisma/client";
 import { exigirPermissao, permissaoErrorResponse, podeVer } from "@/lib/permissoes";
+import { contextoDaTela } from "@/modules/cadastro/telas";
+import { respostaErroCadastro } from "@/modules/cadastro/contexto";
+import { type DadosCustoManual, criarProdutoSimples, dadosDeCustoManual } from "@/modules/cadastro/produtos";
 
 const safeEANConversion = (ean: string | null): bigint | null => {
   if (!ean) return null;
@@ -274,22 +277,16 @@ export async function POST(req: NextRequest) {
         headers: { "Content-Type": "application/json" },
       });
     } else {
-      const novoProduto = await prisma.produto.create({
-        data: {
-          userId: user.contaId,
+      const criado = await criarProdutoSimples(
+        contextoDaTela(user),
+        {
           nome,
           sku,
-          ean: safeEANConversion(ean),
-          isKit: false,
-          descricao: descricao || null,
-          marca: marca || null,
-          categoria: categoria || null,
-          pesoGramas: pesoGramas ?? null,
-          alturaCm: alturaCm ?? null,
-          larguraCm: larguraCm ?? null,
-          comprimentoCm: comprimentoCm ?? null,
+          detalhes: { descricao, marca, categoria, pesoGramas, alturaCm, larguraCm, comprimentoCm },
         },
-      });
+        { eanSemValidar: safeEANConversion(ean) }
+      );
+      const novoProduto = await prisma.produto.findUniqueOrThrow({ where: { id: criado.alvoId } });
       return new Response(JSON.stringify(serializeWithEAN(novoProduto)), {
         status: 201,
         headers: { "Content-Type": "application/json" },
@@ -348,7 +345,7 @@ export async function PUT(req: NextRequest) {
       );
     }
 
-    let dadosCusto: { custoMedio: number; custoOrigem: "MANUAL" } | undefined;
+    let dadosCusto: DadosCustoManual | undefined;
     if (custoMedio !== undefined) {
       exigirPermissao(user.role, "VER_CUSTO");
       if (
@@ -361,7 +358,7 @@ export async function PUT(req: NextRequest) {
         );
       }
       if (custoMedio !== null) {
-        dadosCusto = { custoMedio: Math.round(custoMedio), custoOrigem: "MANUAL" };
+        dadosCusto = dadosDeCustoManual(custoMedio);
       }
     }
 

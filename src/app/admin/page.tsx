@@ -203,7 +203,7 @@ export default function AdminVisaoGeralPage() {
               <StatCard icon={TrendingUp} label="Margem das perguntas (mês)" value={formatBRLReais(dados.ia.margemMensal)}
                 status={dados.ia.margemMensal < 0 ? "destructive" : "success"} note="Receita − custo estimado" />
               <StatCard icon={Users} label="Teste da IA → compra"
-                value={dados.ia.conversaoTeste !== null ? formatPercent(dados.ia.conversaoTeste * 100, 0) : "—"}
+                value={dados.ia.conversaoTeste !== null ? formatPercent(dados.ia.conversaoTeste * 100, 0) : "-"}
                 note={`${dados.ia.testesIniciados} conta(s) com perguntas de teste`} />
             </div>
             <div className="grid gap-4 xl:grid-cols-[1.4fr_1fr]">

@@ -54,7 +54,7 @@ describe("resolverFornecedorPrincipalBling", () => {
       fornecedorId: null,
       precoCusto: null,
       codigo: undefined,
-      permissaoFaltando: "Produtos — fornecedores (leitura)",
+      permissaoFaltando: "Produtos: fornecedores (leitura)",
     });
   });
 

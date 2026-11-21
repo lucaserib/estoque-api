@@ -125,6 +125,23 @@ describe("explicações estruturadas", () => {
     expect(parametros.formato).toMatchObject({ type: "object", required: ["resumo", "motivos"] });
   });
 
+  it("tira travessão e frase de IA de todo campo de texto e manda a regra no prompt", async () => {
+    const p = provedor(
+      JSON.stringify({
+        resumo: "Em resumo, a margem caiu — o frete subiu.",
+        motivos: [{ titulo: "Frete — Full", detalhe: "Claro! Subiu R$ 800." }],
+      })
+    );
+    const r = (await explicarVariacao({ ...admin, contaId: "conta-humano" }, "30", p as never, agora)) as {
+      resumo: string;
+      motivos: Array<{ titulo: string; detalhe: string }>;
+    };
+    expect(r.resumo).toBe("A margem caiu, o frete subiu.");
+    expect(r.motivos[0]).toEqual({ titulo: "Frete. Full", detalhe: "Subiu R$ 800." });
+    const parametros = (p.criarMensagem.mock.calls[0] as unknown as [Record<string, unknown>])[0];
+    expect(String(parametros.sistemaFixo)).toContain("Nunca use travessão");
+  });
+
   it("explicar variação é só para quem vê o Financeiro", async () => {
     await expect(explicarVariacao({ id: "u", contaId: "c2", role: "COMPRAS" }, "7", provedor("{}") as never, agora)).rejects.toThrow();
   });

@@ -21,7 +21,7 @@ export default function RootGroupError({
     <div className="mx-auto w-full flex min-h-[60vh] max-w-2xl items-center justify-center">
       <ErrorState
         title="Essa tela não carregou"
-        description="Nossa equipe já foi notificada — tente de novo ou volte para o início."
+        description="Nossa equipe já foi avisada. Tente de novo ou volte para o início."
         onRetry={reset}
         actionHref="/dashboard"
         actionLabel="Voltar para o início →"

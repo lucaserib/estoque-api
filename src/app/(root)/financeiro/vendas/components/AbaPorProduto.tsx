@@ -237,7 +237,7 @@ export function AbaPorProduto() {
                       <StatusPill tone="warning" className="ml-1">sem custo</StatusPill>
                     )}
                   </DataTableCell>
-                  <DataTableCell numeric>{produto.roiSobreCmv != null ? formatPercent(produto.roiSobreCmv * 100) : "—"}</DataTableCell>
+                  <DataTableCell numeric>{produto.roiSobreCmv != null ? formatPercent(produto.roiSobreCmv * 100) : "-"}</DataTableCell>
                   <DataTableCell numeric emphasis>{formatBRL(produto.lucroLiquido)}</DataTableCell>
                   <DataTableCell>
                     <StatusPill tone={TOM_ABC[produto.curvaAbc]}>{produto.curvaAbc}</StatusPill>

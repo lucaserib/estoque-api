@@ -59,7 +59,7 @@ const VAZIA: Campanha = {
 const OPCOES = {
   situacoes: [["TESTE", "Em teste"], ["ATIVA", "Ativa"], ["INADIMPLENTE", "Inadimplente"], ["VENCIDA", "Vencida"], ["CANCELADA", "Cancelada"]],
   planos: [["MONTHLY", "Mensal"], ["ANNUAL", "Anual"], ["SEM", "Sem plano"]],
-  faixas: [["ATE_30", "Até 30"], ["DE_31_A_200", "31–200"], ["DE_201_A_700", "201–700"], ["DE_701_A_1500", "701–1.500"], ["MAIS_DE_1500", "Mais de 1.500"]],
+  faixas: [["ATE_30", "Até 30"], ["DE_31_A_200", "31 a 200"], ["DE_201_A_700", "201 a 700"], ["DE_701_A_1500", "701 a 1.500"], ["MAIS_DE_1500", "Mais de 1.500"]],
   canais: [["MERCADO_LIVRE", "Mercado Livre"], ["SHOPEE", "Shopee"], ["AMAZON", "Amazon"], ["LOJA_PROPRIA", "Loja própria"], ["OUTROS", "Outros"]],
   comoConheceu: [["INSTAGRAM", "Instagram"], ["YOUTUBE", "YouTube"], ["INDICACAO", "Indicação"], ["GOOGLE", "Google"], ["GRUPO_WHATSAPP", "Grupo de WhatsApp"], ["OUTRO", "Outro"]],
 } as const;

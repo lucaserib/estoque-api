@@ -38,13 +38,13 @@ const TITULOS: Record<TipoAcao, string> = {
   "cancelar-assinatura": "Cancelar a assinatura no Mercado Pago",
   "teste-interno": "Conta de teste interno",
   bloquear: "Bloquear a conta",
-  desbloquear: "Desbloquear a conta",
+  desbloquear: "Liberar a conta",
   "reenviar-email": "Reenviar e-mail",
   "executar-exclusao": "Excluir a conta (LGPD)",
 };
 
 function data(valor: string | null | undefined) {
-  return valor ? formatDateBR(valor) : "—";
+  return valor ? formatDateBR(valor) : "-";
 }
 
 export default function AdminContaDetalhePage() {
@@ -138,7 +138,7 @@ export default function AdminContaDetalhePage() {
             <Button size="sm" variant="outline" onClick={() => abrir("cancelar-assinatura")}>Cancelar assinatura</Button>
           )}
           {conta.bloqueadoEm ? (
-            <Button size="sm" variant="outline" onClick={() => abrir("desbloquear")}>Desbloquear</Button>
+            <Button size="sm" variant="outline" onClick={() => abrir("desbloquear")}>Liberar</Button>
           ) : (
             <Button size="sm" variant="outline" className="text-destructive-text" onClick={() => abrir("bloquear")}>Bloquear</Button>
           )}
@@ -155,9 +155,9 @@ export default function AdminContaDetalhePage() {
             <dt className="text-muted-foreground">Situação</dt>
             <dd>{rotuloSituacao.texto}{situacao.podeUsar ? "" : " (sem acesso)"}</dd>
             <dt className="text-muted-foreground">Plano</dt>
-            <dd>{assinatura?.plan === "ANNUAL" ? "Anual" : assinatura?.plan === "MONTHLY" ? "Mensal" : "—"}</dd>
+            <dd>{assinatura?.plan === "ANNUAL" ? "Anual" : assinatura?.plan === "MONTHLY" ? "Mensal" : "-"}</dd>
             <dt className="text-muted-foreground">Preço contratado</dt>
-            <dd>{assinatura?.precoContratadoCentavos ? formatBRL(assinatura.precoContratadoCentavos) : "—"}</dd>
+            <dd>{assinatura?.precoContratadoCentavos ? formatBRL(assinatura.precoContratadoCentavos) : "-"}</dd>
             <dt className="text-muted-foreground">Fim do teste</dt>
             <dd>{data(assinatura?.trialEndsAt)}</dd>
             <dt className="text-muted-foreground">Período até</dt>
@@ -173,21 +173,21 @@ export default function AdminContaDetalhePage() {
         <PainelAdmin titulo="Perfil e origem">
           <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
             <dt className="text-muted-foreground">WhatsApp</dt>
-            <dd>{perfil?.whatsapp ?? "—"}</dd>
+            <dd>{perfil?.whatsapp ?? "-"}</dd>
             <dt className="text-muted-foreground">Pedidos/mês</dt>
-            <dd>{perfil?.faixaPedidosMes ?? "—"}</dd>
+            <dd>{perfil?.faixaPedidosMes ?? "-"}</dd>
             <dt className="text-muted-foreground">Canais</dt>
-            <dd>{perfil?.canais?.join(", ") || "—"}</dd>
+            <dd>{perfil?.canais?.join(", ") || "-"}</dd>
             <dt className="text-muted-foreground">Como conheceu</dt>
-            <dd>{perfil?.comoConheceu ?? "—"}</dd>
+            <dd>{perfil?.comoConheceu ?? "-"}</dd>
             <dt className="text-muted-foreground">UTM</dt>
-            <dd className="break-all">{[perfil?.utmSource, perfil?.utmMedium, perfil?.utmCampaign].filter(Boolean).join(" / ") || "—"}</dd>
+            <dd className="break-all">{[perfil?.utmSource, perfil?.utmMedium, perfil?.utmCampaign].filter(Boolean).join(" / ") || "-"}</dd>
             <dt className="text-muted-foreground">Entrada</dt>
-            <dd className="break-all">{perfil?.paginaEntrada ?? "—"}</dd>
+            <dd className="break-all">{perfil?.paginaEntrada ?? "-"}</dd>
             <dt className="text-muted-foreground">Veio de</dt>
-            <dd className="break-all">{perfil?.referrer ?? "—"}</dd>
+            <dd className="break-all">{perfil?.referrer ?? "-"}</dd>
             <dt className="text-muted-foreground">Código de indicação</dt>
-            <dd>{perfil?.codigoIndicacao ?? "—"}</dd>
+            <dd>{perfil?.codigoIndicacao ?? "-"}</dd>
             <dt className="text-muted-foreground">Integrações</dt>
             <dd>
               {detalhe.integracoes.mercadoLivre.map((m: Detalhe) => `ML ${m.nickname}${m.isActive ? "" : " (inativa)"}`).join(", ") || "Sem ML"}
@@ -234,7 +234,7 @@ export default function AdminContaDetalhePage() {
         <PainelAdmin titulo="Indicações feitas">
           <TabelaAdmin
             colunas={[{ titulo: "Indicado" }, { titulo: "Status" }, { titulo: "Motivo" }]}
-            linhas={indicacoes.feitas.map((i: Detalhe) => [i.indicadoEmail ?? i.indicado, i.status, i.motivoInvalidacao ?? "—"])}
+            linhas={indicacoes.feitas.map((i: Detalhe) => [i.indicadoEmail ?? i.indicado, i.status, i.motivoInvalidacao ?? "-"])}
             vazio="Nenhuma indicação."
           />
           {indicacoes.recebida && (
@@ -306,8 +306,8 @@ export default function AdminContaDetalhePage() {
         <TabelaAdmin
           colunas={[{ titulo: "Data" }, { titulo: "Quem" }, { titulo: "Ação" }, { titulo: "Motivo" }]}
           linhas={[
-            ...detalhe.auditoria.admin.map((a: Detalhe) => [data(a.createdAt), a.adminEmail, a.acao, a.motivo ?? "—"]),
-            ...detalhe.auditoria.conta.map((a: Detalhe) => [data(a.createdAt), "equipe da loja", a.acao, "—"]),
+            ...detalhe.auditoria.admin.map((a: Detalhe) => [data(a.createdAt), a.adminEmail, a.acao, a.motivo ?? "-"]),
+            ...detalhe.auditoria.conta.map((a: Detalhe) => [data(a.createdAt), "equipe da loja", a.acao, "-"]),
           ]}
           vazio="Sem registros."
         />

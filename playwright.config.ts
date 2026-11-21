@@ -31,6 +31,8 @@ export default defineConfig({
       MP_PROVEDOR_FALSO: "1",
       RATE_LIMIT_BANCO: "0",
       PLATFORM_ADMIN_EMAILS: process.env.PLATFORM_ADMIN_EMAILS ?? "e2e-admin@skubo.test",
+      AGENTE_AUDIO: process.env.AGENTE_AUDIO ?? "0",
+      STT_PROVEDOR: process.env.STT_PROVEDOR ?? "falso",
     },
   },
   projects: [

@@ -73,11 +73,11 @@ const GestaoPedidos = () => {
   };
 
   const statItems: StatCardItem[] = [
-    { label: "Pedidos pendentes", value: isLoadingStats ? "—" : String(stats.pendentes) },
-    { label: "Pedidos concluídos", value: isLoadingStats ? "—" : String(stats.concluidos) },
+    { label: "Pedidos pendentes", value: isLoadingStats ? "-" : String(stats.pendentes) },
+    { label: "Pedidos concluídos", value: isLoadingStats ? "-" : String(stats.concluidos) },
     {
       label: "Valor total (30 dias)",
-      value: isLoadingStats ? "—" : `R$ ${(stats.valorTotal / 100).toFixed(2)}`,
+      value: isLoadingStats ? "-" : `R$ ${(stats.valorTotal / 100).toFixed(2)}`,
     },
   ];
 

@@ -26,6 +26,7 @@ import {
 import { ReplenishmentTableRow } from "./components/ReplenishmentTableRow";
 import { ReplenishmentDetailModal } from "./components/ReplenishmentDetailModal";
 import { CapitalParadoCard } from "./components/CapitalParadoCard";
+import { BotaoResolverComKubo } from "@/components/agente/BotaoResolverComKubo";
 
 interface BatchAnalysisResult {
   produtoId: string;
@@ -268,6 +269,13 @@ const ReposicaoPage = () => {
                 : "Investimento estimado para repor todos os produtos em alerta ao nível ideal."
             }
           />
+
+          {analysisData.results.some((r) => r.custoIndefinido) && (
+            <div className="flex flex-wrap items-center gap-2 rounded-card border border-warning/30 bg-warning/[0.06] px-3 py-2 text-sm text-fg2">
+              <span>Produtos sem custo ficam fora do total de compra.</span>
+              <BotaoResolverComKubo perguntaChave="custo" />
+            </div>
+          )}
 
           <StatCardGrid items={statItems} />
 

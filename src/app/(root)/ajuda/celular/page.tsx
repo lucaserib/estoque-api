@@ -46,7 +46,7 @@ export default function AjudaCelularPage() {
     <div className="mx-auto w-full max-w-2xl space-y-6">
       <PageHeader
         title="Instalar o Skubo no celular"
-        subtitle="Abre em tela cheia, com ícone próprio — sem barra do navegador."
+        subtitle="Abre em tela cheia, com ícone próprio e sem a barra do navegador."
       />
 
       {instalado ? (
@@ -54,7 +54,7 @@ export default function AjudaCelularPage() {
           <div className="flex items-center gap-3 py-4">
             <CheckCircle2 className="h-6 w-6 shrink-0 text-success-text" />
             <p className="text-sm text-foreground">
-              Parece que você já está usando o Skubo instalado — nada a fazer aqui.
+              Parece que você já está usando o Skubo instalado. Nada a fazer aqui.
             </p>
           </div>
         </SectionCard>

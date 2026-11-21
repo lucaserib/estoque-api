@@ -27,6 +27,7 @@ import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { SincronizacaoCatalogo } from "@/components/sincronizacao/SincronizacaoCatalogo";
 import { FloatingActionButton } from "@/components/ui/floating-action-button";
+import { abrirKubo } from "@/components/agente/eventos";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -90,7 +91,7 @@ function ProdutosPageContent() {
       if (!res.ok) throw new Error();
       const data = await res.json();
       toast.success(`Vendas atualizadas: ${data.totalPedidos} pedidos (${data.periodo.descricao}).`);
-      if (data.parcial) toast.warning("Alguns pedidos não vieram do Mercado Livre — os números podem estar incompletos.");
+      if (data.parcial) toast.warning("Alguns pedidos não vieram do Mercado Livre. Os números podem estar incompletos.");
       recarregar();
     } catch {
       toast.error("Erro ao atualizar vendas do Mercado Livre");
@@ -163,6 +164,10 @@ function ProdutosPageContent() {
                     <FileSpreadsheet className="h-4 w-4" />
                     Importar estoque (planilha)
                   </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem className="gap-2" onSelect={() => abrirKubo({ aba: "configurar" })}>
+                  <FileSpreadsheet className="h-4 w-4" />
+                  Nota de compra (XML) com o Kubo
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
                   <Link href="/mercado-livre/produtos" className="gap-2">

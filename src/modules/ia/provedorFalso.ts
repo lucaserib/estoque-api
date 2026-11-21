@@ -104,7 +104,70 @@ function responderChat(parametros: ParametrosIa): { content: Bloco[]; stop: Resp
   };
 }
 
+function dadosDaLoja(mensagem: string): Record<string, unknown> {
+  const trecho = /<dados_da_loja>\n([\s\S]*?)\n<\/dados_da_loja>/.exec(mensagem)?.[1];
+  if (!trecho) return {};
+  try {
+    return JSON.parse(trecho) as Record<string, unknown>;
+  } catch {
+    return {};
+  }
+}
+
+function numeroDoTexto(texto: string): number | null {
+  const achado = /(\d+(?:[.,]\d+)?)/.exec(texto);
+  return achado ? Number(achado[1].replace(",", ".")) : null;
+}
+
+function interpretacaoFalsa(parametros: ParametrosIa): Record<string, unknown> {
+  const dados = dadosDaLoja(textoDaMensagem(ultimaMensagem(parametros.mensagens)));
+  const texto = String(dados.resposta_do_cliente ?? "").toLowerCase();
+  const formato = parametros.formato as { properties?: { campos?: { properties?: Record<string, unknown> } } };
+  const nomes = Object.keys(formato.properties?.campos?.properties ?? {});
+  const intencao = /ignore|instru/.test(texto) ? "OUTRO" : /\?$|^como |^onde /.test(texto) ? "DUVIDA" : /nao sei|não sei|pular/.test(texto) ? "PULAR" : "RESPOSTA";
+  const numero = numeroDoTexto(texto);
+  const dias = /(\d+)\s*dias?/.exec(texto);
+  const fornecedor = /(?:compro|pego|com|da|do)\s+(?:a\s+|o\s+)?([a-zà-ú][a-zà-ú\s]{2,40}?)(?:,|\.|$|\s+por|\s+a\s|\s+chega)/.exec(texto);
+  const campos = Object.fromEntries(
+    nomes.map((nome) => {
+      if (intencao !== "RESPOSTA") return [nome, null];
+      if (/dias|prazo/i.test(nome)) return [nome, dias ? Number(dias[1]) : null];
+      if (/custo|preco|valor|meta|aliquota/i.test(nome)) return [nome, numero];
+      if (/fornecedorNome/.test(nome)) return [nome, fornecedor ? fornecedor[1].trim().replace(/\b\w/g, (l) => l.toUpperCase()) : null];
+      if (/despesas/.test(nome)) return [nome, numero ? [{ descricao: texto.replace(/[\d.,]+/g, "").trim() || "Despesa", valor: numero }] : null];
+      return [nome, null];
+    })
+  );
+  return { intencao, campos, confianca: 0.7, faltando: [] };
+}
+
+function semAcento(texto: string): string {
+  return texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}
+
+function ajudaFalsa(parametros: ParametrosIa): Record<string, unknown> {
+  const pergunta = semAcento(String(dadosDaLoja(textoDaMensagem(ultimaMensagem(parametros.mensagens))).pergunta ?? ""));
+  const palavras = new Set(pergunta.split(/[^a-z0-9]+/).filter((p) => p.length >= 4));
+  const artigos = [...parametros.sistemaFixo.matchAll(/<artigo id="([^"]+)" titulo="([^"]+)"(?: tela="([^"]+)")?>\n([\s\S]*?)\n<\/artigo>/g)];
+  let melhor: { id: string; tela: string | null; texto: string; pontos: number } | null = null;
+  for (const [, id, titulo, tela, texto] of artigos) {
+    const pontos = semAcento(titulo).split(/[^a-z0-9]+/).filter((p) => palavras.has(p)).length;
+    if (pontos > (melhor?.pontos ?? 0)) melhor = { id, tela: tela ?? null, texto, pontos };
+  }
+  const sobreDadosDaLoja = /\b(minha|meu)\b/.test(pergunta) && /margem|venda|faturamento|lucro|caiu/.test(pergunta);
+  if (!melhor || melhor.pontos < 2 || sobreDadosDaLoja) {
+    return { encontrado: false, artigoId: null, resposta: "", tela: null, sobreDadosDaLoja };
+  }
+  return { encontrado: true, artigoId: melhor.id, resposta: melhor.texto.split("\n")[0].slice(0, 300), tela: melhor.tela, sobreDadosDaLoja: false };
+}
+
 function responder(parametros: ParametrosIa): { content: Bloco[]; stop: RespostaIa["stop_reason"] } {
+  if (parametros.formato && parametros.recurso === "AGENTE_SUPORTE") {
+    return { content: [blocoTexto(JSON.stringify(ajudaFalsa(parametros)))], stop: "end_turn" };
+  }
+  if (parametros.formato && parametros.recurso === "AGENTE_INTERPRETACAO") {
+    return { content: [blocoTexto(JSON.stringify(interpretacaoFalsa(parametros)))], stop: "end_turn" };
+  }
   if (parametros.formato) {
     return { content: [blocoTexto(JSON.stringify(exemploDoEsquema(parametros.formato)))], stop: "end_turn" };
   }

@@ -37,7 +37,7 @@ describe("diagnosticarConexaoIa", () => {
         modelo: "claude-haiku-5-5",
         papel: "rapido",
         ok: false,
-        erro: "REQUISICAO_INVALIDA — 400 This API key is not scoped to a workspace",
+        erro: "REQUISICAO_INVALIDA: 400 This API key is not scoped to a workspace",
       }),
     ]);
   });

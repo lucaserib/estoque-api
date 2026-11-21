@@ -127,7 +127,7 @@ export function AnunciosDoProduto({ produto, anuncios, anunciosViaKit, aliquotaI
                     <span className="text-sm text-muted-foreground">1 un.</span>
                   )}
                 </DataTableCell>
-                <DataTableCell numeric>{anuncio.mlPrice != null ? formatBRL(anuncio.mlPrice) : "—"}</DataTableCell>
+                <DataTableCell numeric>{anuncio.mlPrice != null ? formatBRL(anuncio.mlPrice) : "-"}</DataTableCell>
                 <DataTableCell numeric>
                   {kit && !kit.kitDeQuantidade ? (
                     <span className="text-xs text-muted-foreground">ver no kit</span>

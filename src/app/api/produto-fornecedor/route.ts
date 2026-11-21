@@ -2,6 +2,9 @@ import { verifyUserAtivo } from "@/helpers/verifyUserAtivo";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { permissaoErrorResponse } from "@/lib/permissoes";
+import { contextoDaTela } from "@/modules/cadastro/telas";
+import { respostaErroCadastro } from "@/modules/cadastro/contexto";
+import { atualizarVinculoFornecedor, desvincularFornecedor, vincularFornecedor } from "@/modules/cadastro/fornecedores";
 
 const serializeBigInt = (obj: unknown): unknown => {
   if (obj === null || obj === undefined) return obj;
@@ -34,151 +37,44 @@ interface RequestBody {
   codigoNoFornecedor?: string | null;
 }
 
-async function definirComoPrincipal(
-  produtoId: string,
-  vinculoId: number
-): Promise<void> {
-  await prisma.$transaction([
-    prisma.produtoFornecedor.updateMany({
-      where: { produtoId, NOT: { id: vinculoId } },
-      data: { principal: false },
-    }),
-    prisma.produtoFornecedor.update({
-      where: { id: vinculoId },
-      data: { principal: true },
-    }),
-  ]);
-}
-
 export async function POST(request: NextRequest) {
   try {
     const user = await verifyUserAtivo(request);
     const body: RequestBody = await request.json();
+    const { produtoId, fornecedorId, preco, multiplicador, codigoNF, prazoEntregaDias, quantidadeMinima, principal, codigoNoFornecedor } = body;
 
-    const {
-      produtoId,
-      fornecedorId,
-      preco,
-      multiplicador,
-      codigoNF,
-      prazoEntregaDias,
-      quantidadeMinima,
-      principal,
-      codigoNoFornecedor,
-    } = body;
-
-    if (
-      !produtoId ||
-      !fornecedorId ||
-      preco === undefined ||
-      !multiplicador ||
-      !codigoNF
-    ) {
-      console.error(
-        "API POST /produto-fornecedor - Campos obrigatórios não preenchidos:",
-        {
-          produtoId,
-          fornecedorId,
-          preco,
-          multiplicador,
-          codigoNF,
-        }
-      );
-      return NextResponse.json(
-        {
-          error: "Todos os campos são obrigatórios!",
-        },
-        { status: 400 }
-      );
+    if (!produtoId || !fornecedorId || preco === undefined || !multiplicador || !codigoNF) {
+      return NextResponse.json({ error: "Todos os campos são obrigatórios!" }, { status: 400 });
     }
 
-    const produto = await prisma.produto.findFirst({
-      where: { 
-        id: produtoId,
-        userId: user.contaId 
-      },
-    });
-
-    if (!produto) {
-      console.error(
-        `API POST /produto-fornecedor - Produto não encontrado ou não pertence ao usuário: ${produtoId}`
-      );
-      return NextResponse.json(
-        { error: "Produto não encontrado ou não autorizado" },
-        { status: 404 }
-      );
-    }
-
-    const fornecedor = await prisma.fornecedor.findFirst({
-      where: { 
-        id: fornecedorId,
-        userId: user.contaId 
-      },
-    });
-
-    if (!fornecedor) {
-      console.error(
-        `API POST /produto-fornecedor - Fornecedor não encontrado ou não pertence ao usuário: ${fornecedorId}`
-      );
-      return NextResponse.json(
-        { error: "Fornecedor não encontrado ou não autorizado" },
-        { status: 404 }
-      );
-    }
-
-    const vinculoExistente = await prisma.produtoFornecedor.findFirst({
-      where: { produtoId, fornecedorId },
-    });
-
-    if (vinculoExistente) {
-      console.warn(
-        `API POST /produto-fornecedor - Produto já vinculado ao fornecedor: ${produtoId}, ${fornecedorId}`
-      );
-      return NextResponse.json(
-        { error: "Produto já vinculado a este fornecedor" },
-        { status: 400 }
-      );
-    }
-
-    const precoNumerico =
-      typeof preco === "number" ? preco : parseFloat(preco as string);
-
+    const precoNumerico = typeof preco === "number" ? preco : parseFloat(preco as string);
     if (isNaN(precoNumerico) || precoNumerico < 0) {
-      console.error(`API POST /produto-fornecedor - Preço inválido: ${preco}`);
       return NextResponse.json({ error: "Preço inválido" }, { status: 400 });
     }
 
-    const isPrimeiroVinculo =
-      (await prisma.produtoFornecedor.count({ where: { produtoId } })) === 0;
-
-    const vinculo = await prisma.produtoFornecedor.create({
-      data: {
-        produtoId,
+    const resultado = await vincularFornecedor(
+      contextoDaTela(user),
+      produtoId,
+      {
         fornecedorId,
-        preco: Math.round(precoNumerico * 100),
-        precoUnitario: Math.round(precoNumerico * 100),
+        precoCentavos: Math.round(precoNumerico * 100),
         multiplicador: Number(multiplicador),
         codigoNF,
         prazoEntregaDias: prazoEntregaDias ?? null,
         quantidadeMinima: quantidadeMinima ?? null,
         codigoNoFornecedor: codigoNoFornecedor || null,
-        principal: principal === true || isPrimeiroVinculo,
+        principal: principal === true,
       },
-    });
+      { exigirNovo: true }
+    );
 
-    if (vinculo.principal) {
-      await definirComoPrincipal(produtoId, vinculo.id);
-    }
-
+    const vinculo = await prisma.produtoFornecedor.findUnique({ where: { id: Number(resultado.depois.vinculoId) } });
     return NextResponse.json(vinculo, { status: 201 });
   } catch (error) {
-    const respostaAcesso = permissaoErrorResponse(error);
-    if (respostaAcesso) return respostaAcesso;
+    const resposta = permissaoErrorResponse(error) ?? respostaErroCadastro(error);
+    if (resposta) return resposta;
     console.error("Erro ao vincular fornecedor:", error);
-    return NextResponse.json(
-      { error: "Erro ao vincular fornecedor" },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Erro ao vincular fornecedor" }, { status: 500 });
   }
 }
 
@@ -281,45 +177,16 @@ export async function DELETE(request: NextRequest) {
     const user = await verifyUserAtivo(request);
     const { searchParams } = new URL(request.url);
     const id = searchParams.get("id");
-
     if (!id) {
       return NextResponse.json({ error: "ID é obrigatório" }, { status: 400 });
     }
-
-    const vinculoExistente = await prisma.produtoFornecedor.findUnique({
-      where: { id: Number(id) },
-      include: {
-        produto: true,
-        fornecedor: true,
-      },
-    });
-
-    if (!vinculoExistente) {
-      return NextResponse.json(
-        { error: "Vínculo não encontrado" },
-        { status: 404 }
-      );
-    }
-
-    if (vinculoExistente.produto.userId !== user.contaId || vinculoExistente.fornecedor.userId !== user.contaId) {
-      return NextResponse.json(
-        { error: "Não autorizado" },
-        { status: 403 }
-      );
-    }
-
-    await prisma.produtoFornecedor.delete({
-      where: { id: Number(id) },
-    });
+    await desvincularFornecedor(contextoDaTela(user), Number(id));
     return new NextResponse(null, { status: 204 });
   } catch (error) {
-    const respostaAcesso = permissaoErrorResponse(error);
-    if (respostaAcesso) return respostaAcesso;
+    const resposta = permissaoErrorResponse(error) ?? respostaErroCadastro(error);
+    if (resposta) return resposta;
     console.error("Erro ao deletar fornecedor:", error);
-    return NextResponse.json(
-      { error: "Erro ao deletar fornecedor" },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Erro ao deletar fornecedor" }, { status: 500 });
   }
 }
 
@@ -327,96 +194,33 @@ export async function PUT(request: NextRequest) {
   try {
     const user = await verifyUserAtivo(request);
     const body: RequestBody = await request.json();
-
-    const {
-      id,
-      preco,
-      multiplicador,
-      codigoNF,
-      prazoEntregaDias,
-      quantidadeMinima,
-      principal,
-      codigoNoFornecedor,
-    } = body;
+    const { id, preco, multiplicador, codigoNF, prazoEntregaDias, quantidadeMinima, principal, codigoNoFornecedor } = body;
 
     if (!id || preco === undefined || !multiplicador || !codigoNF) {
-      console.error(
-        "API PUT /produto-fornecedor - Campos obrigatórios não preenchidos:",
-        {
-          id,
-          preco,
-          multiplicador,
-          codigoNF,
-        }
-      );
-      return NextResponse.json(
-        { error: "ID, Preço, Multiplicador e Código NF são obrigatórios" },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: "ID, Preço, Multiplicador e Código NF são obrigatórios" }, { status: 400 });
     }
 
-    const vinculoExistente = await prisma.produtoFornecedor.findUnique({
-      where: { id: Number(id) },
-      include: {
-        produto: true,
-        fornecedor: true,
-      },
-    });
-
-    if (!vinculoExistente) {
-      console.error(
-        `API PUT /produto-fornecedor - Vínculo não encontrado: ${id}`
-      );
-      return NextResponse.json(
-        { error: "Vínculo não encontrado" },
-        { status: 404 }
-      );
-    }
-
-    if (vinculoExistente.produto.userId !== user.contaId || vinculoExistente.fornecedor.userId !== user.contaId) {
-      console.error(
-        `API PUT /produto-fornecedor - Vínculo não autorizado para usuário: ${user.id}`
-      );
-      return NextResponse.json(
-        { error: "Não autorizado" },
-        { status: 403 }
-      );
-    }
-
-    const precoNumerico =
-      typeof preco === "number" ? preco : parseFloat(preco as string);
-
+    const precoNumerico = typeof preco === "number" ? preco : parseFloat(preco as string);
     if (isNaN(precoNumerico) || precoNumerico < 0) {
-      console.error(`API PUT /produto-fornecedor - Preço inválido: ${preco}`);
       return NextResponse.json({ error: "Preço inválido" }, { status: 400 });
     }
 
-    const vinculo = await prisma.produtoFornecedor.update({
-      where: { id: Number(id) },
-      data: {
-        preco: Math.round(precoNumerico * 100),
-        precoUnitario: Math.round(precoNumerico * 100),
-        multiplicador: Number(multiplicador),
-        codigoNF,
-        prazoEntregaDias: prazoEntregaDias ?? null,
-        quantidadeMinima: quantidadeMinima ?? null,
-        codigoNoFornecedor: codigoNoFornecedor || null,
-        ...(principal === true ? { principal: true } : {}),
-      },
+    const resultado = await atualizarVinculoFornecedor(contextoDaTela(user), Number(id), {
+      precoCentavos: Math.round(precoNumerico * 100),
+      multiplicador: Number(multiplicador),
+      codigoNF,
+      prazoEntregaDias: prazoEntregaDias ?? null,
+      quantidadeMinima: quantidadeMinima ?? null,
+      codigoNoFornecedor: codigoNoFornecedor || null,
+      principal: principal === true,
     });
 
-    if (principal === true) {
-      await definirComoPrincipal(vinculoExistente.produtoId, vinculo.id);
-    }
-
+    const vinculo = await prisma.produtoFornecedor.findUnique({ where: { id: Number(resultado.depois.vinculoId) } });
     return NextResponse.json(serializeBigInt(vinculo), { status: 200 });
   } catch (error) {
-    const respostaAcesso = permissaoErrorResponse(error);
-    if (respostaAcesso) return respostaAcesso;
+    const resposta = permissaoErrorResponse(error) ?? respostaErroCadastro(error);
+    if (resposta) return resposta;
     console.error("Erro ao atualizar fornecedor:", error);
-    return NextResponse.json(
-      { error: "Erro ao atualizar fornecedor" },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Erro ao atualizar fornecedor" }, { status: 500 });
   }
 }

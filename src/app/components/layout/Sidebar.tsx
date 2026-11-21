@@ -247,7 +247,7 @@ const Sidebar = () => {
             recolhida ? "px-4 md:justify-center" : "px-5"
           }`}
         >
-          <Link href="/dashboard" aria-label="Skubo — início" onClick={closeSidebarOnMobile} data-tour="logo">
+          <Link href="/dashboard" aria-label="Skubo, ir para o início" onClick={closeSidebarOnMobile} data-tour="logo">
             <div className="flex items-center gap-2">
               <Logo size="md" variant={recolhida ? "mark" : "full"} />
               {!recolhida && logoUrl && (

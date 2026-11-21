@@ -106,7 +106,7 @@ describe("sincronizarSaldoMercadoPago", () => {
     await sincronizarSaldoMercadoPago("conta-1");
 
     expect(contasFinanceiras).toHaveLength(1);
-    expect(contasFinanceiras[0].nome).toBe("Mercado Pago — LEAPSTORE");
+    expect(contasFinanceiras[0].nome).toBe("Mercado Pago (LEAPSTORE)");
     expect(contasFinanceiras[0].saldoAtualExterno).toBe(1000);
     expect(contasFinanceiras[0].saldoExternoConfianca).toBe("CONFIRMADO");
   });

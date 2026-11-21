@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE nfeProc [<!ENTITY segredo SYSTEM "file:///etc/passwd">]>
+<nfeProc><NFe><infNFe Id="NFe35261112345678000195550010000012341000012345"><ide><mod>55</mod><nNF>1</nNF></ide><emit><CNPJ>12345678000195</CNPJ><xNome>&segredo;</xNome></emit>
+<det nItem="1"><prod><cProd>X</cProd><cEAN>SEM GTIN</cEAN><xProd>ITEM</xProd><uCom>UN</uCom><qCom>1</qCom><vUnCom>1</vUnCom><vProd>1.00</vProd></prod></det>
+</infNFe></NFe></nfeProc>

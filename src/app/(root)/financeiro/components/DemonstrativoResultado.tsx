@@ -15,7 +15,7 @@ export function linhasDemonstrativo(ind: IndicadoresApi): Linha[] {
   const cv = ind.custosVariaveis;
   const cobrancas = cv.armazenagemFull + cv.outrasCobrancas + cv.outrosCustos + cv.lancamentos;
   return [
-    { rotulo: "Faturamento (produtos)", valor: ind.faturamento, tipo: "receita", dica: "Preço × quantidade dos pedidos não cancelados — o mesmo número do painel do Mercado Livre." },
+    { rotulo: "Faturamento (produtos)", valor: ind.faturamento, tipo: "receita", dica: "Preço × quantidade dos pedidos não cancelados. É o mesmo número do painel do Mercado Livre." },
     {
       rotulo: ind.receitaFrete < 0 ? "(−) Frete descontado do faturamento" : "(+) Frete pago pelo comprador",
       valor: ind.receitaFrete,
@@ -80,7 +80,7 @@ export function DemonstrativoResultado({ indicadores }: { indicadores: Indicador
       <div className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-faint">
         {indicadores.cancelamentos > 0 && (
           <span>
-            Cancelados/devolvidos: {moeda(indicadores.cancelamentos)} ({indicadores.vendas.pedidosCancelados} pedido(s)) —
+            Cancelados/devolvidos: {moeda(indicadores.cancelamentos)} ({indicadores.vendas.pedidosCancelados} pedido(s)),
             fora do faturamento
           </span>
         )}

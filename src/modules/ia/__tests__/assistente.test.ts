@@ -109,9 +109,13 @@ describe("responderPergunta", () => {
     const r = await responderPergunta({ usuario, mensagem: "O que comprar?", paginaAtual: "/reposicao", emitir, provedor: provedor as never });
 
     expect(r).toMatchObject({ conversaId: "conv-1", mensagemId: "msg-a", novaConversa: true });
-    expect(eventos.map((e) => e.tipo)).toEqual(["conversa", "texto", "texto", "ferramenta", "ferramenta", "texto", "fim"]);
-    expect(eventos[3]).toMatchObject({ nome: "sugestao_reposicao", estado: "inicio" });
-    expect(eventos[4]).toMatchObject({ estado: "fim" });
+    const tipos = eventos.map((e) => e.tipo).filter((tipo, i, todos) => tipo !== "texto" || todos[i - 1] !== "texto");
+    expect(tipos).toEqual(["conversa", "texto", "ferramenta", "ferramenta", "texto", "fim"]);
+    const ferramentas = eventos.filter((e) => e.tipo === "ferramenta");
+    expect(ferramentas[0]).toMatchObject({ nome: "sugestao_reposicao", estado: "inicio" });
+    expect(ferramentas[1]).toMatchObject({ estado: "fim" });
+    const textoMostrado = eventos.filter((e) => e.tipo === "texto").map((e) => String(e.delta)).join("").trim();
+    expect(textoMostrado).toBe("Vou olhar a reposição.\n\nCompre **30 unidades** do Borrifador. Confira em [Reposição](/reposicao).");
     expect(eventos.at(-1)).toMatchObject({ tipo: "fim", mensagemId: "msg-a", consumo });
 
     expect(executarFerramenta).toHaveBeenCalledWith("sugestao_reposicao", { urgencia: "critico" }, expect.objectContaining({ contaId: "conta-1", userId: "user-1", podeVerCusto: true }));
@@ -270,6 +274,18 @@ describe("responderPergunta", () => {
     const { provedor } = provedorRoteirizado([{ stop: "refusal" }]);
     const r = await responderPergunta({ usuario, mensagem: "Algo fora do escopo", emitir: () => undefined, provedor: provedor as never });
     expect(r.resposta).toBe(RESPOSTA_RECUSA);
+  });
+
+  it("tira travessão e frase de IA do texto mostrado e do texto salvo", async () => {
+    const { provedor, chamadas } = provedorRoteirizado([{ texto: "Claro! A margem caiu — o frete subiu. Espero ter ajudado!" }]);
+    const { eventos, emitir } = coletar();
+    const r = await responderPergunta({ usuario, mensagem: "Por que a margem caiu?", emitir, provedor: provedor as never });
+    const mostrado = eventos.filter((e) => e.tipo === "texto").map((e) => String(e.delta)).join("").trim();
+    expect(mostrado).toBe("A margem caiu, o frete subiu.");
+    expect(r.resposta).toBe("A margem caiu, o frete subiu.");
+    const salvas = prismaMock.mensagemIa.create.mock.calls.map((c) => (c as unknown as [{ data: Record<string, unknown> }])[0].data);
+    expect(salvas.at(-1)).toMatchObject({ papel: "ASSISTENTE", conteudo: "A margem caiu, o frete subiu." });
+    expect(String(chamadas[0].sistemaFixo)).toContain("Nunca use travessão");
   });
 
   it("papel sem custo recebe só as ferramentas permitidas e o aviso no contexto", async () => {

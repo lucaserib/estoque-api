@@ -310,8 +310,8 @@ export function AbaPorVenda() {
             linha.Status,
             moeda(venda.calculo.valida ? venda.calculo.faturamento : venda.calculo.vendaBruta),
             moeda(venda.calculo.tarifa),
-            venda.calculo.semFrete ? "—" : moeda(venda.calculo.frete),
-            venda.calculo.semCusto ? "—" : moeda(venda.calculo.cmv),
+            venda.calculo.semFrete ? "-" : moeda(venda.calculo.frete),
+            venda.calculo.semCusto ? "-" : moeda(venda.calculo.cmv),
             moeda(venda.calculo.margemContribuicao),
           ];
         }),
@@ -339,7 +339,7 @@ export function AbaPorVenda() {
       <PageHeader
         eyebrow="Financeiro"
         title="Vendas"
-        subtitle="Cada pedido com faturamento, tarifas, frete, custo e margem — os mesmos números da Visão geral e da DRE."
+        subtitle="Cada pedido com faturamento, tarifas, frete, custo e margem. São os mesmos números da Visão geral e da DRE."
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="outline" size="sm" onClick={exportarXlsx} disabled={exportando || total === 0}>
@@ -440,7 +440,7 @@ export function AbaPorVenda() {
                           <span className="block truncate" title={venda.itens.map((i) => i.titulo).join(" + ")}>
                             {venda.itens.length > 1
                               ? `${venda.itens.length} itens · ${venda.itens[0].titulo}`
-                              : venda.itens[0]?.titulo ?? "—"}
+                              : venda.itens[0]?.titulo ?? "-"}
                           </span>
                           <span className="text-xs text-faint">
                             {c.unidades || venda.itens.reduce((s, i) => s + i.quantidade, 0)} un.
@@ -457,8 +457,8 @@ export function AbaPorVenda() {
                         </DataTableCell>
                         <DataTableCell numeric>{moeda(c.valida ? c.faturamento : c.vendaBruta)}</DataTableCell>
                         <DataTableCell numeric>{moeda(c.tarifa)}</DataTableCell>
-                        <DataTableCell numeric>{c.semFrete ? "—" : moeda(c.receitaFrete < 0 ? -c.receitaFrete : c.frete)}</DataTableCell>
-                        <DataTableCell numeric>{c.semCusto ? "—" : moeda(c.cmv)}</DataTableCell>
+                        <DataTableCell numeric>{c.semFrete ? "-" : moeda(c.receitaFrete < 0 ? -c.receitaFrete : c.frete)}</DataTableCell>
+                        <DataTableCell numeric>{c.semCusto ? "-" : moeda(c.cmv)}</DataTableCell>
                         <DataTableCell numeric emphasis>
                           <span className={c.margemContribuicao < 0 ? "text-destructive-text" : undefined}>{moeda(c.margemContribuicao)}</span>
                           <div className="text-[11px] text-faint">{percentual(c.margemContribuicaoPercentual)}</div>
@@ -531,7 +531,7 @@ export function AbaPorVenda() {
                 <div>
                   <p className="text-xs text-faint">Liberação do dinheiro</p>
                   <p>
-                    {detalhe.dataLiberacao ? formatarDataHora(detalhe.dataLiberacao) : "—"}
+                    {detalhe.dataLiberacao ? formatarDataHora(detalhe.dataLiberacao) : "-"}
                     {detalhe.faltando.includes("LIBERACAO_ESTIMADA") ? " (estimada)" : ""}
                   </p>
                 </div>
@@ -564,7 +564,7 @@ export function AbaPorVenda() {
               <div className="rounded-md border border-divider p-3">
                 <p className="text-xs text-faint">Frete do vendedor</p>
                 <p>
-                  {detalhe.freteVendedor != null ? moeda(detalhe.freteVendedor) : "—"}{" "}
+                  {detalhe.freteVendedor != null ? moeda(detalhe.freteVendedor) : "-"}{" "}
                   <span className="text-xs text-muted-foreground">({ORIGEM_FRETE[detalhe.freteOrigem] ?? detalhe.freteOrigem})</span>
                 </p>
                 {detalhe.freteComprador > 0 && (

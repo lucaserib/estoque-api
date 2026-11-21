@@ -32,7 +32,7 @@ const TITULOS: Record<Acao, string> = {
   "enviar-redefinicao": "Enviar link para redefinir a senha",
   "reenviar-confirmacao": "Reenviar a confirmação de e-mail",
   bloquear: "Bloquear o usuário",
-  desbloquear: "Desbloquear o usuário",
+  desbloquear: "Liberar o usuário",
 };
 
 export default function AdminUsuariosPage() {
@@ -86,14 +86,14 @@ export default function AdminUsuariosPage() {
                 {u.bloqueadoEm && <StatusPill tone="critical">Bloqueado</StatusPill>}
                 <StatusPill tone={u.emailVerificadoEm ? "success" : "warning"}>{u.emailVerificadoEm ? "Verificado" : "Não verificado"}</StatusPill>
               </span>,
-              u.ultimoLoginEm ? formatDateBR(u.ultimoLoginEm) : "—",
+              u.ultimoLoginEm ? formatDateBR(u.ultimoLoginEm) : "-",
               <span key="a" className="flex flex-wrap gap-1">
                 <Button size="sm" variant="ghost" onClick={() => setAcao({ tipo: "enviar-redefinicao", usuario: u })}>Senha</Button>
                 {!u.emailVerificadoEm && (
                   <Button size="sm" variant="ghost" onClick={() => setAcao({ tipo: "reenviar-confirmacao", usuario: u })}>Confirmação</Button>
                 )}
                 <Button size="sm" variant="ghost" onClick={() => setAcao({ tipo: u.bloqueadoEm ? "desbloquear" : "bloquear", usuario: u })}>
-                  {u.bloqueadoEm ? "Desbloquear" : "Bloquear"}
+                  {u.bloqueadoEm ? "Liberar" : "Bloquear"}
                 </Button>
               </span>,
             ])}

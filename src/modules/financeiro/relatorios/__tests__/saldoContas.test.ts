@@ -19,7 +19,7 @@ describe("saldo da carteira do Mercado Pago", () => {
   it("cria a carteira sozinha e pede o saldo inicial", async () => {
     const contas = await listarContasComSaldo("user-1");
     expect(contas).toHaveLength(1);
-    expect(contas[0].nome).toBe("Mercado Pago — LEAPSTORE");
+    expect(contas[0].nome).toBe("Mercado Pago (LEAPSTORE)");
     expect(contas[0].precisaAjuste).toBe(true);
   });
 

@@ -79,10 +79,10 @@ export default function AdminIndicacoesPage() {
               <TabelaAdmin
                 colunas={[{ titulo: "Quem indicou" }, { titulo: "Indicado" }, { titulo: "Status" }, { titulo: "Motivo" }, { titulo: "" }]}
                 linhas={painel.indicacoes.map((i) => [
-                  <Link key="a" href={`/admin/contas/${i.indicadorContaId}`} className="hover:underline">{i.indicador ?? "—"}</Link>,
-                  <Link key="b" href={`/admin/contas/${i.indicadoContaId}`} className="hover:underline">{i.indicado ?? "—"}</Link>,
+                  <Link key="a" href={`/admin/contas/${i.indicadorContaId}`} className="hover:underline">{i.indicador ?? "-"}</Link>,
+                  <Link key="b" href={`/admin/contas/${i.indicadoContaId}`} className="hover:underline">{i.indicado ?? "-"}</Link>,
                   <StatusPill key="s" tone={TOM[i.status] ?? "neutral"}>{i.rotuloStatus}</StatusPill>,
-                  i.motivoInvalidacao ?? (i.carenciaAte && i.status === "EM_CARENCIA" ? `carência até ${formatDateBR(i.carenciaAte)}` : "—"),
+                  i.motivoInvalidacao ?? (i.carenciaAte && i.status === "EM_CARENCIA" ? `carência até ${formatDateBR(i.carenciaAte)}` : "-"),
                   <span key="acoes" className="flex gap-1">
                     {i.status !== "RECOMPENSADA" && (
                       <Button size="sm" variant="ghost" onClick={() => setDecisao({ id: i.id, tipo: "aprovar" })}>Aprovar</Button>

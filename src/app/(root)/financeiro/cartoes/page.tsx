@@ -368,7 +368,7 @@ export default function CartoesPage() {
                                 <tr key={item.id}>
                                   <td className="py-1 pl-4">{formatDateBR(item.competencia)}</td>
                                   <td className="py-1">{item.descricao}</td>
-                                  <td className="py-1 text-muted-foreground">{item.categoria?.nome ?? "—"}</td>
+                                  <td className="py-1 text-muted-foreground">{item.categoria?.nome ?? "-"}</td>
                                   <td className="py-1 pr-4 text-right tabular-nums">{formatBRL(item.valor)}</td>
                                 </tr>
                               ))}
@@ -416,7 +416,7 @@ export default function CartoesPage() {
 
       <Dialog open={!!cartaoDaCompra} onOpenChange={(open) => !open && setCartaoDaCompra(null)}>
         <DialogContent className="max-w-md">
-          <DialogHeader><DialogTitle>Nova compra {cartaoDaCompra && `— ${cartaoDaCompra.nome}`}</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>Nova compra {cartaoDaCompra && `no ${cartaoDaCompra.nome}`}</DialogTitle></DialogHeader>
           <div className="space-y-3">
             <div>
               <Label>Descrição</Label>
@@ -461,7 +461,7 @@ export default function CartoesPage() {
       <Dialog open={!!faturaParaPagar} onOpenChange={(open) => !open && setFaturaParaPagar(null)}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Pagar fatura {faturaParaPagar && `— ${faturaParaPagar.mesReferencia}`}</DialogTitle>
+            <DialogTitle>Pagar fatura {faturaParaPagar && `de ${faturaParaPagar.mesReferencia}`}</DialogTitle>
           </DialogHeader>
           {faturaParaPagar && (
             <div className="space-y-3">

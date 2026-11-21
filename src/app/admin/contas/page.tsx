@@ -110,13 +110,13 @@ export default function AdminContasPage() {
               <StatusPill key="s" tone={ROTULO_SITUACAO[c.situacao]?.tom ?? "neutral"}>
                 {ROTULO_SITUACAO[c.situacao]?.texto ?? c.situacao}
               </StatusPill>,
-              c.plano ? `${c.plano === "ANNUAL" ? "Anual" : "Mensal"}${c.precoContratadoCentavos ? ` · ${formatBRL(c.precoContratadoCentavos)}` : ""}` : "—",
+              c.plano ? `${c.plano === "ANNUAL" ? "Anual" : "Mensal"}${c.precoContratadoCentavos ? ` · ${formatBRL(c.precoContratadoCentavos)}` : ""}` : "-",
               <span key="i" className="flex gap-1">
                 <Selo ativo={c.ml} rotulo="ML" />
                 <Selo ativo={c.bling} rotulo="Bling" />
               </span>,
               c.iaLiberadaManual ? "Ilimitada" : formatNumberBR(c.saldoIa),
-              c.indicada ? "Indicação" : c.origem ?? "—",
+              c.indicada ? "Indicação" : c.origem ?? "-",
               formatDateBR(c.criadaEm),
             ])}
             vazio="Nenhuma conta com esses filtros."

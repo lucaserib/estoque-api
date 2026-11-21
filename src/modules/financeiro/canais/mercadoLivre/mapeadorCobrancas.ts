@@ -90,7 +90,7 @@ export function mapearCobranca(
   const anuncioExternoId =
     idOuNulo(bruto.items_info?.find((i) => i.item_id)?.item_id) ?? idOuNulo(bruto.fulfillment_info?.item_id);
 
-  const rotulo = [subTipo, info.transaction_detail].filter(Boolean).join(" — ");
+  const rotulo = [subTipo, info.transaction_detail].filter(Boolean).join(": ");
 
   return {
     detalheExternoId: `${tipoDocumento}:${detalheId}`,

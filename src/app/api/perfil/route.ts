@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { verifyUser } from "@/helpers/verifyUser";
 import { prisma } from "@/lib/prisma";
+import { permissaoErrorResponse } from "@/lib/permissoes";
 
 interface PerfilResponse {
   id: string;
@@ -43,6 +44,8 @@ export async function GET(
       emailTarefas: user.emailTarefas,
     });
   } catch (error) {
+    const respostaAcesso = permissaoErrorResponse(error);
+    if (respostaAcesso) return respostaAcesso;
     console.error("Erro ao buscar perfil:", error);
     return NextResponse.json(
       { error: "Erro interno do servidor" },
@@ -101,6 +104,8 @@ export async function PATCH(
       emailTarefas: updated.emailTarefas,
     });
   } catch (error) {
+    const respostaAcesso = permissaoErrorResponse(error);
+    if (respostaAcesso) return respostaAcesso;
     console.error("Erro ao atualizar perfil:", error);
     return NextResponse.json(
       { error: "Erro interno do servidor" },

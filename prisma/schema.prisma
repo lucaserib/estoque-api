@@ -223,6 +223,7 @@ model User {
   eventosProduto                 EventoProduto[]
   ultimoLoginEm                  DateTime?
   emailTarefas                   Boolean                         @default(true)
+  agenteAbrirSozinho             Boolean                         @default(true)
   quadrosTarefas                 QuadroTarefas[]                 @relation("QuadrosDaConta")
   tarefasDaConta                 Tarefa[]                        @relation("TarefasDaConta")
   tarefasResponsavel             Tarefa[]                        @relation("TarefasResponsavel")
@@ -235,6 +236,14 @@ model User {
   notasOperacaoConta             NotaOperacao[]                  @relation("NotasDaConta")
   notasOperacaoAutor             NotaOperacao[]                  @relation("NotasDoAutor")
   sequenciasConta                SequenciaConta[]
+  pulosConfiguracao              PuloConfiguracao[]
+  sessoesAgenteConta             SessaoAgente[]                  @relation("SessoesAgenteConta")
+  sessoesAgenteAutor             SessaoAgente[]                  @relation("SessoesAgenteAutor")
+  alteracoesAgente               AlteracaoAgente[]
+  itensNfePendentes              ItemNfePendente[]
+  chamadosSuporteConta           ChamadoSuporte[]                @relation("ChamadosDaConta")
+  chamadosSuporteAutor           ChamadoSuporte[]                @relation("ChamadosDoAutor")
+  duvidasAjuda                   DuvidaAjuda[]
 
   @@index([contaId])
 }
@@ -811,6 +820,7 @@ enum NotificationType {
   CREDITOS_IA
   INDICACAO
   TAREFA
+  SUPORTE
 }
 
 model Notification {
@@ -1372,6 +1382,9 @@ enum RecursoIa {
   RESUMO_SEMANAL
   TITULO
   MARKETING_ADMIN
+  AGENTE_INTERPRETACAO
+  AGENTE_SUPORTE
+  AGENTE_TRANSCRICAO
 }
 
 enum PapelMensagemIa {
@@ -1426,11 +1439,13 @@ model UsoIa {
   duracaoMs          Int
   sucesso            Boolean
   codigoErro         String?
+  versaoPrompt       String?
   createdAt          DateTime  @default(now())
   conta              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
   @@index([createdAt])
+  @@index([recurso, createdAt])
   @@map("usos_ia")
 }
 
@@ -2195,4 +2210,237 @@ model SequenciaConta {
 
   @@id([contaId, chave])
   @@map("sequencias_conta")
+}
+
+model ConfiguracaoAgente {
+  id           String   @id @default(uuid())
+  versao       Int      @unique
+  vigenteDesde DateTime @default(now())
+  criadaPor    String
+  observacao   String?
+  dados        Json
+  createdAt    DateTime @default(now())
+
+  @@map("configuracoes_agente")
+}
+
+model PuloConfiguracao {
+  id            String   @id @default(uuid())
+  contaId       String
+  perguntaChave String
+  ate           DateTime
+  userId        String?
+  motivo        String   @default("PULOU")
+  createdAt     DateTime @default(now())
+  conta         User     @relation(fields: [contaId], references: [id], onDelete: Cascade)
+
+  @@unique([contaId, perguntaChave])
+  @@index([contaId, ate])
+  @@map("pulos_configuracao")
+}
+
+enum OrigemSessaoAgente {
+  AUTOMATICA
+  BOLHA
+  BOTAO_TELA
+  ADMIN
+}
+
+enum AutorMensagemAgente {
+  AGENTE
+  CLIENTE
+  SISTEMA
+}
+
+enum TipoMensagemAgente {
+  TEXTO
+  PERGUNTA
+  CONFIRMACAO
+  RESULTADO
+  AJUDA
+}
+
+enum CanalMensagemAgente {
+  BOTAO
+  TEXTO
+  AUDIO
+  FORMULARIO
+}
+
+enum InterpretacaoAgente {
+  BOTAO
+  FORMULARIO
+  REGRA
+  MODELO
+}
+
+enum StatusAlteracaoAgente {
+  PROPOSTA
+  APLICADA
+  DESCARTADA
+  DESFEITA
+}
+
+model SessaoAgente {
+  id                String             @id @default(uuid())
+  contaId           String
+  userId            String
+  origem            OrigemSessaoAgente
+  iniciadaEm        DateTime           @default(now())
+  ultimaAtividadeEm DateTime           @default(now())
+  concluidaEm       DateTime?
+  percentualInicial Int
+  percentualFinal   Int?
+  memoria           Json?
+  conta             User               @relation("SessoesAgenteConta", fields: [contaId], references: [id], onDelete: Cascade)
+  autor             User               @relation("SessoesAgenteAutor", fields: [userId], references: [id], onDelete: Cascade)
+  mensagens         MensagemAgente[]
+  alteracoes        AlteracaoAgente[]
+
+  @@index([contaId, iniciadaEm])
+  @@index([userId, ultimaAtividadeEm])
+  @@map("sessoes_agente")
+}
+
+model MensagemAgente {
+  id            String               @id @default(uuid())
+  sessaoId      String
+  autor         AutorMensagemAgente
+  tipo          TipoMensagemAgente
+  conteudo      String
+  dados         Json?
+  canal         CanalMensagemAgente?
+  perguntaChave String?
+  createdAt     DateTime             @default(now())
+  sessao        SessaoAgente         @relation(fields: [sessaoId], references: [id], onDelete: Cascade)
+
+  @@index([sessaoId, createdAt])
+  @@index([createdAt])
+  @@map("mensagens_agente")
+}
+
+model AlteracaoAgente {
+  id                  String                @id @default(uuid())
+  sessaoId            String
+  contaId             String
+  userId              String
+  propostaId          String
+  perguntaChave       String
+  tipoPergunta        String
+  operacao            Json
+  campos              Json
+  alvoTipo            String
+  alvoId              String?
+  antes               Json
+  depois              Json
+  substitui           Boolean               @default(false)
+  avisos              Json?
+  interpretadoPor     InterpretacaoAgente
+  confianca           Float
+  versaoPrompt        String?
+  textoCliente        String?
+  status              StatusAlteracaoAgente @default(PROPOSTA)
+  erro                String?
+  createdAt           DateTime              @default(now())
+  aplicadaEm          DateTime?
+  desfeitaEm          DateTime?
+  desfeitaPor         String?
+  corrigidaEm         DateTime?
+  sessao              SessaoAgente          @relation(fields: [sessaoId], references: [id], onDelete: Cascade)
+  conta               User                  @relation(fields: [contaId], references: [id], onDelete: Cascade)
+
+  @@index([contaId, status])
+  @@index([propostaId])
+  @@index([sessaoId])
+  @@index([createdAt])
+  @@map("alteracoes_agente")
+}
+
+model ItemNfePendente {
+  id                    String    @id @default(uuid())
+  contaId               String
+  fornecedorId          String
+  chaveNfe              String?
+  numeroNfe             String?
+  descricao             String
+  codigoNoFornecedor    String?
+  ean                   String?
+  unidade               String?
+  quantidade            Float
+  multiplicador         Int       @default(1)
+  custoUnitarioCentavos Int
+  criadoPor             String
+  createdAt             DateTime  @default(now())
+  resolvidoEm           DateTime?
+  produtoId             String?
+  conta                 User      @relation(fields: [contaId], references: [id], onDelete: Cascade)
+
+  @@index([contaId, resolvidoEm])
+  @@map("itens_nfe_pendentes")
+}
+
+enum StatusChamadoSuporte {
+  ABERTO
+  RESPONDIDO
+  FECHADO
+}
+
+enum StatusDuvidaAjuda {
+  PENDENTE
+  VIROU_ARTIGO
+  IGNORADA
+}
+
+model ArtigoAjuda {
+  id            String   @id @default(uuid())
+  pergunta      String
+  resposta      String
+  tags          String[]
+  tela          String?
+  ativo         Boolean  @default(true)
+  atualizadoPor String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([ativo])
+  @@map("artigos_ajuda")
+}
+
+model ChamadoSuporte {
+  id            String               @id @default(uuid())
+  contaId       String
+  userId        String
+  sessaoId      String?
+  assunto       String
+  mensagens     Json
+  status        StatusChamadoSuporte @default(ABERTO)
+  respostaAdmin String?
+  respondidoEm  DateTime?
+  respondidoPor String?
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+  conta         User                 @relation("ChamadosDaConta", fields: [contaId], references: [id], onDelete: Cascade)
+  autor         User                 @relation("ChamadosDoAutor", fields: [userId], references: [id], onDelete: Cascade)
+  duvidas       DuvidaAjuda[]
+
+  @@index([status, createdAt])
+  @@index([contaId, createdAt])
+  @@map("chamados_suporte")
+}
+
+model DuvidaAjuda {
+  id        String            @id @default(uuid())
+  contaId   String
+  userId    String
+  sessaoId  String?
+  pergunta  String
+  status    StatusDuvidaAjuda @default(PENDENTE)
+  chamadoId String?
+  artigoId  String?
+  createdAt DateTime          @default(now())
+  conta     User              @relation(fields: [contaId], references: [id], onDelete: Cascade)
+  chamado   ChamadoSuporte?   @relation(fields: [chamadoId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@map("duvidas_ajuda")
 }

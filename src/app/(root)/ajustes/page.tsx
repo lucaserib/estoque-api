@@ -129,6 +129,7 @@ export default function AjustesPage() {
   const papel = session?.user?.role;
   const podeVerCusto = papel === "ADMIN" || papel === "COMPRAS";
   const isAdmin = papel === "ADMIN";
+  const podeEditarPrazo = papel === "ADMIN" || papel === "COMPRAS";
   const donoDaConta = Boolean(session?.user?.id && session.user.contaId === session.user.id);
 
   const apagarConversasDaConta = async () => {
@@ -301,7 +302,7 @@ export default function AjustesPage() {
                 </div>
                 <div>
                   <p className="text-sm text-muted-foreground">E-mail</p>
-                  <p className="font-medium">{session?.user?.email || "—"}</p>
+                  <p className="font-medium">{session?.user?.email || "-"}</p>
                 </div>
               </div>
               <Button variant="outline" onClick={() => signOut({ callbackUrl: "/login" })}>
@@ -318,7 +319,7 @@ export default function AjustesPage() {
                 Loja e marca
               </CardTitle>
               <CardDescription>
-                Nome e logo aparecem no menu lateral e no cabeçalho dos PDFs — a marca do app continua sendo
+                Nome e logo aparecem no menu lateral e no cabeçalho dos PDFs. A marca do app continua sendo
                 Skubo
               </CardDescription>
             </CardHeader>
@@ -332,9 +333,10 @@ export default function AjustesPage() {
                     onChange={(e) => setNomeLoja(e.target.value)}
                     maxLength={80}
                     placeholder="Ex.: Minha Loja"
+                    disabled={!isAdmin}
                   />
                 </div>
-                <Button onClick={salvarNomeLoja} disabled={salvandoNomeLoja}>
+                <Button onClick={salvarNomeLoja} disabled={salvandoNomeLoja || !isAdmin}>
                   {salvandoNomeLoja ? "Salvando..." : "Salvar"}
                 </Button>
               </div>
@@ -355,7 +357,7 @@ export default function AjustesPage() {
                     id="logo-loja"
                     type="file"
                     accept="image/jpeg,image/png,image/webp"
-                    disabled={enviandoLogo}
+                    disabled={enviandoLogo || !isAdmin}
                     onChange={(e) => {
                       const file = e.target.files?.[0];
                       if (file) enviarLogo(file);
@@ -364,7 +366,9 @@ export default function AjustesPage() {
                     className="max-w-xs"
                   />
                 </div>
-                <p className="text-xs text-muted-foreground">JPG, PNG ou WEBP, até 2 MB.</p>
+                <p className="text-xs text-muted-foreground">
+                  {isAdmin ? "JPG, PNG ou WEBP, até 2 MB." : "Só o administrador da loja muda o nome e a logo."}
+                </p>
               </div>
             </CardContent>
           </Card>
@@ -398,7 +402,7 @@ export default function AjustesPage() {
                   </Button>
                 </div>
                 <p className="mt-2 text-xs text-muted-foreground">
-                  Padrão: 0%. Se não configurada, a margem é calculada sem desconto de imposto — ajuste aqui
+                  Padrão: 0%. Se não configurada, a margem é calculada sem desconto de imposto. Ajuste aqui
                   para refletir o regime tributário real. Os três modos de faturamento ficam em{" "}
                   <Link href="/financeiro/configuracoes" className="text-primary hover:underline">
                     Ajustes do financeiro
@@ -431,9 +435,10 @@ export default function AjustesPage() {
                     value={leadTimePadrao}
                     onChange={(e) => setLeadTimePadrao(Number(e.target.value))}
                     className="w-32"
+                    disabled={!podeEditarPrazo}
                   />
                 </div>
-                <Button onClick={salvarLeadTime} disabled={salvandoLeadTime}>
+                <Button onClick={salvarLeadTime} disabled={salvandoLeadTime || !podeEditarPrazo}>
                   {salvandoLeadTime ? "Salvando..." : "Salvar"}
                 </Button>
               </div>
@@ -577,7 +582,7 @@ export default function AjustesPage() {
                 {isDarkMode ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
                 Aparência
               </CardTitle>
-              <CardDescription>Tema da interface — vale para sua conta, não só este aparelho</CardDescription>
+              <CardDescription>Tema da interface. Vale para sua conta, não só este aparelho</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="flex items-center justify-between gap-3">

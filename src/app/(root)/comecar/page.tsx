@@ -17,6 +17,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { PageHeader } from "@/components/ui/page-header";
+import { BotaoResolverComKubo } from "@/components/agente/BotaoResolverComKubo";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/ui/error-state";
@@ -32,7 +33,7 @@ const DESCRICAO_NIVEL: Record<Nivel, string> = {
   Caixa: "O básico guardado: Mercado Livre e Bling conectados.",
   Prateleira: "Seus anúncios já batem com o estoque certo.",
   Depósito: "Custo e fornecedor prontos pra calcular margem de verdade.",
-  "Centro de Distribuição": "Loja 100% configurada.",
+  "Centro de Distribuição": "Todos os passos feitos.",
 };
 
 const ICONE_STATUS: Record<StatusEtapa, { Icon: typeof CheckCircle2; cor: string }> = {
@@ -170,8 +171,8 @@ export default function ComecarPage() {
       <div className="mx-auto max-w-5xl space-y-6">
         <PageHeader title="Configurar minha loja" subtitle="O que falta pra tirar o máximo do Skubo" />
         <ErrorState
-          title="Não deu pra carregar sua jornada de configuração"
-          description="Tente de novo — se continuar falhando, confira sua conexão."
+          title="Não deu pra carregar seus passos de configuração"
+          description="Tente de novo. Se continuar falhando, confira sua conexão."
           onRetry={carregar}
         />
       </div>
@@ -211,7 +212,7 @@ export default function ComecarPage() {
             </p>
             <h1 className="mt-1 font-display text-2xl font-semibold leading-tight sm:text-[28px]">
               {dados.pontuacao === 100
-                ? "Sua loja está 100% configurada."
+                ? "Todos os passos da configuração estão feitos."
                 : "Vamos deixar sua loja no controle em poucos minutos."}
             </h1>
             <p className="mt-2 text-sm text-white/80">
@@ -232,6 +233,7 @@ export default function ComecarPage() {
                     </Link>
                   </Button>
                 )}
+                <BotaoResolverComKubo variant="secondary" size="default" className="bg-white/15 text-white hover:bg-white/25" />
                 <span className="flex items-center gap-1 text-xs text-white/75">
                   <Clock className="h-3.5 w-3.5" /> cerca de {proxima.minutosEstimados} min
                 </span>

@@ -20,7 +20,7 @@ const LIBERADAS_PREFIXO = [
 ];
 const LIBERADAS_EXATAS = ["bling/webhook/route.ts", "mercadolivre/webhook/route.ts", "bling/auth/callback/route.ts"];
 const LIBERADAS_SO_LEITURA = ["usuarios/route.ts", "indicacao/"];
-const TRATADORES = ["permissaoErrorResponse(", "respostaErroRotaIa(", "respostaErroCobrancaIa(", "respostaErroAdmin("];
+const TRATADORES = ["permissaoErrorResponse(", "respostaErroRotaIa(", "respostaErroCobrancaIa(", "respostaErroAdmin(", "respostaErroAgente("];
 
 function rotas(dir: string): string[] {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entrada) => {

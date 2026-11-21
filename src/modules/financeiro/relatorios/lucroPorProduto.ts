@@ -156,7 +156,7 @@ export async function gerarLucroPorProduto(
       const produto = produtoPorId.get(l.produtoId);
       return {
         produtoId: l.produtoId,
-        sku: produto?.sku ?? "—",
+        sku: produto?.sku ?? "-",
         nome: produto?.nome ?? "Produto removido",
         unidades: l.unidades,
         faturamentoBruto: l.faturamentoBruto,

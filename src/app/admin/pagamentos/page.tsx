@@ -133,7 +133,7 @@ export default function AdminPagamentosPage() {
                   <Link key="c" href={`/admin/contas/${p.contaId}`} className="hover:underline">{p.loja ?? p.emailConta ?? p.contaId}</Link>,
                   p.tipo === "CREDITO_IA" ? "Perguntas da IA" : "Assinatura",
                   <StatusPill key="s" tone={TOM_STATUS[p.status] ?? "neutral"}>{p.status}</StatusPill>,
-                  p.metodo ?? "—",
+                  p.metodo ?? "-",
                   formatBRL(p.valorCentavos),
                   p.tipo === "CREDITO_IA" && p.status === "approved" ? (
                     <Button key="e" size="sm" variant="ghost" className="text-destructive-text" onClick={() => setEstorno(p)}>Estornar</Button>
@@ -156,10 +156,10 @@ export default function AdminPagamentosPage() {
               linhas={assinaturas.map((a) => [
                 <Link key="c" href={`/admin/contas/${a.userId}`} className="hover:underline">{a.loja ?? a.email}{a.testeInterno ? " (interna)" : ""}</Link>,
                 a.status,
-                a.plan === "ANNUAL" ? "Anual" : a.plan === "MONTHLY" ? "Mensal" : "—",
-                a.precoContratadoCentavos ? formatBRL(a.precoContratadoCentavos) : "—",
-                a.status === "TRIALING" ? `fim do teste ${formatDateBR(a.trialEndsAt)}` : a.proximaCobrancaEm ? formatDateBR(a.proximaCobrancaEm) : a.currentPeriodEnd ? formatDateBR(a.currentPeriodEnd) : "—",
-                [a.descontoAplicadoCentavos ? `desconto ${formatBRL(a.descontoAplicadoCentavos)}` : null, a.pausadaAte ? `pausada até ${formatDateBR(a.pausadaAte)}` : null].filter(Boolean).join(" · ") || "—",
+                a.plan === "ANNUAL" ? "Anual" : a.plan === "MONTHLY" ? "Mensal" : "-",
+                a.precoContratadoCentavos ? formatBRL(a.precoContratadoCentavos) : "-",
+                a.status === "TRIALING" ? `fim do teste ${formatDateBR(a.trialEndsAt)}` : a.proximaCobrancaEm ? formatDateBR(a.proximaCobrancaEm) : a.currentPeriodEnd ? formatDateBR(a.currentPeriodEnd) : "-",
+                [a.descontoAplicadoCentavos ? `desconto ${formatBRL(a.descontoAplicadoCentavos)}` : null, a.pausadaAte ? `pausada até ${formatDateBR(a.pausadaAte)}` : null].filter(Boolean).join(" · ") || "-",
               ])}
             />
           )}

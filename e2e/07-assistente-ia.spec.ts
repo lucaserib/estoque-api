@@ -29,9 +29,10 @@ const ACESSO_SEM_IA = {
 };
 
 async function abrirAssistente(page: Page) {
-  await page.getByRole("button", { name: /Abrir Skubo IA/ }).click();
-  const painel = page.getByRole("dialog", { name: "Skubo IA" });
+  await page.getByTestId("kubo-flutuante").click();
+  const painel = page.getByRole("dialog", { name: "Kubo" });
   await expect(painel).toBeVisible();
+  await painel.getByRole("tab", { name: "Perguntar sobre a loja" }).click();
   return painel;
 }
 
@@ -155,7 +156,8 @@ test("Central de controle: 'Perguntar sobre isto' abre o assistente com a pergun
   await expect(perguntar).toBeVisible({ timeout: 20_000 });
   await perguntar.click();
 
-  const painel = page.getByRole("dialog", { name: "Skubo IA" });
+  const painel = page.getByRole("dialog", { name: "Kubo" });
+  await expect(painel.getByRole("tab", { name: "Perguntar sobre a loja" })).toHaveAttribute("aria-selected", "true");
   await expect(painel.getByText("na Central de controle: o que está acontecendo", { exact: false })).toBeVisible();
   await expect(painel.getByTestId("mensagem-assistente").last()).toContainText("Resposta de teste do Skubo IA");
 });

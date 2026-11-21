@@ -1,4 +1,4 @@
-# Manual do usuário — Skubo
+# Manual do usuário do Skubo
 
 Guia rápido das telas principais. A mesma versão, com os mesmos textos, está disponível dentro do app em **menu do usuário → Ajuda → Manual do usuário** (`/ajuda/manual`).
 
@@ -7,9 +7,24 @@ Guia rápido das telas principais. A mesma versão, com os mesmos textos, está 
 1. Conecte o **Mercado Livre** e o **Bling** em Integrações (menu lateral).
 2. Logo depois de conectar o Bling, o Skubo já traz produtos, custos e estoque. Se faltar alguma permissão no app do Bling, a tela de Integrações mostra qual marcar.
 3. Em Anúncios e vínculos (Mercado Livre), vincule cada anúncio ao produto certo do seu catálogo. Um anúncio sem vínculo não entra no cálculo de custo, margem ou reposição.
-4. Preencha o custo dos produtos que ainda não têm (Ajustes → ou direto na ficha do produto) — sem custo não tem margem.
+4. Preencha o custo dos produtos que ainda não têm (em Produtos ou direto na ficha do produto). Sem custo não tem margem.
 
-A jornada **Configurar minha loja** (`/comecar`) guia por essas etapas na ordem, com uma barra de progresso.
+O passo a passo **Configurar minha loja** (`/comecar`) guia por essas etapas na ordem, com uma barra de progresso.
+
+## Configurar com o Kubo
+
+O **Kubo** é o ajudante que deixa a loja pronta, uma pergunta por vez. Ele fica no botão redondo no canto de baixo, à esquerda, com o número de pendências. Na primeira vez ele abre sozinho alguns segundos depois de você entrar. Para desligar isso, use **Perfil → Deixar o Kubo abrir sozinho**.
+
+- **Configurar**: o Kubo pergunta o que falta na ordem do que mais pesa no lucro, começando pelo custo dos produtos que mais vendem, depois fornecedor, prazo, impostos e o resto. Responda pelos botões ou escrevendo do seu jeito ("uns 18 reais", "compro da Casa das Embalagens, chega em 10 dias").
+- **Vou salvar**: antes de gravar, o Kubo mostra um cartão com o valor de hoje e o novo. Nada muda sem você tocar em **Confirmar**. Se já existia um valor, ele pergunta se é para manter ou trocar.
+- **Corrigir e desfazer**: **Corrigir** abre um formulário com o que ele entendeu. Depois de salvar, a mensagem tem **Desfazer** por 24 horas. Se o dado mudou de novo por outra tela, ele avisa e não desfaz.
+- **Pular por agora** esconde a pergunta por 7 dias. **Não sei** também vale como resposta.
+- **Nota de compra**: em **Tenho a nota de compra (XML)**, mande o XML da NF-e do fornecedor. O Kubo lê custo, embalagem, código e fornecedor, casa os itens com os seus produtos e mostra tudo num cartão só. Item sem par vira pergunta depois.
+- **Ajuda**: dúvida de uso ("como conecto o Bling?") vai para a aba **Ajuda**, que responde com o manual e mostra de onde tirou a resposta. Se não souber, ele oferece passar para a equipe, e a resposta chega na conversa, nas notificações e por e-mail. O botão **Voltar para a pergunta** leva de volta para onde você estava.
+- **Perguntar sobre a loja** é o Skubo IA, que analisa os números e usa as suas perguntas da IA. Configurar e tirar dúvidas com o Kubo não gasta perguntas.
+- Na Central de controle, em Produtos e na Reposição, os botões **Resolver com o Kubo** abrem direto na pergunta daquela pendência.
+
+O Kubo grava só dentro do Skubo, nunca no Bling ou no Mercado Livre.
 
 ## Central de controle
 
@@ -17,17 +32,17 @@ A jornada **Configurar minha loja** (`/comecar`) guia por essas etapas na ordem,
 
 ## Tarefas e ideias (Operação)
 
-A área **Operação** (menu **Tarefas e ideias**; no celular, **Tarefas** no menu de baixo) é onde a equipe combina quem faz o quê e até quando — e onde as ideias não se perdem.
+A área **Operação** (menu **Tarefas e ideias**; no celular, **Tarefas** no menu de baixo) é onde a equipe combina quem faz o quê e até quando. É também onde as ideias não se perdem.
 
-- **Meu dia** (`/operacao`): o que está com você — atrasadas, para hoje, próximos 7 dias e sem prazo. Toque no círculo para concluir (dá para desfazer).
+- **Meu dia** (`/operacao`): o que está com você: atrasadas, para hoje, próximos 7 dias e sem prazo. Toque no círculo para concluir (dá para desfazer).
 - **Anotar rápido**: escreva no campo do topo do jeito que você fala, por exemplo "Cobrar fornecedor amanhã @ana #compras !alta". O Skubo entende a pessoa (`@`), a etiqueta (`#`), a prioridade (`!urgente`, `!alta`, `!baixa`) e o prazo (hoje, amanhã, sexta, 15/12, às 14h) e mostra o que entendeu antes de criar.
 - **Quadros**: colunas A fazer → Fazendo → Aguardando → Feito. Arraste os cartões (no celular, segure o cartão ou use o menu **…** → Mover para). Colocar em "Feito" conclui a tarefa. O administrador cria quadros (Lançamentos, Marketing…), colunas, limite de cartões por coluna e etiquetas.
 - **Detalhe da tarefa**: responsável, prazo (dia e hora), prioridade, etiquetas, repetição, descrição, checklist, comentários (use `@` para chamar alguém) e histórico de tudo o que mudou.
 - **Rotinas**: tarefas que se repetem (todo dia, toda semana em certos dias, todo mês). Ao concluir, a próxima já aparece com o novo prazo. Em Meu dia, **Ver rotinas sugeridas** traz as rotinas mais comuns de quem vende no Mercado Livre (perguntas do ML, envio para o Full, conferência do mês…).
 - **Lista** e **Calendário**: todas as tarefas com filtros (pessoa, etiqueta, prioridade, atrasadas, concluídas, arquivadas). No calendário do computador, arraste a tarefa para outro dia para mudar o prazo; no celular, ele vira uma agenda por dia.
-- **Ideias e notas**: mural da equipe para ideias (que todos podem apoiar 👍) e notas (combinados, contatos, horários). Marque **Só eu vejo** para uma nota privada — nem o administrador vê. **Virar tarefa** transforma a ideia em tarefa.
+- **Ideias e notas**: mural da equipe para ideias (que todos podem apoiar 👍) e notas (combinados, contatos, horários). Marque **Só eu vejo** para uma nota privada, nem o administrador vê. **Virar tarefa** transforma a ideia em tarefa.
 - **Direto das outras telas**: **Criar tarefa** na Central de controle, na Reposição, na Saúde dos anúncios, na ficha do produto e no pedido de compra. A tarefa já vem preenchida, com o link de volta, e não duplica se alguém clicar de novo.
-- **Avisos**: quando passarem uma tarefa para você, te mencionarem ou comentarem numa tarefa sua, chega uma notificação. Por e-mail também, e todo dia às 8h vem um resumo do que está atrasado ou vence hoje — dá para desligar em **Perfil → Tarefas**.
+- **Avisos**: quando passarem uma tarefa para você, te mencionarem ou comentarem numa tarefa sua, chega uma notificação. Por e-mail também, e todo dia às 8h vem um resumo do que está atrasado ou vence hoje. Dá para desligar em **Perfil → Tarefas**.
 - Quem tem acesso só de leitura vê tudo, mas não muda nem recebe tarefas.
 
 ## Assistente IA (Skubo IA)
@@ -50,13 +65,13 @@ Enquanto pensa, ele mostra o que está consultando ("Consultando a reposição�
 
 **Resumo semanal.** Toda segunda de manhã a Central de controle recebe o resumo da semana anterior com 3 prioridades e os riscos. Quem é administrador da conta recebe um aviso; dá para desligar em **Perfil → Notificações**.
 
-**Cuidados.** A IA só lê os dados — ela nunca altera produtos, pedidos ou anúncios — e pode errar: confira sempre na tela indicada.
+**Cuidados.** A IA só lê os dados. Ela nunca altera produtos, pedidos ou anúncios, e pode errar: confira sempre na tela indicada.
 
 **Quem vê o quê.** Cada pessoa vê só as próprias conversas. O assistente respeita o papel de quem pergunta: quem não pode ver custo e margem não recebe esses números nem pela IA.
 
 **Privacidade.** As conversas ficam guardadas por 90 dias e você pode apagar qualquer uma no histórico; o dono da conta pode apagar todas em **Ajustes → Skubo IA**. Para responder, os números da loja são enviados à Anthropic, a empresa do modelo de IA, sem dados pessoais de compradores; pelos termos comerciais da Anthropic, esses dados não são usados para treinar modelos.
 
-**Quanto custa.** A IA funciona com perguntas, sem mensalidade — veja **Perguntas da IA** logo abaixo.
+**Quanto custa.** A IA funciona com perguntas, sem mensalidade. Veja **Perguntas da IA** logo abaixo.
 
 ## Perguntas da IA
 
@@ -70,21 +85,21 @@ Cada loja tem um saldo de perguntas, mostrado no topo do assistente e em **Ajust
 
 ## Faturamento com frete
 
-O cartão **Quanto foi faturado de verdade** (Visão geral e Financeiro) mostra o faturamento de três jeitos: só produtos (igual ao Mercado Livre), com frete (produtos + frete do envio, como o Bling registra o pedido) e em nota fiscal (soma das notas de saída autorizadas no Bling). "Ver por dia" abre a tabela diária e "Trazer notas do Bling" atualiza as notas na hora — elas também são atualizadas sozinhas todo dia.
+O cartão **Quanto foi faturado de verdade** (Visão geral e Financeiro) mostra o faturamento de três jeitos: só produtos (igual ao Mercado Livre), com frete (produtos + frete do envio, como o Bling registra o pedido) e em nota fiscal (soma das notas de saída autorizadas no Bling). "Ver por dia" abre a tabela diária e "Trazer notas do Bling" atualiza as notas na hora. Elas também são atualizadas sozinhas todo dia.
 
 ## Equipe
 
-Em Usuários (`/usuarios`), convide quem trabalha com você e escolha o papel (compras, estoque, vendas ou só leitura). O convite chega por e-mail e você também pode copiar o link ou mandar pelo WhatsApp. Ele vale 7 dias: se a pessoa não aceitar a tempo, use **Renovar**; se o e-mail não chegou, **Reenviar**. A pessoa cria a senha ou entra com o Google usando o e-mail convidado — se ela já tinha login no Skubo sem loja própria, basta entrar. Você recebe um aviso quando o convite é aceito.
+Em Usuários (`/usuarios`), convide quem trabalha com você e escolha o papel (compras, estoque, vendas ou só leitura). O convite chega por e-mail e você também pode copiar o link ou mandar pelo WhatsApp. Ele vale 7 dias: se a pessoa não aceitar a tempo, use **Renovar**; se o e-mail não chegou, **Reenviar**. A pessoa cria a senha ou entra com o Google usando o e-mail convidado. Se ela já tinha login no Skubo sem loja própria, basta entrar. Você recebe um aviso quando o convite é aceito.
 
 Para tirar alguém da equipe, use o botão de remover na linha da pessoa: ela perde o acesso aos dados da loja na hora e recebe um e-mail. Quem quiser sair por conta própria usa **Perfil → Sair desta equipe**. Só o administrador da conta convida, troca papéis e remove.
 
 ## Assinatura e teste grátis
 
-Toda loja começa com **7 dias grátis, sem cartão**. Em **Assinatura** (`/assinatura`) você vê quantos dias faltam e escolhe o plano — mensal (o primeiro mês pode ter desconto) ou anual — e paga pelo Mercado Pago. Os preços estão sempre em `/planos`.
+Toda loja começa com **7 dias grátis, sem cartão**. Em **Assinatura** (`/assinatura`) você vê quantos dias faltam e escolhe o plano, mensal (o primeiro mês pode ter desconto) ou anual, e paga pelo Mercado Pago. Os preços estão sempre em `/planos`.
 
 - **Assinar durante o teste** não faz você perder os dias que faltam: o cartão é autorizado agora e a primeira cobrança só acontece no fim do teste.
 - **Cupom de desconto**: digite no campo de cupom antes de assinar.
-- **Cancelar**: em Assinatura, a qualquer momento. O acesso continua até o fim do período já pago. Ao cancelar, perguntamos o motivo (opcional) — ajuda muito a melhorar o Skubo.
+- **Cancelar**: em Assinatura, a qualquer momento. O acesso continua até o fim do período já pago. Ao cancelar, perguntamos o motivo (opcional). Isso ajuda muito a melhorar o Skubo.
 - **Pagamento recusado**: o Mercado Pago tenta de novo nos dias seguintes e o Skubo continua funcionando por 5 dias; troque o cartão em Assinatura.
 - **Teste ou assinatura vencidos**: o Skubo leva quem é administrador para a tela de planos. Quem é da equipe vê o aviso de que a assinatura venceu e pode clicar em **Avisar o responsável**. Nenhum dado é apagado: assinando de novo, tudo volta como estava.
 - Só o administrador da conta assina, troca de plano ou cancela.
@@ -112,7 +127,7 @@ Em **Indique e ganhe** (`/indique`, no menu lateral) estão o seu link e o seu c
 
 ## Vendas e lucro
 
-`/financeiro/vendas` tem duas abas: **Por venda** (cada pedido, com o lucro calculado) e **Por produto** (ranking de quem mais dá margem). O lucro usa sempre preço, tarifa, frete, custo e imposto do momento — não é um número salvo que pode ficar desatualizado.
+`/financeiro/vendas` tem duas abas: **Por venda** (cada pedido, com o lucro calculado) e **Por produto** (ranking de quem mais dá margem). O lucro usa sempre preço, tarifa, frete, custo e imposto do momento. Não é um número salvo que pode ficar desatualizado.
 
 ## DRE (Financeiro)
 
@@ -128,7 +143,7 @@ Uma tela só (`/ajustes`) pra conta, loja e marca, impostos e faturamento, prazo
 
 ## Celular
 
-O app funciona instalado na tela de início do celular (PWA) — guia completo em **Ajuda → Instalar no celular** (`/ajuda/celular`). Uma vez instalado, a navegação de baixo e o botão "+" flutuante facilitam o uso com uma mão.
+O app funciona instalado na tela de início do celular (PWA). Guia completo em **Ajuda → Instalar no celular** (`/ajuda/celular`). Uma vez instalado, a navegação de baixo e o botão "+" flutuante facilitam o uso com uma mão.
 
 ## Suporte
 

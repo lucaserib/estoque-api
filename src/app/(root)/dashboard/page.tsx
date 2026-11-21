@@ -312,7 +312,7 @@ export default function DashboardPage() {
             <StatCard
               size="lg"
               highlight
-              label={`Faturamento líquido — ${resumo.periodo.rotulo.toLowerCase()}`}
+              label={`Faturamento líquido, ${resumo.periodo.rotulo.toLowerCase()}`}
               value={formatBRL(resumo.metricas.faturamentoLiquido.valor)}
               delta={resumo.metricas.faturamentoLiquido.deltaPercentual}
               deltaLabel={resumo.periodo.rotuloComparacao}
@@ -332,7 +332,7 @@ export default function DashboardPage() {
               ) : (
                 <Link href="/financeiro/vendas?soIncompletas=true">
                   <StatusPill tone="warning">
-                    Faltam custos em {resumo.metricas.margemContribuicao.produtosSemCustoNaVenda} venda(s) — completar
+                    Faltam custos em {resumo.metricas.margemContribuicao.produtosSemCustoNaVenda} venda(s). Completar
                   </StatusPill>
                 </Link>
               )
@@ -351,7 +351,7 @@ export default function DashboardPage() {
             <SectionCard title="Pendências que afetam seus números">
               {Object.keys(resumo.pendencias.porCodigo).length === 0 ? (
                 <div className="py-8 text-center text-sm text-muted-foreground">
-                  Cadastro completo — nenhuma pendência encontrada.
+                  Cadastro completo, nenhuma pendência encontrada.
                 </div>
               ) : (
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
@@ -414,7 +414,7 @@ export default function DashboardPage() {
                       <DataTableCell className="text-right">{item.aCaminho}</DataTableCell>
                       {podeVerCusto && (
                         <DataTableCell className="text-right">
-                          {item.valor != null ? formatBRL(item.valor) : "—"}
+                          {item.valor != null ? formatBRL(item.valor) : "-"}
                         </DataTableCell>
                       )}
                     </DataTableRow>
@@ -467,7 +467,7 @@ export default function DashboardPage() {
                       <DataTableCell className="text-right">{item.estoqueDisponivel}</DataTableCell>
                       <DataTableCell className="text-right">{item.demandaDiaria.toFixed(1)}</DataTableCell>
                       <DataTableCell className="text-right">
-                        {item.coberturaDias != null ? item.coberturaDias.toFixed(0) : "—"}
+                        {item.coberturaDias != null ? item.coberturaDias.toFixed(0) : "-"}
                       </DataTableCell>
                       <DataTableCell className="text-right">
                         {item.quantidadeSugeridaCompraUnidades}
@@ -475,7 +475,7 @@ export default function DashboardPage() {
                       {podeVerCusto && (
                         <DataTableCell className="text-right">
                           {item.custoIndefinido || item.custoTotalCompra == null
-                            ? "—"
+                            ? "-"
                             : formatBRL(item.custoTotalCompra)}
                         </DataTableCell>
                       )}
@@ -525,7 +525,7 @@ export default function DashboardPage() {
                       </DataTableCell>
                       <DataTableCell className="text-right">{item.estoqueLocal}</DataTableCell>
                       <DataTableCell className="text-right">
-                        {item.valor != null ? formatBRL(item.valor) : "—"}
+                        {item.valor != null ? formatBRL(item.valor) : "-"}
                       </DataTableCell>
                     </DataTableRow>
                   ))}

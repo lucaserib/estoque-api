@@ -1,5 +1,6 @@
 import { PapelMensagemIa, type Prisma, RecursoIa, type UserRole } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { criarFiltroDeTextoHumano, humanizarTexto } from "@/lib/textoHumano";
 import { garantirAcessoIa, obterAcessoIa } from "./acesso";
 import {
   type BlocoConteudoParam,
@@ -188,16 +189,19 @@ export async function responderPergunta(parametros: ParametrosPergunta): Promise
   let conversaId: string | null = null;
   let novaConversa = false;
   let mensagemUsuarioId: string | null = null;
-  let textoFinal = "";
+  let textoRecebido = "";
   const registroFerramentas: RegistroFerramentaMensagem[] = [];
+  const filtro = criarFiltroDeTextoHumano((delta) => emitir({ tipo: "texto", delta }));
 
   const emitirTexto = (delta: string) => {
-    textoFinal += delta;
-    emitir({ tipo: "texto", delta });
+    textoRecebido += delta;
+    filtro.adicionar(delta);
   };
   const separar = () => {
-    if (textoFinal && !textoFinal.endsWith("\n\n")) emitirTexto(textoFinal.endsWith("\n") ? "\n" : "\n\n");
+    if (textoRecebido && !textoRecebido.endsWith("\n\n")) emitirTexto(textoRecebido.endsWith("\n") ? "\n" : "\n\n");
+    filtro.liberar();
   };
+  const textoMostrado = () => filtro.terminar().trim();
 
   const salvarResposta = async (conteudo: string) => {
     const salva = await prisma.mensagemIa.create({
@@ -368,20 +372,22 @@ export async function responderPergunta(parametros: ParametrosPergunta): Promise
       });
     }
 
-    if (!textoFinal.trim()) emitirTexto("Não consegui montar uma resposta agora. Tente perguntar de outro jeito.");
-    const mensagemId = await salvarResposta(textoFinal.trim());
+    if (!textoMostrado()) emitirTexto("Não consegui montar uma resposta agora. Tente perguntar de outro jeito.");
+    const resposta = textoMostrado();
+    const mensagemId = await salvarResposta(resposta);
     const { consumo, saldo, ilimitada } = await obterAcessoIa(usuario.contaId);
     emitir({ tipo: "fim", mensagemId, consumo, creditos: { saldo, ilimitada } });
-    return { conversaId, mensagemId, novaConversa, pergunta, resposta: textoFinal.trim() };
+    return { conversaId, mensagemId, novaConversa, pergunta, resposta };
   } catch (error) {
     const cancelado = error instanceof IaCanceladaError || Boolean(sinal?.aborted);
-    if (conversaId && textoFinal.trim()) {
+    const parcial = textoMostrado();
+    if (conversaId && parcial) {
       const aviso = cancelado ? "\n\n_(resposta interrompida)_" : "\n\n_(a resposta não terminou: a IA ficou instável)_";
-      const mensagemId = await salvarResposta(`${textoFinal.trim()}${aviso}`).catch(() => null);
+      const mensagemId = await salvarResposta(`${parcial}${aviso}`).catch(() => null);
       if (!cancelado) {
         emitir({ tipo: "erro", codigo: "FALHA_PROVEDOR", mensagem: "A IA está instável agora, tente em alguns minutos." });
       }
-      return { conversaId, mensagemId, novaConversa, pergunta, resposta: textoFinal.trim() };
+      return { conversaId, mensagemId, novaConversa, pergunta, resposta: parcial };
     }
 
     if (chaveCobranca) {
@@ -428,8 +434,8 @@ export async function gerarTituloConversa(
     `Pergunta: ${pergunta.slice(0, 600)}\n\nInício da resposta: ${resposta.slice(0, 600)}`,
     1000
   );
-  const titulo = bruto
-    ?.split("\n")[0]
+  const titulo = humanizarTexto(bruto ?? "")
+    .split("\n")[0]
     .replace(/^["'“”*#\s]+|["'“”*.\s]+$/g, "")
     .slice(0, 80)
     .trim();

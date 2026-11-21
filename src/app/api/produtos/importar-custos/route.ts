@@ -1,11 +1,13 @@
-import { atualizarCustoDasVendasAposMudanca } from "@/modules/financeiro/ingestao/sincronizador";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { verifyUserAtivo } from "@/helpers/verifyUserAtivo";
 import { normalizeSku } from "@/lib/sku";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
-import { permissaoErrorResponse } from "@/lib/permissoes";
+import { exigirPermissao, permissaoErrorResponse } from "@/lib/permissoes";
+import { contextoDaTela } from "@/modules/cadastro/telas";
+import { EfeitosCadastro, ErroCadastro, aplicarEfeitos } from "@/modules/cadastro/contexto";
+import { definirCustoManual } from "@/modules/cadastro/produtos";
 
 const linhaSchema = z.object({
   sku: z.string().min(1),
@@ -25,6 +27,8 @@ interface LinhaRejeitada {
 export async function POST(request: NextRequest) {
   try {
     const user = await verifyUserAtivo(request);
+    exigirPermissao(user.role, "EDITAR_PRODUTO");
+    exigirPermissao(user.role, "VER_CUSTO");
 
     const rateLimit = await checkRateLimit(
       "produtos-importar-custos",
@@ -56,6 +60,8 @@ export async function POST(request: NextRequest) {
     );
 
     let aceitas = 0;
+    const contexto = contextoDaTela(user, "IMPORTACAO");
+    const efeitos = new EfeitosCadastro();
 
     const produtosAtualizados: string[] = [];
     const rejeitadas: LinhaRejeitada[] = [];
@@ -75,10 +81,7 @@ export async function POST(request: NextRequest) {
       }
 
       try {
-        await prisma.produto.update({
-          where: { id: produtoId },
-          data: { custoMedio: linha.custoMedio },
-        });
+        await definirCustoManual(contexto, produtoId, linha.custoMedio, { efeitos, origemCusto: "PLANILHA" });
         produtosAtualizados.push(produtoId);
         aceitas++;
       } catch (rowError) {
@@ -86,12 +89,12 @@ export async function POST(request: NextRequest) {
         rejeitadas.push({
           linha: i + 1,
           sku: linha.sku,
-          motivo: "Erro ao gravar custo médio para esta linha",
+          motivo: rowError instanceof ErroCadastro ? rowError.message : "Erro ao gravar custo médio para esta linha",
         });
       }
     }
 
-    if (produtosAtualizados.length > 0) await atualizarCustoDasVendasAposMudanca(user.contaId, produtosAtualizados);
+    if (produtosAtualizados.length > 0) await aplicarEfeitos(user.contaId, efeitos);
     return NextResponse.json({ success: true, aceitas, rejeitadas });
   } catch (error) {
     const respostaAcesso = permissaoErrorResponse(error);

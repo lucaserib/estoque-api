@@ -28,7 +28,7 @@ export async function POST(request: NextRequest) {
         imagemUrl: { not: null },
         ...(body.cursor ? { id: { gt: body.cursor } } : {}),
       },
-      select: { id: true, sku: true, imagemUrl: true },
+      select: { id: true, imagemUrl: true },
       orderBy: { id: "asc" },
       take: TAMANHO_PAGINA,
     });
@@ -41,7 +41,7 @@ export async function POST(request: NextRequest) {
       examinados++;
       if (!produto.imagemUrl || !BlingService.pareceUrlAssinada(produto.imagemUrl)) continue;
 
-      const novaUrl = await rehostTemporaryImage(produto.imagemUrl, produto.sku);
+      const novaUrl = await rehostTemporaryImage(produto.imagemUrl);
       if (novaUrl) {
         await prisma.produto.update({ where: { id: produto.id }, data: { imagemUrl: novaUrl } });
         regravados++;

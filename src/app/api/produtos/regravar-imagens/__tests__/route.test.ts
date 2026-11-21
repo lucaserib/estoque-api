@@ -55,10 +55,7 @@ describe("POST /api/produtos/regravar-imagens", () => {
 
     expect(response.status).toBe(200);
     expect(rehostTemporaryImageMock).toHaveBeenCalledTimes(1);
-    expect(rehostTemporaryImageMock).toHaveBeenCalledWith(
-      "https://bucket.s3.amazonaws.com/a.jpg?X-Amz-Expires=3600",
-      "SKU-1"
-    );
+    expect(rehostTemporaryImageMock).toHaveBeenCalledWith("https://bucket.s3.amazonaws.com/a.jpg?X-Amz-Expires=3600");
     expect(updateMock).toHaveBeenCalledWith({
       where: { id: "p1" },
       data: { imagemUrl: "https://public.blob.vercel-storage.com/nova.jpg" },

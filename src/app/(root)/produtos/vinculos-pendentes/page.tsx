@@ -88,7 +88,7 @@ export default function VinculosPendentesPage() {
       <PageHeader
         eyebrow="Produtos"
         title="Confirme estes vínculos"
-        subtitle="Anúncios vinculados por similaridade de título ou com SKU divergente do produto — confirme, troque ou desfaça antes de confiar no CMV dessas vendas."
+        subtitle="Anúncios vinculados por similaridade de título ou com SKU diferente do produto. Confirme, troque ou desfaça antes de confiar no CMV dessas vendas."
       />
 
       <SectionCard title={`${vinculos.length} vínculo(s) pendente(s)`}>
@@ -116,13 +116,13 @@ export default function VinculosPendentesPage() {
                     <div className="font-medium">{v.mlTitle}</div>
                     <div className="text-xs text-muted-foreground">{v.mlItemId}</div>
                   </DataTableCell>
-                  <DataTableCell>{v.mlSellerSku ?? "—"}</DataTableCell>
+                  <DataTableCell>{v.mlSellerSku ?? "-"}</DataTableCell>
                   <DataTableCell>
                     {v.composicao?.ehKitDeQuantidade
                       ? `${v.composicao.unidadesPorVenda}× ${v.composicao.produtoBaseNome} (${v.composicao.produtoBaseSku})`
                       : v.produto
                         ? `${v.produto.nome} (${v.produto.sku})`
-                        : "—"}
+                        : "-"}
                   </DataTableCell>
                   <DataTableCell>
                     <div className="flex flex-wrap gap-1">

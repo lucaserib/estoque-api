@@ -19,7 +19,7 @@ export default function PartialDataAlert({
         <AlertTriangle className="h-4 w-4 shrink-0" />
         <AlertDescription>
           Não foi possível carregar todos os pedidos do Mercado Livre. Os
-          números abaixo podem estar incompletos — tente novamente.
+          números abaixo podem estar incompletos. Tente de novo.
         </AlertDescription>
       </div>
       <Button

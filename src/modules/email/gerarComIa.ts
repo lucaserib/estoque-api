@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { z } from "zod";
 import { RecursoIa } from "@prisma/client";
+import { REGRA_TEXTO_HUMANO, humanizarTexto } from "@/lib/textoHumano";
 import { lerJsonDaResposta, obterProvedorIa, type ProvedorIa } from "@/modules/ia/cliente";
 import { ESFORCO, modeloPrincipal } from "@/modules/ia/config";
 import { IaIndisponivelError } from "@/modules/ia/erros";
@@ -12,7 +13,7 @@ const ESQUEMA_RASCUNHO: Record<string, unknown> = {
   additionalProperties: false,
   required: ["assuntos", "preCabecalho", "corpoMarkdown"],
   properties: {
-    assuntos: { type: "array", items: { type: "string" }, minItems: 5, maxItems: 5 },
+    assuntos: { type: "array", items: { type: "string" } },
     preCabecalho: { type: "string" },
     corpoMarkdown: { type: "string" },
   },
@@ -45,7 +46,7 @@ export async function gerarRascunhoEmail(
 ): Promise<RascunhoEmail> {
   const modelo = modeloPrincipal();
   const inicio = Date.now();
-  const sistema = `Você escreve e-mails do Skubo, um sistema de estoque, reposição e lucro para lojistas do Mercado Livre. Siga à risca o guia de voz abaixo. Devolva exatamente 5 opções de assunto, 1 pré-cabeçalho e 1 corpo em Markdown simples.\n\n${vozDaMarca()}`;
+  const sistema = `Você escreve e-mails do Skubo, um sistema de estoque, reposição e lucro para lojistas do Mercado Livre. Siga à risca o guia de voz abaixo. Devolva exatamente 5 opções de assunto, 1 pré-cabeçalho e 1 corpo em Markdown simples. ${REGRA_TEXTO_HUMANO}\n\n${vozDaMarca()}`;
   try {
     const resposta = await provedor.criarMensagem({
       recurso: RecursoIa.MARKETING_ADMIN,
@@ -72,7 +73,11 @@ export async function gerarRascunhoEmail(
     });
     const lido = rascunhoSchema.safeParse(lerJsonDaResposta<unknown>(resposta));
     if (!lido.success) throw new IaIndisponivelError("A IA não devolveu um rascunho válido. Tente de novo.", "FALHA_PROVEDOR");
-    return lido.data;
+    return {
+      assuntos: lido.data.assuntos.map(humanizarTexto).slice(0, 5),
+      preCabecalho: humanizarTexto(lido.data.preCabecalho),
+      corpoMarkdown: humanizarTexto(lido.data.corpoMarkdown),
+    };
   } catch (error) {
     if (!(error instanceof IaIndisponivelError && error.message.includes("rascunho válido"))) {
       await registrarUsoIa({

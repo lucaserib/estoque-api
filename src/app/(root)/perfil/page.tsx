@@ -51,6 +51,37 @@ export default function PerfilPage() {
   const [salvandoResumoIa, setSalvandoResumoIa] = useState(false);
   const [salvandoEmailTarefas, setSalvandoEmailTarefas] = useState(false);
 
+  const [kuboSozinho, setKuboSozinho] = useState(true);
+  const [salvandoKubo, setSalvandoKubo] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/perfil/agente")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((dados: { abrirSozinho?: boolean } | null) => {
+        if (dados) setKuboSozinho(dados.abrirSozinho !== false);
+      })
+      .catch(() => undefined);
+  }, []);
+
+  const alterarKuboSozinho = async (abrirSozinho: boolean) => {
+    setSalvandoKubo(true);
+    setKuboSozinho(abrirSozinho);
+    try {
+      const response = await fetch("/api/perfil/agente", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ abrirSozinho }),
+      });
+      if (!response.ok) throw new Error();
+      toast.success(abrirSozinho ? "O Kubo pode abrir sozinho quando faltar algo importante." : "O Kubo só abre quando você clicar nele.");
+    } catch {
+      setKuboSozinho(!abrirSozinho);
+      toast.error("Não foi possível salvar a preferência.");
+    } finally {
+      setSalvandoKubo(false);
+    }
+  };
+
   const alterarEmailTarefas = async (emailTarefas: boolean) => {
     if (!perfil) return;
     setSalvandoEmailTarefas(true);
@@ -322,6 +353,29 @@ export default function PerfilPage() {
               </p>
             </div>
             <Switch id="email-tarefas" checked={perfil.emailTarefas} onCheckedChange={alterarEmailTarefas} disabled={salvandoEmailTarefas} />
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Bell className="h-5 w-5" />
+            Kubo
+          </CardTitle>
+          <CardDescription>O ajudante que configura a loja com você</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <Label htmlFor="kubo-sozinho" className="font-medium">
+                Deixar o Kubo abrir sozinho
+              </Label>
+              <p className="text-sm text-muted-foreground">
+                No máximo uma vez por dia, quando faltar algo importante na configuração. Desligado, ele só abre quando você clicar nele.
+              </p>
+            </div>
+            <Switch id="kubo-sozinho" checked={kuboSozinho} onCheckedChange={alterarKuboSozinho} disabled={salvandoKubo} />
           </div>
         </CardContent>
       </Card>

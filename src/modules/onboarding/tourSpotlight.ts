@@ -13,16 +13,16 @@ export const PASSOS_SPOTLIGHT: PassoSpotlight[] = [
   {
     seletor: "busca",
     titulo: "Busque qualquer coisa",
-    texto: "Produto, SKU, pedido ou anúncio — aperte ⌘K (ou clique aqui) de qualquer tela.",
+    texto: "Produto, SKU, pedido ou anúncio: aperte ⌘K (ou clique aqui) de qualquer tela.",
   },
   {
     seletor: "comecar",
-    titulo: "Sua jornada de configuração",
+    titulo: "Seus passos de configuração",
     texto: "Volte aqui sempre que quiser ver o que falta configurar na sua loja.",
   },
   {
     seletor: "notificacoes",
     titulo: "Avisos importantes",
-    texto: "Pendência crítica, sincronização que falhou, conta pra reconectar — tudo aparece aqui.",
+    texto: "Pendência crítica, sincronização que falhou, conta pra reconectar: tudo aparece aqui.",
   },
 ];

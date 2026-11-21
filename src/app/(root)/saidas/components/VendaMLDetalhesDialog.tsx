@@ -266,7 +266,7 @@ export function VendaMLDetalhesDialog({
                             : "bg-warning/10 text-warning-text"
                         }
                       >
-                        {(payment.status && STATUS_PAGAMENTO_LABEL[payment.status]) ?? payment.status ?? "—"}
+                        {(payment.status && STATUS_PAGAMENTO_LABEL[payment.status]) ?? payment.status ?? "-"}
                       </Badge>
                     </div>
                   ))}

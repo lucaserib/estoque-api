@@ -161,7 +161,7 @@ export function ImportarDoBlingDialog({ aberto, onFechar, onImportado, onCadastr
         <div className="max-h-[50dvh] space-y-1 overflow-y-auto">
           {resultados.length === 0 && !buscando && termo.trim().length >= 2 && !erro && (
             <p className="py-6 text-center text-sm text-muted-foreground">
-              Nada encontrado no Bling. O filtro da API do Bling não busca por EAN — tente o SKU ou parte do nome.
+              Nada encontrado no Bling. O filtro da API do Bling não busca por EAN. Tente o SKU ou parte do nome.
             </p>
           )}
           {resultados.map((r) => {

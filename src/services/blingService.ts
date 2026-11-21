@@ -208,10 +208,10 @@ export class BlingApiError extends Error {
 
 const ESCOPO_POR_RECURSO: Array<[RegExp, string]> = [
   [/^\/(estoques|depositos)/, "Estoques e depósitos (leitura)"],
-  [/^\/produtos\/fornecedores/, "Produtos — fornecedores (leitura)"],
+  [/^\/produtos\/fornecedores/, "Produtos: fornecedores (leitura)"],
   [/^\/produtos/, "Produtos (leitura)"],
   [/^\/contatos/, "Contatos (leitura)"],
-  [/^\/(contas|categorias|formas-pagamentos)/, "Financeiro — contas a pagar/receber (leitura)"],
+  [/^\/(contas|categorias|formas-pagamentos)/, "Financeiro: contas a pagar/receber (leitura)"],
   [/^\/pedidos/, "Pedidos de venda (leitura)"],
   [/^\/empresas/, "Dados básicos da empresa"],
   [/^\/nfe/, "Notas fiscais (leitura)"],
@@ -830,7 +830,7 @@ export class BlingService {
   static async verificarEscopos(accountId: string): Promise<string[]> {
     const testes: Array<[string, string]> = [
       ["/produtos?pagina=1&limite=1", "Produtos (leitura)"],
-      ["/produtos/fornecedores?pagina=1&limite=1", "Produtos — fornecedores (leitura)"],
+      ["/produtos/fornecedores?pagina=1&limite=1", "Produtos: fornecedores (leitura)"],
       ["/contatos?pagina=1&limite=1", "Contatos (leitura)"],
       ["/depositos", "Estoques e depósitos (leitura)"],
       ["/nfe?pagina=1&limite=1", "Notas fiscais (leitura)"],

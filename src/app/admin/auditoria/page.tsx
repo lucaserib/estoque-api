@@ -65,8 +65,8 @@ export default function AdminAuditoriaPage() {
                 {r.motivo && <p className="mt-1 text-fg2">Motivo: {r.motivo}</p>}
                 {aberto === r.id && (
                   <div className="mt-2 grid gap-2 md:grid-cols-2">
-                    <pre className="max-h-64 overflow-auto rounded-lg bg-muted p-2 text-xs">{JSON.stringify(r.antes, null, 2) ?? "—"}</pre>
-                    <pre className="max-h-64 overflow-auto rounded-lg bg-muted p-2 text-xs">{JSON.stringify(r.depois, null, 2) ?? "—"}</pre>
+                    <pre className="max-h-64 overflow-auto rounded-lg bg-muted p-2 text-xs">{JSON.stringify(r.antes, null, 2) ?? "-"}</pre>
+                    <pre className="max-h-64 overflow-auto rounded-lg bg-muted p-2 text-xs">{JSON.stringify(r.depois, null, 2) ?? "-"}</pre>
                   </div>
                 )}
               </li>

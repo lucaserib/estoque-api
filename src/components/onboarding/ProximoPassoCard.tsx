@@ -32,6 +32,7 @@ export function ProximoPassoCard() {
 
   const proxima = proximaEtapa(dados.etapas);
   if (!proxima) return null;
+  const feitos = dados.etapas.filter((e) => e.status === "feito").length;
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-4 rounded-card border border-primary/20 bg-card-gradient p-4 shadow-card">
@@ -41,14 +42,14 @@ export function ProximoPassoCard() {
         </div>
         <div className="min-w-0">
           <p className="text-xs font-medium text-muted-foreground">
-            Sua loja está {dados.pontuacao}% configurada — próximo passo
+            {feitos} de {dados.etapas.length} passos feitos. Próximo passo:
           </p>
           <p className="truncate font-medium text-foreground">{proxima.titulo}</p>
         </div>
       </div>
       <div className="flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto">
         <Button asChild variant="ghost" size="sm">
-          <Link href="/comecar">Ver jornada completa</Link>
+          <Link href="/comecar">Ver todos os passos</Link>
         </Button>
         <Button asChild size="sm" className="gap-1.5">
           <Link href={proxima.acao.href}>

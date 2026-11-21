@@ -33,6 +33,9 @@ export interface ParametrosIa {
   esforco?: EsforcoIa;
   formato?: Record<string, unknown>;
   sinal?: AbortSignal;
+  semRaciocinio?: boolean;
+  timeoutMs?: number;
+  tentativas?: number;
 }
 
 export interface ProvedorIa {
@@ -63,6 +66,8 @@ export function montarRequisicao(parametros: ParametrosIa, transmitindo: boolean
       ...(parametros.formato ? { format: { type: "json_schema" as const, schema: parametros.formato } } : {}),
     },
   };
+
+  if (parametros.semRaciocinio) corpo.thinking = { type: "disabled" };
 
   if (ferramentas.length > 0) {
     corpo.tools = ferramentas;
@@ -133,6 +138,8 @@ const provedorAnthropic: ProvedorIa = {
     try {
       return await obterCliente().beta.messages.create(montarRequisicao(parametros, false), {
         signal: parametros.sinal,
+        ...(parametros.timeoutMs ? { timeout: parametros.timeoutMs } : {}),
+        ...(parametros.tentativas !== undefined ? { maxRetries: parametros.tentativas } : {}),
       });
     } catch (error) {
       throw traduzirErroProvedor(error);

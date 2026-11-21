@@ -345,7 +345,7 @@ export default function ProdutoList({ aba, versao, onDelete, onContagens }: Prod
             <SelectItem value="relevancia">Mais relevantes</SelectItem>
             <SelectItem value="vendas">Mais vendidos</SelectItem>
             <SelectItem value="estoque">Maior estoque</SelectItem>
-            <SelectItem value="nome">Nome (A–Z)</SelectItem>
+            <SelectItem value="nome">Nome (A a Z)</SelectItem>
           </SelectContent>
         </Select>
         {filtrosAtivos && (
@@ -466,7 +466,7 @@ export default function ProdutoList({ aba, versao, onDelete, onContagens }: Prod
                   </DataTableCell>
                   <DataTableCell>
                     {kit.pendencias.length === 0 ? (
-                      <span className="text-xs text-muted-foreground">—</span>
+                      <span className="text-xs text-muted-foreground">-</span>
                     ) : (
                       <div className="flex flex-wrap gap-1" title={kit.pendencias.map((p) => p.mensagem).join("\n")}>
                         {kit.pendencias.slice(0, 2).map((p) => (

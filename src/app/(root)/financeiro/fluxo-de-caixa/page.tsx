@@ -266,7 +266,7 @@ export default function FluxoDeCaixaPage() {
                   </DataTableCell>
                   <DataTableCell className="text-right tabular-nums">{formatBRL(conta.saldoAtual)}</DataTableCell>
                   <DataTableCell className="text-right tabular-nums">
-                    {conta.saldoALiberar != null ? formatBRL(conta.saldoALiberar) : "—"}
+                    {conta.saldoALiberar != null ? formatBRL(conta.saldoALiberar) : "-"}
                   </DataTableCell>
                   <DataTableCell className="text-right">
                     {contaEmAjuste === conta.id ? (

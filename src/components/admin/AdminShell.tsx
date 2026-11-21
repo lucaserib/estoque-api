@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   ArrowUpRight,
+  Bot,
   Building2,
   CreditCard,
   Gift,
@@ -31,6 +32,7 @@ const NAVEGACAO = [
   { href: "/admin/precos", rotulo: "Preços e ofertas", icone: Tags },
   { href: "/admin/auditoria", rotulo: "Auditoria", icone: ScrollText },
   { href: "/admin/ia/feedback", rotulo: "IA", icone: Sparkles },
+  { href: "/admin/agente", rotulo: "Kubo", icone: Bot },
 ];
 
 export function AdminShell({ email, children }: { email: string; children: React.ReactNode }) {

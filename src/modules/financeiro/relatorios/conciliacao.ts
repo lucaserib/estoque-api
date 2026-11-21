@@ -105,7 +105,7 @@ export async function gerarLancamentoAjusteConciliacao(
 
   const dadosComuns = {
     tipo: linha.diferenca > 0 ? TipoLancamento.DESPESA : TipoLancamento.RECEITA,
-    descricao: `Ajuste de conciliação — ${linha.tipo} (${mesReferencia})`,
+    descricao: `Ajuste de conciliação: ${linha.tipo} (${mesReferencia})`,
     valor: Math.abs(linha.diferenca),
     categoriaId,
   };

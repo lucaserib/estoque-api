@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { verifyUserAtivo } from "@/helpers/verifyUserAtivo";
 import { permissaoErrorResponse } from "@/lib/permissoes";
+import { contextoDaTela } from "@/modules/cadastro/telas";
+import { respostaErroCadastro } from "@/modules/cadastro/contexto";
+import { criarFornecedor } from "@/modules/cadastro/fornecedores";
 
 export async function POST(req: NextRequest) {
   try {
@@ -15,20 +18,11 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
-    const fornecedor = await prisma.fornecedor.create({
-      data: {
-        nome,
-        cnpj,
-        inscricaoEstadual,
-        contato,
-        endereco,
-        userId: user.contaId,
-      },
-    });
-
+    const resultado = await criarFornecedor(contextoDaTela(user), { nome, cnpj, inscricaoEstadual, contato, endereco });
+    const fornecedor = await prisma.fornecedor.findUnique({ where: { id: resultado.alvoId } });
     return NextResponse.json(fornecedor, { status: 201 });
   } catch (error) {
-    const respostaAcesso = permissaoErrorResponse(error);
+    const respostaAcesso = permissaoErrorResponse(error) ?? respostaErroCadastro(error);
     if (respostaAcesso) return respostaAcesso;
     return NextResponse.json(
       { error: "Erro ao criar fonecedor" },

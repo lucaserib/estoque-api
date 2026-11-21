@@ -25,7 +25,7 @@ function variacao(percentual: number | null | undefined): number | null {
 }
 
 function percentualTexto(fracao: number | null): string {
-  return fracao == null || !Number.isFinite(fracao) ? "—" : formatPercent(fracao * 100, 1);
+  return fracao == null || !Number.isFinite(fracao) ? "-" : formatPercent(fracao * 100, 1);
 }
 
 export function HojeCard() {

@@ -3,6 +3,7 @@ import { z } from "zod";
 import bcrypt from "bcryptjs";
 import { verifyUser } from "@/helpers/verifyUser";
 import { prisma } from "@/lib/prisma";
+import { permissaoErrorResponse } from "@/lib/permissoes";
 
 interface SenhaError {
   error: string;
@@ -63,6 +64,8 @@ export async function POST(
 
     return NextResponse.json({ success: true });
   } catch (error) {
+    const respostaAcesso = permissaoErrorResponse(error);
+    if (respostaAcesso) return respostaAcesso;
     console.error("Erro ao alterar senha:", error);
     return NextResponse.json(
       { error: "Erro interno do servidor" },

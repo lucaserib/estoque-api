@@ -44,7 +44,7 @@ async function testarModelo(provedor: ProvedorIa, modelo: string, papel: "princi
   } catch (error) {
     const erro =
       error instanceof IaIndisponivelError
-        ? [error.detalhe ?? error.codigo, error.tecnico].filter(Boolean).join(" — ")
+        ? [error.detalhe ?? error.codigo, error.tecnico].filter(Boolean).join(": ")
         : error instanceof Error
         ? error.name
         : "erro desconhecido";

@@ -86,7 +86,7 @@ export const ROTINAS_SUGERIDAS: RotinaSugerida[] = [
   {
     chave: "despesas-mes",
     titulo: "Lançar as despesas do mês",
-    descricao: "Aluguel, salários, contador e ferramentas — sem isso o lucro do DRE fica maior do que é.",
+    descricao: "Aluguel, salários, contador e ferramentas. Sem isso o lucro da DRE fica maior do que é.",
     etiqueta: "Financeiro",
     prioridade: "MEDIA",
     recorrencia: mensal(3),

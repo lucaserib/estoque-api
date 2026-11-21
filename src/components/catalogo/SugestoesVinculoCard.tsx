@@ -93,7 +93,7 @@ export function SugestoesVinculoCard({ recarregarGatilho, onAplicado }: Props) {
   return (
     <SectionCard
       title="Sugestões de vínculo"
-      description="SKU do anúncio igual ao do produto vem marcado — confira o resto antes de aplicar."
+      description="SKU do anúncio igual ao do produto já vem marcado. Confira o resto antes de aplicar."
       actions={
         sugestoes && sugestoes.length > 0 ? (
           <Button size="sm" className="gap-2" disabled={selecionados.size === 0 || aplicando} onClick={aplicar}>

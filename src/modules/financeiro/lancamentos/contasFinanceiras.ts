@@ -48,7 +48,7 @@ export async function garantirContaFinanceiraMercadoPago(
       userId,
       contaCanalId,
       automatica: true,
-      nome: `Mercado Pago — ${apelido}`,
+      nome: `Mercado Pago (${apelido})`,
       tipo: TipoContaFinanceira.CARTEIRA_MARKETPLACE,
       saldoInicial: 0,
       dataSaldoInicial: new Date(),

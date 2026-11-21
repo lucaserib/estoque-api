@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
-import { ehAdminPlataforma } from "@/lib/adminPlataforma";
+import { decidirAcessoAdmin } from "@/lib/adminPlataforma";
 import { AdminShell } from "@/components/admin/AdminShell";
 
 export const metadata: Metadata = {
@@ -12,8 +12,9 @@ export const metadata: Metadata = {
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const session = await getServerSession(authOptions);
-  if (!session?.user) redirect("/login?callbackUrl=/admin");
-  if (!ehAdminPlataforma(session.user.email)) notFound();
+  const decisao = decidirAcessoAdmin(session?.user?.email, Boolean(session?.user));
+  if (decisao === "LOGIN") redirect("/login?callbackUrl=/admin");
+  if (decisao === "NAO_ENCONTRADO") notFound();
 
-  return <AdminShell email={session.user.email ?? ""}>{children}</AdminShell>;
+  return <AdminShell email={session?.user?.email ?? ""}>{children}</AdminShell>;
 }

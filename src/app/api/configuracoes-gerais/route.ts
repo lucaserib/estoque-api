@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifyUserAtivo } from "@/helpers/verifyUserAtivo";
 import { prisma } from "@/lib/prisma";
 import { exigirPermissao, permissaoErrorResponse } from "@/lib/permissoes";
+import { urlDoArmazenamentoDeImagens } from "@/lib/armazenamentoImagens";
+import { respostaErroCadastro } from "@/modules/cadastro/contexto";
+import { CAMPOS_CONFIGURACAO, aliquotaValida, nomeLojaValido, prazoPadraoValido } from "@/modules/cadastro/conta";
 import { TemaPreferencia } from "@prisma/client";
 
 const TEMAS_VALIDOS = Object.values(TemaPreferencia);
@@ -48,33 +51,19 @@ export async function PATCH(request: NextRequest) {
 
     if (aliquotaImposto !== undefined) {
       exigirPermissao(user.role, "VER_CUSTO");
+      dadosParaUpdate.aliquotaImposto = aliquotaValida(aliquotaImposto);
+    }
 
-      if (
-        typeof aliquotaImposto !== "number" ||
-        Number.isNaN(aliquotaImposto) ||
-        aliquotaImposto < 0 ||
-        aliquotaImposto > 1
-      ) {
-        return NextResponse.json(
-          { error: "aliquotaImposto deve ser um número entre 0 e 1" },
-          { status: 400 }
-        );
-      }
-      dadosParaUpdate.aliquotaImposto = aliquotaImposto;
+    if (nomeLoja !== undefined || logoUrl !== undefined) {
+      exigirPermissao(user.role, CAMPOS_CONFIGURACAO.nomeLoja);
     }
 
     if (nomeLoja !== undefined) {
-      if (nomeLoja !== null && (typeof nomeLoja !== "string" || nomeLoja.length > 80)) {
-        return NextResponse.json(
-          { error: "nomeLoja deve ser um texto de até 80 caracteres" },
-          { status: 400 }
-        );
-      }
-      dadosParaUpdate.nomeLoja = nomeLoja === null ? null : nomeLoja.trim() || null;
+      dadosParaUpdate.nomeLoja = nomeLojaValido(nomeLoja);
     }
 
     if (logoUrl !== undefined) {
-      if (logoUrl !== null && typeof logoUrl !== "string") {
+      if (logoUrl !== null && (typeof logoUrl !== "string" || !urlDoArmazenamentoDeImagens(logoUrl))) {
         return NextResponse.json({ error: "logoUrl inválido" }, { status: 400 });
       }
       dadosParaUpdate.logoUrl = logoUrl;
@@ -91,18 +80,8 @@ export async function PATCH(request: NextRequest) {
     }
 
     if (avgDeliveryDaysPadrao !== undefined) {
-      if (
-        typeof avgDeliveryDaysPadrao !== "number" ||
-        !Number.isInteger(avgDeliveryDaysPadrao) ||
-        avgDeliveryDaysPadrao < 1 ||
-        avgDeliveryDaysPadrao > 365
-      ) {
-        return NextResponse.json(
-          { error: "avgDeliveryDaysPadrao deve ser um número inteiro entre 1 e 365" },
-          { status: 400 }
-        );
-      }
-      dadosParaUpdate.avgDeliveryDaysPadrao = avgDeliveryDaysPadrao;
+      exigirPermissao(user.role, CAMPOS_CONFIGURACAO.avgDeliveryDaysPadrao);
+      dadosParaUpdate.avgDeliveryDaysPadrao = prazoPadraoValido(avgDeliveryDaysPadrao);
     }
 
     const config = await prisma.configuracaoGeral.upsert({
@@ -119,7 +98,7 @@ export async function PATCH(request: NextRequest) {
       avgDeliveryDaysPadrao: config.avgDeliveryDaysPadrao,
     });
   } catch (error) {
-    const permissaoResponse = permissaoErrorResponse(error);
+    const permissaoResponse = permissaoErrorResponse(error) ?? respostaErroCadastro(error);
     if (permissaoResponse) return permissaoResponse;
 
     console.error("Erro ao atualizar configurações gerais:", error);

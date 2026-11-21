@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyUser } from "@/helpers/verifyUser";
 import { prisma } from "@/lib/prisma";
-import { podeEditar } from "@/lib/permissoes";
+import { permissaoErrorResponse, podeEditar } from "@/lib/permissoes";
 import { isMercadoPagoConfigured } from "@/services/mercadoPagoService";
 import { obterSituacaoConta } from "@/modules/conta/situacao";
 
@@ -26,6 +26,8 @@ export async function GET(request: NextRequest) {
       nomeLoja: configuracao?.nomeLoja ?? null,
     });
   } catch (error) {
+    const respostaAcesso = permissaoErrorResponse(error);
+    if (respostaAcesso) return respostaAcesso;
     console.error("Erro ao buscar status da assinatura:", error);
     return NextResponse.json(
       { error: "Erro ao buscar status da assinatura" },

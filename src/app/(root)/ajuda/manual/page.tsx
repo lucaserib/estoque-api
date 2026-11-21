@@ -27,16 +27,72 @@ const SECOES = [
             , vincule cada anúncio ao produto certo do seu catálogo. Um anúncio sem vínculo não entra no
             cálculo de custo, margem ou reposição.
           </li>
-          <li>Preencha o custo dos produtos que ainda não têm — sem custo não tem margem.</li>
+          <li>Preencha o custo dos produtos que ainda não têm. Sem custo não tem margem.</li>
         </ol>
         <p className="mt-3 text-sm text-muted-foreground">
-          A jornada{" "}
+          O passo a passo{" "}
           <Link href="/comecar" className="text-primary hover:underline">
             Configurar minha loja
           </Link>{" "}
           guia por essas etapas na ordem, com uma barra de progresso.
         </p>
       </>
+    ),
+  },
+  {
+    titulo: "Configurar com o Kubo",
+    conteudo: (
+      <div className="space-y-3">
+        <p>
+          O <strong>Kubo</strong> é o ajudante que deixa a loja pronta, uma pergunta por vez. Ele fica no botão redondo no
+          canto de baixo, à esquerda, com o número de pendências. Na primeira vez ele abre sozinho alguns segundos depois de
+          você entrar. Para desligar isso, use{" "}
+          <Link href="/perfil" className="text-primary hover:underline">
+            Perfil
+          </Link>{" "}
+          → Deixar o Kubo abrir sozinho.
+        </p>
+        <ul className="list-disc space-y-1.5 pl-5">
+          <li>
+            <strong>Configurar:</strong> o Kubo pergunta o que falta na ordem do que mais pesa no lucro, começando pelo custo
+            dos produtos que mais vendem, depois fornecedor, prazo, impostos e o resto. Responda pelos botões ou escrevendo do
+            seu jeito (&quot;uns 18 reais&quot;, &quot;compro da Casa das Embalagens, chega em 10 dias&quot;).
+          </li>
+          <li>
+            <strong>Vou salvar:</strong> antes de gravar, o Kubo mostra um cartão com o valor de hoje e o novo. Nada muda
+            sem você tocar em <strong>Confirmar</strong>. Se já existia um valor, ele pergunta se é para manter ou trocar.
+          </li>
+          <li>
+            <strong>Corrigir e desfazer:</strong> <strong>Corrigir</strong> abre um formulário com o que ele entendeu.
+            Depois de salvar, a mensagem tem <strong>Desfazer</strong> por 24 horas. Se o dado mudou de novo por outra tela,
+            ele avisa e não desfaz.
+          </li>
+          <li>
+            <strong>Pular por agora</strong> esconde a pergunta por 7 dias. <strong>Não sei</strong> também vale como
+            resposta.
+          </li>
+          <li>
+            <strong>Nota de compra:</strong> em <strong>Tenho a nota de compra (XML)</strong>, mande o XML da NF-e do
+            fornecedor. O Kubo lê custo, embalagem, código e fornecedor, casa os itens com os seus produtos e mostra tudo
+            num cartão só. Item sem par vira pergunta depois.
+          </li>
+          <li>
+            <strong>Ajuda:</strong> dúvida de uso (&quot;como conecto o Bling?&quot;) vai para a aba Ajuda, que responde
+            com o manual e mostra de onde tirou a resposta. Se não souber, ele oferece passar para a equipe, e a resposta
+            chega na conversa, nas notificações e por e-mail. O botão <strong>Voltar para a pergunta</strong> leva de volta
+            para onde você estava.
+          </li>
+          <li>
+            <strong>Perguntar sobre a loja</strong> é o Skubo IA, que analisa os números e usa as suas perguntas da IA.
+            Configurar e tirar dúvidas com o Kubo não gasta perguntas.
+          </li>
+          <li>
+            Na Central de controle, em Produtos e na Reposição, os botões <strong>Resolver com o Kubo</strong> abrem direto
+            na pergunta daquela pendência.
+          </li>
+        </ul>
+        <p>O Kubo grava só dentro do Skubo, nunca no Bling ou no Mercado Livre.</p>
+      </div>
     ),
   },
   {
@@ -65,12 +121,12 @@ const SECOES = [
           <Link href="/operacao" className="text-primary hover:underline">
             Operação
           </Link>{" "}
-          (no celular, <strong>Tarefas</strong> no menu de baixo) é onde a equipe combina quem faz o quê e até quando — e
+          (no celular, <strong>Tarefas</strong> no menu de baixo) é onde a equipe combina quem faz o quê e até quando. É também
           onde as ideias não se perdem.
         </p>
         <ul className="list-disc space-y-1.5 pl-5">
           <li>
-            <strong>Meu dia:</strong> o que está com você — atrasadas, para hoje, próximos 7 dias e sem prazo. Toque no
+            <strong>Meu dia:</strong> o que está com você: atrasadas, para hoje, próximos 7 dias e sem prazo. Toque no
             círculo para concluir (dá para desfazer).
           </li>
           <li>
@@ -97,12 +153,12 @@ const SECOES = [
           </li>
           <li>
             <strong>Ideias e notas:</strong> mural da equipe para ideias (todos podem apoiar) e notas. &quot;Só eu
-            vejo&quot; deixa a nota privada — nem o administrador vê. &quot;Virar tarefa&quot; transforma a ideia em
+            vejo&quot; deixa a nota privada, nem o administrador vê. &quot;Virar tarefa&quot; transforma a ideia em
             tarefa.
           </li>
           <li>
             <strong>Direto das outras telas:</strong> &quot;Criar tarefa&quot; na Central de controle, na Reposição, na
-            Saúde dos anúncios, na ficha do produto e no pedido de compra — já preenchida, com o link de volta e sem
+            Saúde dos anúncios, na ficha do produto e no pedido de compra, já preenchida, com o link de volta e sem
             duplicar.
           </li>
           <li>
@@ -142,7 +198,7 @@ const SECOES = [
           desligar o aviso em Perfil).
         </p>
         <p>
-          <strong>Cuidados:</strong> a IA só lê os dados — nunca altera nada — e pode errar: confira na tela indicada.
+          <strong>Cuidados:</strong> a IA só lê os dados, nunca altera nada, e pode errar. Confira na tela indicada.
           Quem não pode ver custo e margem não recebe esses números nem pela IA.
         </p>
         <p>
@@ -152,7 +208,7 @@ const SECOES = [
           comerciais da Anthropic, esses dados não são usados para treinar modelos.
         </p>
         <p>
-          <strong>Quanto custa:</strong> a IA funciona com perguntas, sem mensalidade — veja Perguntas da IA logo abaixo.
+          <strong>Quanto custa:</strong> a IA funciona com perguntas, sem mensalidade. Veja Perguntas da IA logo abaixo.
         </p>
       </div>
     ),
@@ -203,7 +259,7 @@ const SECOES = [
         faturamento de três jeitos: só produtos (igual ao Mercado Livre), com frete (produtos + frete do
         envio, como o Bling registra o pedido) e em nota fiscal (soma das notas de saída autorizadas no
         Bling). &quot;Ver por dia&quot; abre a tabela diária e &quot;Trazer notas do Bling&quot; atualiza as notas
-        na hora — elas também são atualizadas sozinhas todo dia.
+        na hora. Elas também são atualizadas sozinhas todo dia.
       </p>
     ),
   },
@@ -219,7 +275,7 @@ const SECOES = [
         convite chega por e-mail e você também pode copiar o link ou mandar pelo WhatsApp. Ele vale 7 dias:
         use <strong>Renovar</strong> se vencer ou <strong>Reenviar</strong> se o e-mail não chegou. A pessoa
         cria a senha ou entra com o Google usando o e-mail convidado, e você recebe um aviso quando ela
-        aceita. Para tirar alguém da equipe, use o botão de remover na linha da pessoa — ela perde o acesso
+        aceita. Para tirar alguém da equipe, use o botão de remover na linha da pessoa. Ela perde o acesso
         na hora e recebe um e-mail. Quem quiser sair por conta própria usa{" "}
         <Link href="/perfil" className="text-primary hover:underline">
           Perfil
@@ -237,7 +293,7 @@ const SECOES = [
           <Link href="/assinatura" className="text-primary hover:underline">
             Assinatura
           </Link>{" "}
-          você vê quantos dias faltam e escolhe o plano — mensal (o primeiro mês pode ter desconto) ou anual —
+          você vê quantos dias faltam e escolhe o plano, mensal (o primeiro mês pode ter desconto) ou anual,
           pago pelo Mercado Pago. Os preços estão sempre em{" "}
           <Link href="/planos" className="text-primary hover:underline">
             Planos
@@ -333,7 +389,7 @@ const SECOES = [
         </Link>{" "}
         tem duas abas: <strong>Por venda</strong> (cada pedido, com o lucro calculado) e{" "}
         <strong>Por produto</strong> (ranking de quem mais dá margem). O lucro usa sempre preço, tarifa,
-        frete, custo e imposto do momento — não é um número salvo que pode ficar desatualizado.
+        frete, custo e imposto do momento. Não é um número salvo que pode ficar desatualizado.
       </p>
     ),
   },
@@ -380,7 +436,7 @@ const SECOES = [
     titulo: "Celular",
     conteudo: (
       <p>
-        O app funciona instalado na tela de início do celular (PWA) — guia completo em{" "}
+        O app funciona instalado na tela de início do celular (PWA). Guia completo em{" "}
         <Link href="/ajuda/celular" className="text-primary hover:underline">
           Instalar no celular
         </Link>

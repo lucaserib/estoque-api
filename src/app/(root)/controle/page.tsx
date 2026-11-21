@@ -23,6 +23,7 @@ import { StatusPill } from "@/components/ui/status-pill";
 import { AnaliseIaCard } from "@/components/controle/AnaliseIaCard";
 import { abrirAssistente, perguntaSobreItemDiagnostico } from "@/components/ia/eventos";
 import { abrirNovaTarefa } from "@/components/operacao/eventos";
+import { BotaoResolverComKubo } from "@/components/agente/BotaoResolverComKubo";
 import { useAcessoIa } from "@/components/ia/useAcessoIa";
 import { formatBRL, formatNumberBR, formatRelativeTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -40,6 +41,19 @@ const ROTULO_GRAVIDADE: Record<Gravidade, { texto: string; tom: "critical" | "wa
   critica: { texto: "Resolver agora", tom: "critical" },
   atencao: { texto: "Atenção", tom: "warning" },
   informativa: { texto: "Bom saber", tom: "neutral" },
+};
+
+const KUBO_POR_ITEM: Record<string, string> = {
+  "cadastro-sem_custo": "custo",
+  "cadastro-sem_fornecedor": "fornecedor",
+  "cadastro-sem_preco": "preco",
+  "cadastro-margem_negativa": "margem-negativa",
+  "anuncios-sem_vinculo": "vinculo",
+  "dre-vendas-sem-custo": "custo",
+  "dre-sem-imposto": "impostos",
+  "dre-sem-despesas": "despesas-fixas",
+  "ml-desconectado": "conectar-mercado-livre",
+  "bling-desconectado": "conectar-bling",
 };
 
 const CLASSIFICACAO: Record<Diagnostico["classificacao"], { texto: string; cor: string }> = {
@@ -110,6 +124,7 @@ function CartaoProblema({ item }: { item: ItemDiagnostico }) {
         )}
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-2">
+        {KUBO_POR_ITEM[item.id] && <BotaoResolverComKubo perguntaChave={KUBO_POR_ITEM[item.id]} variant="ghost" className="text-primary hover:bg-primary/10 hover:text-primary" />}
         {iaVisivel && (
           <Button
             type="button"
@@ -323,7 +338,7 @@ export default function CentralDeControlePage() {
       )}
       <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
         <Sparkles className="h-3.5 w-3.5" /> A central reaproveita as mesmas regras de Reposição, Produtos, Anúncios e
-        Financeiro — corrigiu lá, melhora aqui.
+        Financeiro: corrigiu lá, melhora aqui.
       </p>
     </div>
   );

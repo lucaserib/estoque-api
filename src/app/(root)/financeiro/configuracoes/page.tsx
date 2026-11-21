@@ -637,9 +637,9 @@ export default function ConfiguracoesFinanceiroPage() {
                 <p className="text-xs text-muted-foreground">
                   Exemplo: venda de R$ 34,70 em que o ML cobrou R$ 6,85 de frete do vendedor. Igual ao ML: faturamento R$ 34,70
                   e frete de R$ 6,85 como custo. Líquido de frete: faturamento R$ 27,85 e nenhum frete separado. Nesses três
-                  modos a margem é sempre a mesma — muda só onde (e se) o frete aparece. Já em &ldquo;Produtos + frete
+                  modos a margem é sempre a mesma, muda só onde (e se) o frete aparece. Já em &ldquo;Produtos + frete
                   total&rdquo; o frete do vendedor passa a contar como faturamento gerado (não só como custo), então a margem
-                  fica maior nesse valor — é a visão mais &ldquo;bruta&rdquo; do negócio, igual à que o Bling/Mercado Turbo
+                  fica maior nesse valor. É a visão mais &ldquo;bruta&rdquo; do negócio, igual à que o Bling/Mercado Turbo
                   mostra. O frete de cada venda vem do pagamento no Mercado Pago; quando não vier (Flex, envio próprio), usa as
                   regras de &ldquo;Frete por logística&rdquo; abaixo ou o frete cadastrado no produto, e pode ser ajustado à mão em
                   Vendas. Clique em &ldquo;Salvar configurações&rdquo; para aplicar.
@@ -828,7 +828,7 @@ export default function ConfiguracoesFinanceiroPage() {
                 <span className="text-sm text-muted-foreground">
                   {statusImportacao === "em_andamento" && `Processando… ${totalImportado} pedido(s) até agora.`}
                   {statusImportacao === "concluido" && `Concluído: ${totalImportado} pedido(s) processado(s).`}
-                  {statusImportacao === "erro" && "Erro na importação — tente novamente."}
+                  {statusImportacao === "erro" && "Erro na importação. Tente de novo."}
                 </span>
               )}
             </div>
@@ -910,7 +910,7 @@ export default function ConfiguracoesFinanceiroPage() {
           {config?.usarRelatorioLiberacaoMercadoPago && (
             <SectionCard title="Conferência de liberações (Mercado Pago)">
               <p className="mb-3 text-sm text-muted-foreground">
-                Só para conferência manual — este relatório nunca alimenta a DRE.
+                Só para conferência manual. Este relatório nunca alimenta a DRE.
               </p>
               <div className="mb-3 flex flex-wrap items-end gap-3">
                 <div>
@@ -940,7 +940,7 @@ export default function ConfiguracoesFinanceiroPage() {
                     <DataTableBody>
                       {liberacoes.map((liberacao, indice) => (
                         <DataTableRow key={`${liberacao.referenciaExterna}-${indice}`}>
-                          <DataTableCell>{liberacao.referenciaExterna ?? "—"}</DataTableCell>
+                          <DataTableCell>{liberacao.referenciaExterna ?? "-"}</DataTableCell>
                           <DataTableCell>{new Date(liberacao.data).toLocaleDateString("pt-BR")}</DataTableCell>
                           <DataTableCell numeric>{formatBRL(liberacao.valor)}</DataTableCell>
                         </DataTableRow>
@@ -955,7 +955,7 @@ export default function ConfiguracoesFinanceiroPage() {
           {papel === "ADMIN" && (
             <SectionCard title="Diagnóstico Mercado Livre">
               <p className="mb-3 text-sm text-muted-foreground">
-                Consulta os dados crus de um pedido direto na API do Mercado Livre (sem dados pessoais do comprador) — só para depuração.
+                Consulta os dados crus de um pedido direto na API do Mercado Livre (sem dados pessoais do comprador). Só para depuração.
               </p>
               <div className="mb-3 flex flex-wrap items-end gap-3">
                 <div>
@@ -1000,7 +1000,7 @@ export default function ConfiguracoesFinanceiroPage() {
               <Select value={formCategoria.paiId} onValueChange={(v) => setFormCategoria({ ...formCategoria, paiId: v })}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="nenhuma">Nenhuma — é uma categoria principal</SelectItem>
+                  <SelectItem value="nenhuma">Nenhuma, é uma categoria principal</SelectItem>
                   {categoriasRaiz.map((c) => <SelectItem key={c.id} value={c.id}>{c.nome}</SelectItem>)}
                 </SelectContent>
               </Select>

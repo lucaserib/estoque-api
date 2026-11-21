@@ -222,7 +222,7 @@ export default function AdminEmailsPage() {
                   <span className="block font-medium">{a.nome}</span>
                   <span className="block text-xs text-muted-foreground">{a.assunto}</span>
                 </span>,
-                a.descricao ?? "—",
+                a.descricao ?? "-",
                 a.categoria === "TRANSACIONAL" ? "Transacional" : a.categoria === "CICLO_DE_VIDA" ? "Ciclo de vida" : "Marketing",
                 <StatusPill key="s" tone={a.ativo ? "success" : "neutral"}>{a.ativo ? "Ligada" : "Desligada"}</StatusPill>,
                 <Button key="e" size="sm" variant="outline" onClick={() => setEditando(a)}>Editar</Button>,
@@ -290,7 +290,7 @@ export default function AdminEmailsPage() {
               linhas={supressoes.map((s) => [
                 s.email,
                 s.motivo,
-                s.detalhe ?? "—",
+                s.detalhe ?? "-",
                 formatDateBR(s.createdAt),
                 s.motivo === "MANUAL" ? (
                   <Button key="r" size="sm" variant="ghost" onClick={() => setSupressaoAcao({ email: s.email, tipo: "remover" })}>Remover</Button>

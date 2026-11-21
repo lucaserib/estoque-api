@@ -130,7 +130,7 @@ function montarLinhas(meses: DreMensal[]): LinhaExibicao[] {
     { rotulo: "(±) Frete no faturamento", tipo: "valor", valores: meses.map((m) => m.receitaFrete), ocultarSeZerada: true, dica: "Conforme o modo de faturamento em Configurações." },
     { rotulo: "(+) Outras receitas", tipo: "valor", valores: meses.map((m) => m.outrasReceitas), ocultarSeZerada: true, dica: "Lançamentos manuais de receita fora da venda de produtos." },
     { rotulo: "(=) Receita bruta", tipo: "subtotal", valores: meses.map((m) => m.receitaTotal), dica: "Faturamento + frete (conforme o modo) + outras receitas." },
-    { rotulo: "(−) Impostos sobre vendas", tipo: "valor", valores: meses.map((m) => -m.impostosSobreVendas), dica: "Alíquota configurada × faturamento, recalculada sempre — ou os lançamentos de imposto, se a conta usar." },
+    { rotulo: "(−) Impostos sobre vendas", tipo: "valor", valores: meses.map((m) => -m.impostosSobreVendas), dica: "Alíquota configurada × faturamento, recalculada sempre. Se a conta usar lançamentos de imposto, vale a soma deles." },
     { rotulo: "(=) Receita líquida", tipo: "subtotal", valores: meses.map((m) => m.receitaLiquida), dica: "Receita bruta menos os impostos sobre vendas." },
     { rotulo: "(−) Tarifas do Mercado Livre", tipo: "valor", valores: meses.map((m) => -m.custosVariaveis.tarifas), dica: "Tarifa de venda que o ML cobrou em cada venda, lida do pagamento no Mercado Pago." },
     { rotulo: "(−) Frete", tipo: "valor", valores: meses.map((m) => -m.custosVariaveis.frete), ocultarSeZerada: true, dica: "Custo de frete pago pelo vendedor em cada venda, confirmado no pagamento ou estimado pela regra de logística." },
@@ -148,9 +148,9 @@ function montarLinhas(meses: DreMensal[]): LinhaExibicao[] {
     { rotulo: "(=) Resultado operacional", tipo: "subtotal", valores: meses.map((m) => m.resultadoOperacional), dica: "Margem de contribuição menos as despesas operacionais (aluguel, salários, ferramentas etc.)." },
     { rotulo: "(±) Resultado financeiro", tipo: "valor", valores: meses.map((m) => m.resultadoFinanceiro), ocultarSeZerada: true, dica: "Rendimentos menos juros e tarifas financeiras lançados no período." },
     { rotulo: "(±) Não operacional", tipo: "valor", valores: meses.map((m) => m.resultadoNaoOperacional), ocultarSeZerada: true, dica: "Lançamentos fora da operação normal do negócio." },
-    { rotulo: "(−) IR/CSLL", tipo: "valor", valores: meses.map((m) => -m.impostoLucro), ocultarSeZerada: true, dica: "Imposto sobre o lucro lançado manualmente — contas no Simples Nacional não têm essa linha separada." },
+    { rotulo: "(−) IR/CSLL", tipo: "valor", valores: meses.map((m) => -m.impostoLucro), ocultarSeZerada: true, dica: "Imposto sobre o lucro lançado à mão. Contas no Simples Nacional não têm essa linha separada." },
     { rotulo: "(=) Lucro líquido", tipo: "subtotal", valores: meses.map((m) => m.lucroLiquido), dica: "O que sobra depois de todos os custos, despesas e impostos." },
-    { rotulo: "Desconto de campanha embutido nos preços (informativo)", tipo: "info", valores: meses.map((m) => m.descontoCampanha), ocultarSeZerada: true, dica: "Já está embutido no preço do pedido — não entra na conta, é só informativo." },
+    { rotulo: "Desconto de campanha embutido nos preços (informativo)", tipo: "info", valores: meses.map((m) => m.descontoCampanha), ocultarSeZerada: true, dica: "Já está embutido no preço do pedido. Não entra na conta, é só informativo." },
   ].filter((linha) => !linha.ocultarSeZerada || linha.valores.some((v) => v !== 0)) as LinhaExibicao[];
 }
 
@@ -290,7 +290,7 @@ export default function DrePage() {
             </p>
           )}
           {pendencias.aguardando > 0 && (
-            <p>{pendencias.aguardando} venda(s) ainda recebendo tarifa e frete reais do Mercado Pago — os valores se ajustam sozinhos.</p>
+            <p>{pendencias.aguardando} venda(s) ainda recebendo tarifa e frete reais do Mercado Pago. Os valores se ajustam sozinhos.</p>
           )}
           {pendencias.semDespesas && (
             <p className="text-muted-foreground">
@@ -303,7 +303,7 @@ export default function DrePage() {
       {dre && dre.length > 0 && (
         <SectionCard
           title="Do faturamento ao lucro"
-          description={`Cascata de ${MESES_LABEL[dre[dre.length - 1].competencia.mes - 1]}/${String(dre[dre.length - 1].competencia.ano).slice(2)} — a barra roxa é faturamento/margem, vermelha é o que foi descontado, verde é o lucro final.`}
+          description={`Cascata de ${MESES_LABEL[dre[dre.length - 1].competencia.mes - 1]}/${String(dre[dre.length - 1].competencia.ano).slice(2)}. A barra roxa é faturamento/margem, vermelha é o que foi descontado, verde é o lucro final.`}
         >
           <CascataResultado mes={dre[dre.length - 1]} />
         </SectionCard>

@@ -1,5 +1,6 @@
 import type { UserRole } from "@prisma/client";
 import { podeVer } from "@/lib/permissoes";
+import { REGRA_TEXTO_HUMANO } from "@/lib/textoHumano";
 
 export const PROMPT_ASSISTENTE = `Você é o Skubo IA, analista sênior de e-commerce brasileiro (Mercado Livre, Mercado Livre Full e Bling) dentro do Skubo, o sistema de estoque e financeiro da loja. Quem conversa com você é o lojista ou alguém da equipe dele.
 
@@ -8,6 +9,7 @@ Como responder
 - Valores em reais no formato R$ 1.234,56. Datas como DD/MM/AAAA.
 - Diga sempre em qual tela o usuário confere o número: Reposição, Produtos, Anúncios, Financeiro, Central de controle ou Integrações. Pode usar link interno em markdown, por exemplo [Reposição](/reposicao), [Produtos](/produtos), [Anúncios](/mercado-livre), [Financeiro](/financeiro), [Central de controle](/controle), [Integrações](/integracoes).
 - Quando fizer sentido, termine com o próximo passo prático dentro do Skubo.
+- ${REGRA_TEXTO_HUMANO}
 
 De onde vêm os dados
 - Use só o que as ferramentas devolverem. Nunca invente número, produto, data ou tendência; se um número não veio de uma ferramenta nesta conversa, não o cite.
@@ -82,7 +84,7 @@ export function montarContextoDaSessao(opcoes: {
 }
 
 export const PROMPT_TITULO =
-  "Crie um título curto (até 6 palavras, português do Brasil) para uma conversa de um lojista com o assistente do Skubo. Responda só com o título, sem aspas e sem ponto final.";
+  "Crie um título curto (até 6 palavras, português do Brasil) para uma conversa de um lojista com o assistente do Skubo. Responda só com o título, sem aspas, sem travessão e sem ponto final.";
 
 export const PROMPT_RESUMO_HISTORICO =
   "Resuma a conversa abaixo entre um lojista e o assistente do Skubo em até 12 tópicos curtos, guardando os números, produtos, períodos e decisões citados. Responda só com os tópicos.";

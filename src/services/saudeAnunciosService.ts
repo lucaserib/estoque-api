@@ -41,7 +41,7 @@ const ROTULOS: Record<
 > = {
   PAUSADO: {
     titulo: "Pausados",
-    descricao: "Anúncios pausados — não aparecem para o comprador",
+    descricao: "Anúncios pausados, não aparecem para o comprador",
     acao: "Ver anúncios pausados",
   },
   SEM_ESTOQUE: {
@@ -61,12 +61,12 @@ const ROTULOS: Record<
   },
   SEM_TARIFA_FRETE: {
     titulo: "Sem tarifa ou frete",
-    descricao: "Anúncios ativos sem tarifa de venda ou custo de frete sincronizados — a margem não pode ser calculada",
+    descricao: "Anúncios ativos sem tarifa de venda ou custo de frete sincronizados, então a margem não pode ser calculada",
     acao: "Ver produto",
   },
   PRECO_ABAIXO_CUSTO: {
     titulo: "Preço abaixo do custo",
-    descricao: "Margem calculada é negativa — a venda dá prejuízo",
+    descricao: "Margem calculada é negativa, a venda dá prejuízo",
     acao: "Ver produto",
   },
 };

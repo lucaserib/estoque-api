@@ -54,7 +54,7 @@ export default function AdminFeedbackIaPage() {
               </div>
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Pergunta</p>
-                <p className="mt-1 whitespace-pre-wrap text-sm text-foreground">{item.pergunta ?? "—"}</p>
+                <p className="mt-1 whitespace-pre-wrap text-sm text-foreground">{item.pergunta ?? "-"}</p>
               </div>
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Resposta</p>

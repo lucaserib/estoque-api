@@ -86,7 +86,7 @@ async function etapaBling(contaId: string): Promise<EtapaOnboarding> {
       titulo: "Conectar o Bling",
       porque: ehEscopo
         ? erro.message
-        : "O Bling conectou, mas uma chamada de teste falhou — tente reconectar.",
+        : "O Bling conectou, mas uma chamada de teste falhou. Tente reconectar.",
       status: "atencao",
       acao: { rotulo: "Resolver no Bling", href: "/integracoes" },
       minutosEstimados: 3,
@@ -136,7 +136,7 @@ async function etapaCatalogo(contaId: string): Promise<EtapaOnboarding> {
   return {
     id: 4,
     titulo: "Trazer o catálogo",
-    porque: "Sincroniza seus produtos, estoque e anúncios de uma vez — é a base de tudo que vem depois.",
+    porque: "Sincroniza seus produtos, estoque e anúncios de uma vez. É a base de tudo que vem depois.",
     status: feito ? "feito" : status.emAndamento ? "atencao" : "pendente",
     acao: { rotulo: feito ? "Sincronizar de novo" : "Trazer agora", href: "/integracoes?sincronizar=1" },
     minutosEstimados: 5,
@@ -181,10 +181,10 @@ async function etapaCustos(contaId: string): Promise<EtapaOnboarding> {
   return {
     id: 6,
     titulo: "Custos dos produtos",
-    porque: "Sem custo não tem como calcular margem — é o número que mais pesa no lucro.",
+    porque: "Sem custo não tem como calcular margem, e é o número que mais pesa no lucro.",
     status: total === 0 ? "pendente" : comCusto === total ? "feito" : "pendente",
     progresso: { feito: comCusto, total },
-    acao: { rotulo: "Preencher custos", href: "/produtos/pendentes?codigo=SEM_CUSTO" },
+    acao: { rotulo: "Preencher custos", href: "/produtos?pendencia=SEM_CUSTO" },
     minutosEstimados: 15,
     pulavel: false,
   };
@@ -212,7 +212,7 @@ async function etapaFornecedores(contaId: string): Promise<EtapaOnboarding> {
     porque: "O prazo de entrega do fornecedor principal é o que a reposição usa pra sugerir quando comprar.",
     status: relevantes.length === 0 ? "pendente" : completos === relevantes.length ? "feito" : "pendente",
     progresso: { feito: completos, total: relevantes.length },
-    acao: { rotulo: "Cadastrar fornecedores", href: "/produtos/pendentes?codigo=SEM_FORNECEDOR" },
+    acao: { rotulo: "Cadastrar fornecedores", href: "/produtos?pendencia=SEM_FORNECEDOR" },
     minutosEstimados: 10,
     pulavel: false,
   };
@@ -248,7 +248,7 @@ async function etapaDespesasFixas(contaId: string): Promise<EtapaOnboarding> {
   return {
     id: 9,
     titulo: "Despesas fixas",
-    porque: "Aluguel, salários e ferramentas entram no lucro líquido e no ponto de equilíbrio — sem elas, o lucro líquido fica igual à margem de contribuição.",
+    porque: "Aluguel, salários e ferramentas entram no lucro líquido e no ponto de equilíbrio. Sem elas, o lucro líquido fica igual à margem de contribuição.",
     status: total > 0 ? "feito" : "pendente",
     acao: { rotulo: "Cadastrar despesas", href: "/financeiro/lancamentos?novo=despesa" },
     minutosEstimados: 10,
@@ -282,7 +282,7 @@ async function etapaSaldoMercadoPago(contaId: string): Promise<EtapaOnboarding> 
   return {
     id: 11,
     titulo: "Saldo do Mercado Pago",
-    porque: "O saldo inicial é a base pra calcular o caixa projetado — só precisa informar uma vez.",
+    porque: "O saldo inicial é a base pra calcular o caixa projetado. Só precisa informar uma vez.",
     status: !conta ? "pendente" : conta.saldoInicial !== 0 ? "feito" : "atencao",
     acao: { rotulo: "Informar saldo", href: "/financeiro/fluxo-de-caixa" },
     minutosEstimados: 1,

@@ -151,7 +151,7 @@ export function VincularAnuncioDialog({ aberto, onFechar, anuncio, vinculoAtual,
         <DialogHeader>
           <DialogTitle>Vincular anúncio ao estoque</DialogTitle>
           <DialogDescription>
-            Diga qual produto sai do estoque quando este anúncio vende — e quantas unidades.
+            Diga qual produto sai do estoque quando este anúncio vende, e quantas unidades.
           </DialogDescription>
         </DialogHeader>
 
@@ -225,7 +225,7 @@ export function VincularAnuncioDialog({ aberto, onFechar, anuncio, vinculoAtual,
           <p className="text-sm font-medium">2. Unidades por venda</p>
           {kitMisto || kitDeUmComponente ? (
             <p className="rounded-lg border border-border bg-muted/40 p-3 text-sm text-muted-foreground">
-              O produto escolhido já é um kit — a composição dele define o que sai do estoque.
+              O produto escolhido já é um kit. A composição dele define o que sai do estoque.
             </p>
           ) : (
             <>
@@ -270,7 +270,7 @@ export function VincularAnuncioDialog({ aberto, onFechar, anuncio, vinculoAtual,
                   className="text-xs font-medium text-primary underline underline-offset-2"
                   onClick={() => setUnidades(unidadesSugeridas)}
                 >
-                  O título parece ser de um kit com {unidadesSugeridas} — usar {unidadesSugeridas}
+                  O título parece ser de um kit com {unidadesSugeridas}. Usar {unidadesSugeridas}
                 </button>
               )}
               {unidades > 1 && escolhido && (

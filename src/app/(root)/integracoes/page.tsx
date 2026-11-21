@@ -329,7 +329,7 @@ export default function IntegracoesPage() {
       await navigator.clipboard.writeText(url);
       toast.success(`URL de ${rotulo} copiada`);
     } catch {
-      toast.error("Não foi possível copiar — selecione e copie manualmente.");
+      toast.error("Não deu para copiar. Selecione e copie à mão.");
     }
   };
 
@@ -419,7 +419,7 @@ export default function IntegracoesPage() {
               <div className="flex justify-between gap-4 border-b border-divider py-2.5 text-sm">
                 <span className="text-muted-foreground">Site</span>
                 <span className="font-medium text-foreground">
-                  {mlAccount.userInfo?.siteId || mlAccount.siteId || "—"}
+                  {mlAccount.userInfo?.siteId || mlAccount.siteId || "-"}
                 </span>
               </div>
               <div className="flex justify-between gap-4 border-b border-divider py-2.5 text-sm">
@@ -431,7 +431,7 @@ export default function IntegracoesPage() {
               <div className="flex justify-between gap-4 border-b border-divider py-2.5 text-sm">
                 <span className="text-muted-foreground">Última sincronização</span>
                 <span className="font-medium text-foreground">
-                  {lastMLSync ? new Date(lastMLSync.quando).toLocaleString("pt-BR") : "—"}
+                  {lastMLSync ? new Date(lastMLSync.quando).toLocaleString("pt-BR") : "-"}
                 </span>
               </div>
               <div className="flex justify-between gap-4 py-2.5 text-sm">
@@ -529,7 +529,7 @@ export default function IntegracoesPage() {
                     ? new Date(
                         blingAccount.ultimaSincronizacaoProdutos || lastBlingSync!.quando
                       ).toLocaleString("pt-BR")
-                    : "—"}
+                    : "-"}
                 </span>
               </div>
               <div className="flex justify-between gap-4 border-b border-divider py-2.5 text-sm">
@@ -537,7 +537,7 @@ export default function IntegracoesPage() {
                 <span className="font-medium text-foreground">
                   {blingAccount.ultimaSincronizacaoEstoque
                     ? new Date(blingAccount.ultimaSincronizacaoEstoque).toLocaleString("pt-BR")
-                    : "—"}
+                    : "-"}
                 </span>
               </div>
               <div className="flex justify-between gap-4 py-2.5 text-sm">

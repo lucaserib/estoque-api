@@ -6,6 +6,9 @@ const nextConfig = {
     "/privacidade": ["./docs/juridico/**/*"],
     "/indique/regulamento": ["./docs/juridico/**/*"],
     "/api/admin/email/gerar": ["./docs/marketing/**/*"],
+    "/api/agente/ajuda": ["./docs/ajuda/**/*", "./docs/MANUAL-DO-USUARIO.md"],
+    "/api/admin/agente/testar": ["./docs/ajuda/**/*", "./docs/MANUAL-DO-USUARIO.md"],
+    "/api/admin/agente/suporte": ["./docs/ajuda/**/*", "./docs/MANUAL-DO-USUARIO.md"],
   },
   async redirects() {
     return [
@@ -16,6 +19,13 @@ const nextConfig = {
       { source: "/produtos/importar", destination: "/comecar", permanent: false },
       { source: "/onboarding", destination: "/comecar", permanent: false },
       { source: "/saude-dados", destination: "/controle", permanent: false },
+      {
+        source: "/produtos/pendentes",
+        has: [{ type: "query", key: "codigo", value: "(?<codigo>[A-Z_]+)" }],
+        destination: "/produtos?pendencia=:codigo",
+        permanent: false,
+      },
+      { source: "/produtos/pendentes", destination: "/produtos", permanent: false },
     ];
   },
   images: {

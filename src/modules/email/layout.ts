@@ -81,7 +81,7 @@ ${botao}
   const texto = [
     corpo.texto,
     conteudo.botao ? `${conteudo.botao.rotulo}: ${linkAbsoluto(conteudo.botao.url)}` : null,
-    "—",
+    "---",
     conteudo.motivo,
     mostrarDescadastro ? `Para não receber mais: ${opcoes.linkDescadastro}` : null,
     enderecoRodape(),

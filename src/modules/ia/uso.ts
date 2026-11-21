@@ -15,6 +15,7 @@ import { IaIndisponivelError } from "./erros";
 
 const DIA_MS = 24 * 60 * 60 * 1000;
 const RECURSOS_QUE_CONTAM_COMO_MENSAGEM = [RecursoIa.ANALISE_CONTROLE, RecursoIa.EXPLICACAO, RecursoIa.RESUMO_SEMANAL];
+export const RECURSOS_DO_AGENTE: RecursoIa[] = [RecursoIa.AGENTE_INTERPRETACAO, RecursoIa.AGENTE_SUPORTE, RecursoIa.AGENTE_TRANSCRICAO];
 
 export interface UsoTokens {
   input_tokens: number;
@@ -44,6 +45,8 @@ export interface RegistroUsoIa {
   duracaoMs: number;
   sucesso: boolean;
   codigoErro?: string | null;
+  versaoPrompt?: string | null;
+  custoCentavos?: number | null;
 }
 
 export async function registrarUsoIa(registro: RegistroUsoIa): Promise<void> {
@@ -73,10 +76,11 @@ export async function registrarUsoIa(registro: RegistroUsoIa): Promise<void> {
         tokensSaida: uso?.output_tokens ?? 0,
         tokensCacheLeitura: uso?.cache_read_input_tokens ?? 0,
         tokensCacheEscrita: uso?.cache_creation_input_tokens ?? 0,
-        custoCentavos: uso ? estimarCustoCentavos(registro.modelo, uso) : null,
+        custoCentavos: registro.custoCentavos !== undefined ? registro.custoCentavos : uso ? estimarCustoCentavos(registro.modelo, uso) : null,
         duracaoMs: Math.max(0, Math.round(registro.duracaoMs)),
         sucesso: registro.sucesso,
         codigoErro: registro.codigoErro ?? null,
+        versaoPrompt: registro.versaoPrompt ?? null,
       },
     });
   } catch (error) {
@@ -116,7 +120,7 @@ export async function obterConsumoDoMes(contaId: string, opcoes: OpcoesConsumo =
 
   const [custo, perguntas, outrosUsos] = await Promise.all([
     prisma.usoIa.aggregate({
-      where: { userId: contaId, createdAt: { gte: desde } },
+      where: { userId: contaId, createdAt: { gte: desde }, recurso: { notIn: RECURSOS_DO_AGENTE } },
       _sum: { custoCentavos: true },
     }),
     prisma.mensagemIa.count({

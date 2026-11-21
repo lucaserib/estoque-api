@@ -1,6 +1,6 @@
 # Voz da marca Skubo
 
-Guia para quem escreve e-mails, campanhas e textos de venda do Skubo — e para a IA que sugere rascunhos no admin.
+Guia para quem escreve e-mails, campanhas e textos de venda do Skubo, e para a IA que sugere rascunhos no admin.
 
 ## Quem lê
 
@@ -22,6 +22,8 @@ Lojistas brasileiros que vendem no Mercado Livre (muitos também na Shopee, na A
 - Falar mal de concorrente ou citar marca de concorrente.
 - Pedir dados pessoais, senha ou pagamento por e-mail.
 - Linguagem de pressão: "última chance", "só hoje", "corra".
+- Travessão ou meia-risca (os traços longos) e " -- ". Use vírgula, ponto ou dois-pontos.
+- Frases com cara de robô: "Claro!", "Com certeza!", "Ótima pergunta", "Espero ter ajudado", "Vale ressaltar", "Em resumo,", "Não hesite em", "jornada", "desbloquear", "potencializar", "alavancar", "robusto". A lista completa fica em `src/lib/textoHumano.ts` e o sistema troca o que escapar.
 
 ## Formato
 

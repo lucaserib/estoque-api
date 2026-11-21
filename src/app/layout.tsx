@@ -39,13 +39,13 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "Skubo — estoque, reposição e lucro para quem vende no Mercado Livre",
+  title: "Skubo: estoque, reposição e lucro para quem vende no Mercado Livre",
   applicationName: "Skubo",
   appleWebApp: { capable: true, title: "Skubo", statusBarStyle: "black-translucent" },
   description:
     "Estoque e reposição para quem vende no Mercado Livre. Controle multi-armazém, kits, pedidos de compra e sincronização com o Mercado Livre.",
   openGraph: {
-    title: "Skubo — estoque, reposição e lucro para quem vende no Mercado Livre",
+    title: "Skubo: estoque, reposição e lucro para quem vende no Mercado Livre",
     description:
       "O estoque e o lucro da sua loja, num cubo só.",
     locale: "pt_BR",

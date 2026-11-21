@@ -780,10 +780,9 @@ export class MercadoLivreService {
     accountId: string,
     resource: string
   ): Promise<void> {
-    const itemId = resource.split("/").pop();
-    if (!itemId) {
-      throw new Error("Item ID não encontrado no resource");
-    }
+    const { interpretarRecursoDeAnuncio } = await import("@/modules/catalogo/recursoAvisoMl");
+    const recurso = interpretarRecursoDeAnuncio(resource);
+    if (!recurso) return;
 
     const { sincronizarAnuncioMl, atualizarEstoqueFullDosAnuncios } = await import(
       "@/modules/catalogo/anunciosMl"
@@ -794,12 +793,36 @@ export class MercadoLivreService {
     });
     const accessToken = await this.getValidToken(accountId);
     try {
-      await sincronizarAnuncioMl(conta, accessToken, itemId);
-      await atualizarEstoqueFullDosAnuncios(conta.userId, conta.id);
+      const itemIds =
+        recurso.tipo === "ANUNCIO"
+          ? [recurso.itemId]
+          : await this.buscarAnunciosDoProdutoDoUsuario(conta.mlUserId, recurso.userProductId, accessToken);
+      for (const itemId of itemIds) {
+        await sincronizarAnuncioMl(conta, accessToken, itemId);
+      }
+      if (itemIds.length > 0) {
+        await atualizarEstoqueFullDosAnuncios(conta.userId, conta.id);
+      }
     } catch (error) {
-      console.error(`[WEBHOOK] Erro ao processar item webhook:`, error);
+      console.error(`[WEBHOOK] Erro ao processar item webhook (${resource}):`, error);
       throw error;
     }
+  }
+
+  static async buscarAnunciosDoProdutoDoUsuario(
+    mlUserId: string,
+    userProductId: string,
+    accessToken: string
+  ): Promise<string[]> {
+    const response = await this.fetchWithBackoff(
+      `${this.BASE_URL}/users/${encodeURIComponent(mlUserId)}/items/search?user_product_id=${encodeURIComponent(userProductId)}`,
+      { headers: { Authorization: `Bearer ${accessToken}`, Accept: "application/json" } }
+    );
+    if (!response.ok) {
+      throw new Error(`Erro ao buscar os anúncios do produto ${userProductId}: ${response.status}`);
+    }
+    const data = (await response.json()) as { results?: unknown };
+    return Array.isArray(data.results) ? data.results.filter((id): id is string => typeof id === "string") : [];
   }
 
   static async getMultipleItems(
@@ -1399,11 +1422,7 @@ export class MercadoLivreService {
             });
 
             if (updated.count > 0) {
-              await this.checkAndNotifyLowStock(
-                accountId,
-                item.item.id,
-                item.quantity
-              );
+              await this.enviarEstoqueAposVenda(accountId, item.item.id);
             }
 
           } catch (updateError) {
@@ -1446,87 +1465,33 @@ export class MercadoLivreService {
     }
   }
 
-  private static async checkAndNotifyLowStock(
+  private static async enviarEstoqueAposVenda(
     accountId: string,
-    mlItemId: string,
-    quantitySold: number
+    mlItemId: string
   ): Promise<void> {
     try {
-      const produto = await prisma.produtoMercadoLivre.findFirst({
-        where: {
-          mlItemId,
-          mercadoLivreAccountId: accountId,
-        },
-        include: {
-          produto: {
-            include: {
-              estoques: {
-                include: {
-                  armazem: true,
-                },
-              },
-            },
-          },
-        },
+      const { INCLUDE_PRODUTO_PARA_ENVIO, DIFERENCA_MINIMA_APOS_VENDA, anuncioRecebeEnvioAutomatico, estoqueParaEnvio } =
+        await import("@/modules/catalogo/envioEstoqueMl");
+      const anuncios = await prisma.produtoMercadoLivre.findMany({
+        where: { mlItemId, mercadoLivreAccountId: accountId },
+        include: { produto: { include: INCLUDE_PRODUTO_PARA_ENVIO } },
       });
 
-      if (!produto || !produto.produto) return;
-
-      const estoqueTotal =
-        produto.produto?.estoques?.reduce(
-          (total, estoque) => total + estoque.quantidade,
-          0
-        ) || 0;
-
-      const estoqueSeguranca =
-        produto.produto?.estoques?.[0]?.estoqueSeguranca || 10;
-      const limiteAlerta = Math.max(5, Math.round(estoqueSeguranca * 0.2));
-
-      if (estoqueTotal <= limiteAlerta) {
-
-        await this.createStockAlert(
-          accountId,
-          produto,
-          estoqueTotal,
-          quantitySold
-        );
-      }
-
-      if (produto.mlAvailableQuantity > estoqueTotal + 2) {
+      for (const anuncio of anuncios) {
+        if (!anuncio.produto || !anuncioRecebeEnvioAutomatico(anuncio)) continue;
+        const estoque = estoqueParaEnvio(anuncio.produto);
+        if (estoque === null || anuncio.mlAvailableQuantity <= estoque + DIFERENCA_MINIMA_APOS_VENDA) continue;
 
         const accessToken = await this.getValidToken(accountId);
-        await this.updateItemStock(mlItemId, estoqueTotal, accessToken);
+        const enviado = await this.updateItemStock(anuncio.mlItemId, estoque, accessToken, anuncio.mlVariationId);
+        if (!enviado) continue;
+        await prisma.produtoMercadoLivre.update({
+          where: { id: anuncio.id },
+          data: { mlAvailableQuantity: estoque, mlUltimoEnvioEstoqueEm: new Date(), lastSyncAt: new Date() },
+        });
       }
     } catch (error) {
-      console.error(`[STOCK_CHECK] Erro ao verificar estoque baixo:`, error);
-    }
-  }
-
-  private static async createStockAlert(
-    accountId: string,
-    produto: { mlItemId: string; mlTitle: string; produto?: { sku?: string } | null },
-    estoqueAtual: number,
-    quantidadeVendida: number
-  ): Promise<void> {
-    try {
-      const alert = {
-        accountId,
-        mlItemId: produto.mlItemId,
-        productName: produto.mlTitle,
-        productSku: produto.produto?.sku,
-        currentStock: estoqueAtual,
-        quantitySold: quantidadeVendida,
-        alertLevel:
-          estoqueAtual <= 2
-            ? "critical"
-            : estoqueAtual <= 5
-            ? "warning"
-            : "info",
-        timestamp: new Date().toISOString(),
-      };
-
-    } catch (error) {
-      console.error(`[STOCK_ALERT] Erro ao criar alerta:`, error);
+      console.error(`[ENVIO_ESTOQUE_VENDA] Erro ao conferir o estoque do anúncio ${mlItemId}:`, error);
     }
   }
 

@@ -108,7 +108,7 @@ export function CapitalParadoCard() {
                       : "nunca"}
                   </DataTableCell>
                   <DataTableCell numeric>
-                    {p.diasSemVenda != null ? `${p.diasSemVenda}d` : "—"}
+                    {p.diasSemVenda != null ? `${p.diasSemVenda}d` : "-"}
                   </DataTableCell>
                   <DataTableCell numeric className="pr-4">
                     {p.valorParado != null ? (
@@ -116,7 +116,7 @@ export function CapitalParadoCard() {
                         {formatCurrency(p.valorParado)}
                       </span>
                     ) : (
-                      <span className="text-muted-foreground">—</span>
+                      <span className="text-muted-foreground">-</span>
                     )}
                   </DataTableCell>
                 </DataTableRow>

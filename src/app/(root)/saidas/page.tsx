@@ -163,11 +163,11 @@ const SaidasPage = () => {
   const statItems: StatCardItem[] =
     activeTab === "manual"
       ? [
-          { label: "Saídas manuais", value: loading ? "—" : String(totalSaidas) },
-          { label: "Total de itens", value: loading ? "—" : String(totalItens) },
+          { label: "Saídas manuais", value: loading ? "-" : String(totalSaidas) },
+          { label: "Total de itens", value: loading ? "-" : String(totalItens) },
           {
             label: "Período",
-            value: `${format(normalizedDateRange.from, "dd/MM", { locale: ptBR })} – ${format(
+            value: `${format(normalizedDateRange.from, "dd/MM", { locale: ptBR })} a ${format(
               normalizedDateRange.to,
               "dd/MM",
               { locale: ptBR }
@@ -175,12 +175,12 @@ const SaidasPage = () => {
           },
         ]
       : [
-          { label: "Vendas ML", value: loadingVendasML ? "—" : String(totalVendasML) },
-          { label: "Itens vendidos", value: loadingVendasML ? "—" : String(totalItensML) },
+          { label: "Vendas ML", value: loadingVendasML ? "-" : String(totalVendasML) },
+          { label: "Itens vendidos", value: loadingVendasML ? "-" : String(totalItensML) },
           {
             label: "Receita total",
             value: loadingVendasML
-              ? "—"
+              ? "-"
               : new Intl.NumberFormat("pt-BR", {
                   style: "currency",
                   currency: "BRL",

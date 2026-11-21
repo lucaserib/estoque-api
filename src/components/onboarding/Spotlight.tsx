@@ -58,7 +58,7 @@ export function Spotlight({ open, onOpenChange }: SpotlightProps) {
   const ultimo = indice === PASSOS_SPOTLIGHT.length - 1;
 
   return createPortal(
-    <div className="fixed inset-0 z-[100]">
+    <div className="fixed inset-0 z-[100]" data-tour-ativo="">
       <div className="absolute inset-x-0 top-0 bg-black/60" style={{ height: Math.max(0, rect.top - MARGEM) }} />
       <div
         className="absolute inset-x-0 bottom-0 bg-black/60"

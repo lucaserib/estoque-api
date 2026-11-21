@@ -133,7 +133,7 @@ function LinhaColuna({
               if (valor !== coluna.limite) atualizar({ limite: valor });
             }}
             aria-label="Limite de tarefas"
-            placeholder="—"
+            placeholder="-"
             className={cn(campo, "w-20")}
           />
         </label>

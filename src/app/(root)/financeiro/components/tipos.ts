@@ -23,7 +23,7 @@ export const DESCRICAO_MODO_FATURAMENTO: Record<ModoFaturamento, { titulo: strin
   PRODUTOS_E_FRETE_TOTAL: {
     titulo: "Produtos + frete total (igual ao Bling/Mercado Turbo)",
     resumo:
-      "Soma ao faturamento o frete inteiro gerado no envio — o que o comprador pagou e o que você absorveu. O frete que você absorveu passa a contar como faturamento gerado, não só como custo, então a margem fica maior nesse valor (mais faturamento e mais margem, não só mais faturamento).",
+      "Soma ao faturamento o frete inteiro gerado no envio: o que o comprador pagou e o que você absorveu. O frete que você absorveu passa a contar como faturamento gerado, não só como custo, então a margem fica maior nesse valor (mais faturamento e mais margem, não só mais faturamento).",
   },
 };
 
@@ -124,11 +124,11 @@ export interface ComparacaoApi {
 }
 
 export function moeda(centavos: number | null | undefined): string {
-  return centavos == null ? "—" : formatBRL(centavos);
+  return centavos == null ? "-" : formatBRL(centavos);
 }
 
 export function percentual(fracao: number | null | undefined, casas = 1): string {
-  return fracao == null || !Number.isFinite(fracao) ? "—" : formatPercent(fracao * 100, casas);
+  return fracao == null || !Number.isFinite(fracao) ? "-" : formatPercent(fracao * 100, casas);
 }
 
 export function variacao(diferenca: DiferencaApi | null | undefined): number | null {
@@ -136,7 +136,7 @@ export function variacao(diferenca: DiferencaApi | null | undefined): number | n
 }
 
 export function sobreFaturamento(valor: number, faturamento: number): string {
-  return faturamento === 0 ? "—" : percentual(valor / faturamento);
+  return faturamento === 0 ? "-" : percentual(valor / faturamento);
 }
 
 export async function buscarJson<T>(url: string): Promise<T | null> {

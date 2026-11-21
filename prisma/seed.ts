@@ -418,8 +418,8 @@ async function seedE2E() {
   const hashed = await hash("e2eteste123", 10);
   const existente = await prisma.user.findUnique({ where: { email } });
   const usuario = existente
-    ? await prisma.user.update({ where: { email }, data: { password: hashed } })
-    : await prisma.user.create({ data: { email, name: "E2E Skubo", password: hashed } });
+    ? await prisma.user.update({ where: { email }, data: { password: hashed, agenteAbrirSozinho: false } })
+    : await prisma.user.create({ data: { email, name: "E2E Skubo", password: hashed, agenteAbrirSozinho: false } });
 
   await prisma.onboardingProgresso.upsert({
     where: { userId: usuario.id },
@@ -716,6 +716,7 @@ async function seedE2E() {
 
   await prepararContaCiclo16(usuario.id, { codigo: "SKU-E2E1", assinatura: "ATIVA" });
   await seedContasCiclo16();
+  await seedContasKubo();
 }
 
 const PREFERENCIAS_ACEITAS = {
@@ -731,7 +732,7 @@ async function prepararContaCiclo16(contaId: string, opcoes: { codigo: string; a
   const agora = new Date();
   await prisma.user.update({
     where: { id: contaId },
-    data: { emailVerificadoEm: agora, preferencias: PREFERENCIAS_ACEITAS, bloqueadoEm: null, sessaoValidaDesde: null },
+    data: { emailVerificadoEm: agora, preferencias: PREFERENCIAS_ACEITAS, agenteAbrirSozinho: false, bloqueadoEm: null, sessaoValidaDesde: null },
   });
   const assinatura =
     opcoes.assinatura === "ATIVA"
@@ -761,12 +762,12 @@ async function prepararContaCiclo16(contaId: string, opcoes: { codigo: string; a
   });
 }
 
-async function usuarioDeTeste(email: string, nome: string, contaId: string | null = null, role: "ADMIN" | "ESTOQUE" = "ADMIN") {
+async function usuarioDeTeste(email: string, nome: string, contaId: string | null = null, role: "ADMIN" | "ESTOQUE" | "VENDAS" = "ADMIN") {
   const senha = await hash("e2eteste123", 10);
   const usuario = await prisma.user.upsert({
     where: { email },
-    update: { password: senha, name: nome, contaId, role },
-    create: { email, name: nome, password: senha, contaId, role },
+    update: { password: senha, name: nome, contaId, role, agenteAbrirSozinho: false },
+    create: { email, name: nome, password: senha, contaId, role, agenteAbrirSozinho: false },
   });
   await prisma.onboardingProgresso.upsert({
     where: { userId: usuario.id },
@@ -786,7 +787,7 @@ async function seedContasCiclo16() {
   const vencida = await usuarioDeTeste("e2e-vencida@skubo.test", "Dona Vencida");
   await prepararContaCiclo16(vencida.id, { codigo: "SKU-E2E3", assinatura: "VENCIDA" });
   const membro = await usuarioDeTeste("e2e-membro-vencida@skubo.test", "Membro Vencida", vencida.id, "ESTOQUE");
-  await prisma.user.update({ where: { id: membro.id }, data: { emailVerificadoEm: new Date(), preferencias: PREFERENCIAS_ACEITAS } });
+  await prisma.user.update({ where: { id: membro.id }, data: { emailVerificadoEm: new Date(), preferencias: PREFERENCIAS_ACEITAS, agenteAbrirSozinho: false } });
   await prisma.subscription.deleteMany({ where: { userId: membro.id } });
 
   const admin = await usuarioDeTeste("e2e-admin@skubo.test", "Admin E2E");
@@ -794,6 +795,72 @@ async function seedContasCiclo16() {
 
   await prisma.emailEnviado.deleteMany({ where: { chaveIdempotencia: { startsWith: "aviso-responsavel:" } } });
   console.log("  ✓ Contas do Ciclo 16: sem IA, vencida (+ membro) e admin");
+}
+
+const PROJETOS_E2E = ["desktop-1440x900", "desktop-1366x680", "mobile-390x844"];
+
+async function apagarContaDeTeste(email: string) {
+  const existente = await prisma.user.findUnique({ where: { email }, select: { id: true } });
+  if (!existente) return;
+  await prisma.pedidoCompra.deleteMany({ where: { userId: existente.id } });
+  await prisma.user.deleteMany({ where: { contaId: existente.id } });
+  await prisma.user.delete({ where: { id: existente.id } });
+}
+
+async function criarLojaDoKubo(email: string, nome: string, prefixo: string, codigo: string) {
+  await apagarContaDeTeste(email);
+  const dono = await usuarioDeTeste(email, nome);
+  await prepararContaCiclo16(dono.id, { codigo, assinatura: "ATIVA" });
+  await prisma.configuracaoGeral.create({ data: { userId: dono.id, aliquotaImposto: 0.06 } });
+  const adiadoAte = new Date(Date.now() + 30 * DIA_MS);
+  await prisma.puloConfiguracao.createMany({
+    data: ["conectar-mercado-livre", "conectar-bling"].map((perguntaChave) => ({ contaId: dono.id, perguntaChave, ate: adiadoAte })),
+  });
+  const garrafa = await prisma.produto.create({
+    data: { id: `${prefixo}-a-garrafa`, userId: dono.id, nome: "Garrafa Inox 750ml", sku: "KUBO-GARRAFA", precoVenda: 4990, precoOrigem: "MANUAL" },
+  });
+  await prisma.produto.create({
+    data: {
+      id: `${prefixo}-b-copo`,
+      userId: dono.id,
+      nome: "Copo Térmico 500ml",
+      sku: "KUBO-COPO",
+      ean: BigInt("7891234567895"),
+      custoMedio: 1100,
+      custoOrigem: "MANUAL",
+      precoVenda: 3990,
+      precoOrigem: "MANUAL",
+    },
+  });
+  const tampa = await prisma.produto.create({
+    data: { id: `${prefixo}-c-tampa`, userId: dono.id, nome: "Tampa de silicone", sku: "KUBO-TAMPA", custoMedio: 450, custoOrigem: "MANUAL", precoVenda: 1290, precoOrigem: "MANUAL" },
+  });
+  const distribuidora = await prisma.fornecedor.create({ data: { userId: dono.id, nome: "Distribuidora Exemplo", cnpj: "12.345.678/0001-95" } });
+  await prisma.produtoFornecedor.create({
+    data: { produtoId: tampa.id, fornecedorId: distribuidora.id, preco: 450, multiplicador: 1, codigoNoFornecedor: "B-200", principal: true, prazoEntregaDias: 7 },
+  });
+  const atacado = await prisma.fornecedor.create({ data: { userId: dono.id, nome: "Atacado Paulista" } });
+  await prisma.pedidoCompra.create({
+    data: {
+      userId: dono.id,
+      fornecedorId: atacado.id,
+      status: "confirmado",
+      dataConclusao: new Date(Date.now() - 10 * DIA_MS),
+      produtos: { create: [{ produtoId: garrafa.id, quantidade: 10, custo: 1800, multiplicador: 1 }] },
+    },
+  });
+  return dono;
+}
+
+async function seedContasKubo() {
+  for (const [indice, projeto] of PROJETOS_E2E.entries()) {
+    const dono = await criarLojaDoKubo(`e2e-kubo-${projeto}@skubo.test`, `Loja Kubo ${indice + 1}`, `e2e-kubo-${indice + 1}`, `SKU-KUBO${indice + 1}`);
+    await prisma.user.update({ where: { id: dono.id }, data: { agenteAbrirSozinho: true } });
+    const vendas = await usuarioDeTeste(`e2e-kubo-vendas-${projeto}@skubo.test`, `Vendas Kubo ${indice + 1}`, dono.id, "VENDAS");
+    await prisma.user.update({ where: { id: vendas.id }, data: { emailVerificadoEm: new Date(), preferencias: PREFERENCIAS_ACEITAS } });
+  }
+  await criarLojaDoKubo("e2e-kubo-teste@skubo.test", "Loja Kubo Teste", "e2e-kubo-t", "SKU-KUBOT");
+  console.log("  ✓ Contas do Kubo: uma por tamanho de tela (+ membro de vendas) e uma para o teste do admin");
 }
 
 function shuffleArray<T>(array: T[]): T[] {

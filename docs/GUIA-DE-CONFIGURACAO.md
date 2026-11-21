@@ -25,6 +25,7 @@ Este guia cobre tudo o que precisa estar ligado para o Skubo funcionar inteiro e
 |---|---|
 | `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | Cache e limite de tentativas compartilhados entre instâncias. Sem isso o cache é por instância e o limite de tentativas (login, cadastro, senha, convites) usa um contador no banco. |
 | `SENTRY_DSN` / `NEXT_PUBLIC_SENTRY_DSN` | Erros em produção com contexto |
+| `BLOB_READ_WRITE_TOKEN` | Armazenamento de imagens (Vercel → Storage → Create → Blob → conectar ao projeto; a variável entra sozinha). Guarda a foto de perfil, a logo da loja e a cópia das imagens do Bling, que chegam com endereço temporário e expiram em horas. Sem ele, perfil e logo respondem "envio de imagens indisponível" e as fotos dos produtos do Bling aparecem como o ícone padrão. Depois de ligar, a próxima sincronização do Bling (diária, ou o botão em Integrações) já copia as imagens; o botão "Regravar imagens expiradas" só salva as que ainda não venceram. |
 | `MP_ACCESS_TOKEN` / `MP_WEBHOOK_SECRET` | Cobrança das assinaturas e venda de perguntas da IA pelo Mercado Pago (seção 5). Sem o token o app não bloqueia ninguém por assinatura. |
 | `RESEND_API_KEY` / `RESEND_WEBHOOK_SECRET` / `EMAIL_REMETENTE` / `EMAIL_RESPONDER_PARA` / `EMPRESA_ENDERECO_RODAPE` | E-mails do Skubo (seção 6). Sem a chave, os e-mails só vão para o log. |
 | `DESCADASTRO_SEGREDO` | Assina os links de descadastro e da pesquisa de cancelamento (`openssl rand -hex 32`). Sem ela, a assinatura deriva do `NEXTAUTH_SECRET` — trocar o `NEXTAUTH_SECRET` depois invalidaria os links já enviados. |
@@ -114,6 +115,7 @@ O que mudou no Ciclo 14: a conexão não depende mais do cookie de sessão volta
 | E-mails e campanhas | Automações (texto, liga/desliga, envio de teste), campanhas com público, prévia, teste, agendamento e métricas, supressões |
 | Preços e ofertas | Configuração comercial com histórico de versões, cupons e reajustes agendados |
 | IA | Testar conexão e respostas marcadas com 👎 |
+| Kubo | Visão geral do agente (contas atendidas, % configurada, respostas por canal, % resolvidas sem IA, % corrigidas, correção por versão do prompt, custo por loja configurada, conversão de quem usou), conversas com desfazer, textos, pesos e botões das perguntas com prévia, suporte (chamados, dúvidas sem resposta, artigos da ajuda), avatar e regras, e **Testar** (simula a resposta de uma conta sem gravar nada) |
 
 ### Primeiro acesso
 
@@ -130,6 +132,16 @@ PLATFORM_ADMIN_EMAILS=voce@skubo.com.br,socio@skubo.com.br
 ```
 
 Acesse `https://app.skubo.com.br/admin`. Qualquer outra pessoa recebe 404.
+
+### Só a conta da leapstore
+
+Para o admin (inclusive a aba Kubo) abrir só para a conta da leapstore, deixe na variável apenas o e-mail de login dela, exato e sozinho:
+
+```
+PLATFORM_ADMIN_EMAILS=<e-mail de login da leapstore>
+```
+
+Antes de trocar, confira o e-mail em **Admin → Usuários**. Depois do deploy, entre com outra conta e confirme que `/admin` responde 404 e que `/api/admin/agente/visao-geral` responde 403.
 
 ### Em subdomínio (`admin.skubo.com.br`)
 
@@ -282,6 +294,26 @@ Quem tinha o add-on mensal antigo recebeu 25 perguntas pela migração. A assina
 
 **Admin → Créditos de IA**: perguntas vendidas, receita, consumo por dia, saldo em aberto e a vencer. **Admin → Visão geral**: custo estimado do mês (total e por conta), margem da IA, taxa de 👍 e erros do provedor nas últimas 24 h. **Admin → Feedback da IA** lista as respostas marcadas com 👎 (pergunta e resposta, sem os dados internos) para ajustar o prompt.
 
+### 8.8 Kubo (agente que configura a loja)
+
+O Kubo usa a mesma chave da Anthropic do Skubo IA (`ANTHROPIC_API_KEY`, mais `ANTHROPIC_WORKSPACE_ID` se a chave for de usuário), pelo mesmo `modules/ia/cliente.ts`. Não há chave nova para configurar. O custo dele **não sai das perguntas do cliente**: fica em `UsoIa` com os recursos `AGENTE_*` e conta num teto da plataforma.
+
+- **Quando chama a IA:** só quando botão, formulário e regras locais não resolvem a resposta. Usa o modelo rápido (`IA_MODELO_RAPIDO`, Haiku 5.5), saída estruturada, até 300 tokens de resposta, 8 s de limite e uma nova tentativa só em erro de rede. A aba Ajuda também usa o modelo rápido, com a base de artigos.
+- **Quanto custa:** com o provedor falso, cada leitura pelo modelo mandou cerca de 890 tokens e recebeu 45. No Haiku 5.5 (US$ 0,10 por milhão de entrada e US$ 0,50 por milhão de saída, até 100 mil tokens de prompt) isso dá uns US$ 0,0001 por resposta lida pelo modelo, ou US$ 0,00015 contando que o tokenizador novo conta uns 30% a mais. Com dólar a R$ 5,50, menos de R$ 0,001. A maioria das respostas sai por botão ou regra e não custa nada. Cada pergunta da Ajuda leva os artigos da base no prompt (uns 7 mil tokens) e sai por perto de meio centavo.
+- **Teto da plataforma:** `AGENTE_TETO_MENSAL_CENTAVOS` (padrão 10000, R$ 100 por mês somando todas as contas). Em 80% chega um e-mail para os admins; em 100% o Kubo continua só com botões e regras até o mês virar.
+- **Limites por conta:** em **Admin → Kubo → Avatar e regras**: chamadas de IA por dia por conta (padrão 200), perguntas da Ajuda por dia (padrão 30). Cada pessoa tem ainda 60 chamadas a cada 10 minutos.
+- **Desligar:** o interruptor em **Admin → Kubo → Avatar e regras** (vale em até 1 minuto, sem deploy) ou `AGENTE_DESLIGADO=1` com redeploy das variáveis. Desligado, o botão redondo volta a abrir só o Skubo IA.
+- **Retenção:** mensagens e transcrições do Kubo seguem `IA_RETENCAO_DIAS` (cron `ia-limpeza`). As alterações ficam, sem o texto livre do cliente, para dar para desfazer e auditar.
+
+**Áudio (desligado na primeira versão).** O Kubo sai respondendo só por botão e texto. O áudio está pronto no código e liga com `AGENTE_AUDIO=1` e um novo deploy. Ligado, no Chrome e no Edge o próprio navegador transcreve, de graça; nos navegadores sem reconhecimento de voz (como o Firefox), o áudio vai para o provedor de `STT_PROVEDOR`, que tem chave e cobrança próprias. Sem provedor, o botão de microfone some nesses navegadores. Com `AGENTE_AUDIO` vazio, o microfone não aparece, a rota `/api/agente/transcrever` responde 404 e as variáveis `STT_*` não fazem efeito. Ao ligar, troque a saudação em **Admin → Kubo → Avatar e regras** para citar o áudio.
+
+| Provedor | Variáveis | Modelo padrão | Preço conferido em 20/11/2026 |
+|---|---|---|---|
+| ElevenLabs | `STT_PROVEDOR=elevenlabs`, `ELEVENLABS_API_KEY` | `scribe_v2` (`scribe_v3` custa o mesmo e promete menos erro) | US$ 0,20 por hora de áudio, uns R$ 0,02 por minuto ([página de preços](https://elevenlabs.io/pricing/api)) |
+| OpenAI | `STT_PROVEDOR=openai`, `OPENAI_API_KEY` | `gpt-transcribe` (o `gpt-4o-mini-transcribe` desliga em 26/02/2027) | US$ 0,0045 por minuto, uns R$ 0,025 ([página do modelo](https://developers.openai.com/api/docs/models/gpt-transcribe)) |
+
+Uma resposta falada costuma ter 5 a 10 segundos, então fica abaixo de meio centavo. Para o admin mostrar o custo estimado, coloque o preço em `STT_PRECO_MINUTO_CENTAVOS` (por exemplo `2` para a ElevenLabs). `STT_MODELO` troca o modelo sem mudar código. `STT_PROVEDOR=falso` só funciona fora da produção da Vercel.
+
 ## 9. O que cada loja configura dentro do app
 
 A tela **Configurar minha loja** (`/comecar`) guia isso em 4 fases. Depois de criar a conta, o lojista já cai nela.
@@ -346,6 +378,7 @@ Usuários → Convidar → escolher papel. O convite vai por e-mail (e dá para 
 ## 12. Checklist de ida ao ar
 
 - [ ] Variáveis da seção 1 preenchidas no ambiente de produção
+- [ ] Blob da Vercel conectado ao projeto (`BLOB_READ_WRITE_TOKEN`) para fotos, logo e imagens do Bling
 - [ ] App do ML com redirect e webhook do domínio de produção
 - [ ] App do Bling com link de redirecionamento e **todos** os escopos da seção 3 (inclusive Notas fiscais)
 - [ ] `PLATFORM_ADMIN_EMAILS` com o seu e-mail
@@ -363,3 +396,9 @@ Usuários → Convidar → escolher papel. O convite vai por e-mail (e dá para 
 - [ ] Admin → Preços e ofertas conferido; contas internas marcadas como teste interno
 - [ ] (Opcional) Meta: pixel + token da API de conversões, `META_CAPI_TESTE` removido depois do teste (seção 7)
 - [ ] Plano da Vercel aceita crons de 5 em 5 minutos
+- [ ] Ciclo 18: backup do banco e ensaio da migração (seção "Go-live" de `docs/AUDITORIA-CICLO-18.md`)
+- [ ] `PLATFORM_ADMIN_EMAILS` só com o e-mail da leapstore; outra conta recebe 404 em `/admin`
+- [ ] Áudio do Kubo desligado na primeira versão: `AGENTE_AUDIO` vazio e nenhuma variável `STT_*` na Vercel
+- [ ] Nenhuma chave nova para o Kubo: ele usa a mesma `ANTHROPIC_API_KEY` que o Skubo IA já usa em produção
+- [ ] Textos das perguntas e a saudação do Kubo revisados em Admin → Kubo → Perguntas
+- [ ] Uma conversa real até 100%, com um desfazer, e o envio de um XML de NF-e de compra de verdade

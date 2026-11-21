@@ -328,7 +328,7 @@ async function calcularMetricasIa(
     custoPorConta: custoPorContaBruto.map((c) => ({
       contaId: c.userId,
       nome: donoPorId.get(c.userId)?.name ?? null,
-      email: donoPorId.get(c.userId)?.email ?? "—",
+      email: donoPorId.get(c.userId)?.email ?? "-",
       custoCentavos: c._sum.custoCentavos ?? 0,
       chamadas: c._count._all,
     })),

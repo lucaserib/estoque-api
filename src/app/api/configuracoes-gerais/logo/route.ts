@@ -2,7 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { put, del } from "@vercel/blob";
 import { verifyUserAtivo } from "@/helpers/verifyUserAtivo";
 import { prisma } from "@/lib/prisma";
-import { permissaoErrorResponse } from "@/lib/permissoes";
+import {
+  armazenamentoDeImagensConfigurado,
+  armazenamentoIndisponivelResponse,
+  urlDoArmazenamentoDeImagens,
+} from "@/lib/armazenamentoImagens";
+import { exigirPermissao, permissaoErrorResponse } from "@/lib/permissoes";
 
 interface LogoResponse {
   logoUrl: string;
@@ -13,7 +18,6 @@ interface LogoError {
 }
 
 const MAX_SIZE_BYTES = 2 * 1024 * 1024;
-const BLOB_HOST_FRAGMENT = ".public.blob.vercel-storage.com";
 
 const EXTENSION_BY_TYPE: Record<string, string> = {
   "image/jpeg": "jpg",
@@ -62,6 +66,8 @@ export async function POST(
 ): Promise<NextResponse<LogoResponse | LogoError>> {
   try {
     const user = await verifyUserAtivo(request);
+    exigirPermissao(user.role, "INTEGRACOES_USUARIOS_ASSINATURA");
+    if (!armazenamentoDeImagensConfigurado()) return armazenamentoIndisponivelResponse();
 
     const formData = await request.formData();
     const file = formData.get("file");
@@ -105,7 +111,7 @@ export async function POST(
       create: { userId: user.contaId, logoUrl: blob.url },
     });
 
-    if (configAnterior?.logoUrl && configAnterior.logoUrl.includes(BLOB_HOST_FRAGMENT)) {
+    if (configAnterior?.logoUrl && urlDoArmazenamentoDeImagens(configAnterior.logoUrl)) {
       try {
         await del(configAnterior.logoUrl);
       } catch (deleteError) {

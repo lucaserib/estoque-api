@@ -512,7 +512,7 @@ export default function ProdutoFichaPage() {
             </div>
             {resultadoFinanceiro.vendasIncompletas > 0 && (
               <p className="mt-3 text-sm text-warning-text">
-                {resultadoFinanceiro.vendasIncompletas} venda(s) incompleta(s) no período — os números acima podem estar subestimados.
+                {resultadoFinanceiro.vendasIncompletas} venda(s) incompleta(s) no período. Os números acima podem estar subestimados.
               </p>
             )}
           </CardContent>
@@ -588,20 +588,20 @@ export default function ProdutoFichaPage() {
             <CardContent className="pt-6 grid grid-cols-2 sm:grid-cols-3 gap-4 text-sm">
               <div>
                 <p className="text-muted-foreground">EAN</p>
-                <p className="font-medium">{produto.codigoEAN || "—"}</p>
+                <p className="font-medium">{produto.codigoEAN || "-"}</p>
               </div>
               <div>
                 <p className="text-muted-foreground">Marca</p>
-                <p className="font-medium">{produto.marca || "—"}</p>
+                <p className="font-medium">{produto.marca || "-"}</p>
               </div>
               <div>
                 <p className="text-muted-foreground">Categoria</p>
-                <p className="font-medium">{produto.categoria || "—"}</p>
+                <p className="font-medium">{produto.categoria || "-"}</p>
               </div>
               <div>
                 <p className="text-muted-foreground">Peso</p>
                 <p className="font-medium">
-                  {produto.pesoGramas ? `${produto.pesoGramas} g` : "—"}
+                  {produto.pesoGramas ? `${produto.pesoGramas} g` : "-"}
                 </p>
               </div>
               <div>
@@ -609,13 +609,13 @@ export default function ProdutoFichaPage() {
                 <p className="font-medium">
                   {produto.alturaCm && produto.larguraCm && produto.comprimentoCm
                     ? `${produto.alturaCm}×${produto.larguraCm}×${produto.comprimentoCm} cm`
-                    : "—"}
+                    : "-"}
                 </p>
               </div>
               <div className="col-span-2 sm:col-span-3">
                 <p className="text-muted-foreground">Descrição</p>
                 <p className="font-medium whitespace-pre-wrap">
-                  {produto.descricao || "—"}
+                  {produto.descricao || "-"}
                 </p>
               </div>
             </CardContent>
@@ -678,9 +678,9 @@ export default function ProdutoFichaPage() {
                             ? formatBRL(vinculo.precoUnitario)
                             : formatBRL(vinculo.preco)}
                         </DataTableCell>
-                        <DataTableCell>{vinculo.quantidadeMinima ?? "—"}</DataTableCell>
+                        <DataTableCell>{vinculo.quantidadeMinima ?? "-"}</DataTableCell>
                         <DataTableCell>
-                          {vinculo.codigoNoFornecedor || "—"}
+                          {vinculo.codigoNoFornecedor || "-"}
                         </DataTableCell>
                         <DataTableCell>
                           {!vinculo.principal && (
@@ -725,7 +725,7 @@ export default function ProdutoFichaPage() {
                   <DataTableBody>
                     {produto.estoques.map((estoque, index) => (
                       <DataTableRow key={index}>
-                        <DataTableCell>{estoque.armazem?.nome || "—"}</DataTableCell>
+                        <DataTableCell>{estoque.armazem?.nome || "-"}</DataTableCell>
                         <DataTableCell>{estoque.quantidade}</DataTableCell>
                         <DataTableCell>
                           {editandoSeguranca === estoque.armazemId ? (
