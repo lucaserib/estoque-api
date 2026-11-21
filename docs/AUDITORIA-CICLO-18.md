@@ -243,12 +243,12 @@ Também entrou o botão **Voltar para a pergunta** na aba Ajuda, quando há perg
 
 ### Ida ao ar (checklist)
 
-- [ ] Backup do banco de produção.
-- [ ] Ensaio da migração numa cópia: `prisma migrate deploy` das 7 migrações `20261119*_ciclo18_*` e `prisma migrate diff` vazio. São todas aditivas: tabelas novas, valores novos nos enums `RecursoIa` e `NotificationType`, colunas novas anuláveis e `User.agenteAbrirSozinho` com padrão.
+- [ ] Backup do banco de produção: não feito daqui, porque a leitura do banco de produção é negada nesta máquina. As migrações só acrescentam, e o Neon permite restaurar a um ponto no tempo dentro da janela de histórico do plano.
+- [ ] Ensaio da migração numa cópia (não feito; em 20/11 o build aplicou as 7 em produção com sucesso, ver "Ida ao ar" no fim): `prisma migrate deploy` das 7 migrações `20261119*_ciclo18_*` e `prisma migrate diff` vazio. São todas aditivas: tabelas novas, valores novos nos enums `RecursoIa` e `NotificationType`, colunas novas anuláveis e `User.agenteAbrirSozinho` com padrão.
 - [x] `PLATFORM_ADMIN_EMAILS` só com o e-mail da leapstore (20/11). Falta conferir com outra conta logada: 404 em `/admin` e 403 em `/api/admin/agente/visao-geral`.
 - [x] Áudio desligado: `AGENTE_AUDIO` vazio e nenhuma variável `STT_*` na Vercel. `IA_PROVEDOR_FALSO` ausente em produção (conferido em `vercel env ls` em 20/11).
 - [x] Nenhuma chave nova: o Kubo usa a mesma `ANTHROPIC_API_KEY` do Skubo IA (e `ANTHROPIC_WORKSPACE_ID`, se a chave for de usuário); as duas já estão na produção.
-- [ ] `AGENTE_TETO_MENSAL_CENTAVOS` conferido.
+- [x] `AGENTE_TETO_MENSAL_CENTAVOS` conferido: não definido na produção, vale o padrão de R$ 100 por mês.
 - [ ] Textos das perguntas e a saudação revisados em Admin → Kubo → Perguntas e Avatar e regras.
 - [ ] Uma conversa real até 100%, com um desfazer.
 - [ ] O envio de um XML de NF-e de compra de verdade.
@@ -338,3 +338,19 @@ Bateria depois do ajuste:
 | `next build` | ok |
 | `npm run test:e2e` (3 tamanhos de tela, áudio desligado) | 54 passando, 48 pulados de propósito, 0 falhas, em 3,2 min |
 | e2e 10 e 11 com `AGENTE_AUDIO=1` | 17 passando, 4 pulados de propósito, 0 falhas, em 1,3 min; o teste de áudio grava, transcreve e mostra "doze reais" |
+
+## Ida ao ar (20/11/2026)
+
+Com o ok do dono ("Pode subir tudo"):
+
+- **Variável:** antes do deploy, `PLATFORM_ADMIN_EMAILS` passou a ter só o e-mail de login da leapstore (`vercel env update`, produção, secreta). A produção não tem nenhuma `AGENTE_*` nem `STT_*`: o Kubo entra com o áudio desligado e com a mesma chave da Anthropic.
+- **Commit** `5f725f2`, no `master`: o Ciclo 18 junto com os ajustes da revisão de produção de 09/11, que estavam no mesmo working tree e tocavam os mesmos arquivos. O deploy `estoque-api-pstock-qgyn0tdr3` ficou pronto em uns 3 minutos e foi publicado em `estoque-api-4iqj.vercel.app`.
+- **Migrações:** o build aplicou as 7 do ciclo no banco de produção ("All migrations have been successfully applied"). O `migrate-deploy.mjs` repetiu o passo antigo de marcar a `20261008000000_integridade_schema_fase9` como rolled-back, sem efeito novo.
+- **Conferência sem login:** `/login` responde 200; `/api/agente/*`, `/api/perfil/agente`, `/api/admin/agente/*`, `/api/ia/acesso` e `/api/produtos/lista` respondem 401; `/admin` redireciona para o login. Nos 20 minutos depois do deploy, os logs de produção não tiveram nenhum erro, aviso ou resposta 5xx.
+
+Ainda falta, com a conta da leapstore:
+
+- [ ] Abrir `/admin/agente` e, em **Testar**, mandar uma resposta que as regras não resolvem: o cartão confirma o modelo rápido de produção com a chave atual. Com outra conta, conferir o 404 em `/admin`.
+- [ ] Revisar os textos das perguntas e a saudação no admin.
+- [ ] Uma conversa real até 100%, com um desfazer, e o envio de um XML de NF-e de compra de verdade.
+- [ ] `npm run avaliar:agente` com a chave de produção no `.env` local, relatório guardado em `docs/avaliacoes/`.
