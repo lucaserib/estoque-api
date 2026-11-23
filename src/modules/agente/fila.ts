@@ -7,6 +7,8 @@ import { TIPOS_PERGUNTA, tipoDaPergunta } from "./perguntas";
 import type { BotaoResposta, CampoFormulario, ContextoAgente, PerguntaConfiguracao } from "./tipos";
 
 export const MAXIMO_NA_FILA = 30;
+export const ORDEM_DA_ABERTURA: string[] = ["abertura-fornecedores", "abertura-nota", "abertura-aliquota"];
+const BONUS_ABERTURA = 100;
 export const DIAS_DO_PULO = 7;
 const CODIGOS_CRITICOS = ["SEM_CUSTO", "SEM_FORNECEDOR", "SEM_PRECO", "MARGEM_NEGATIVA"];
 const ETAPAS_OBRIGATORIAS = [1, 4, 5, 6, 7, 8];
@@ -59,7 +61,9 @@ export function priorizar(perguntas: PerguntaConfiguracao[], configuracao: Pick<
     .filter((p) => configuracao.perguntas[p.tipo]?.ativo !== false)
     .map((p) => {
       const peso = configuracao.perguntas[p.tipo]?.peso ?? TIPOS_PERGUNTA[p.tipo].pesoPadrao;
-      return { ...p, prioridade: Number((peso * (0.3 + 0.7 * p.relevancia) * (p.critica ? 1.5 : 1)).toFixed(4)) };
+      const abertura = ORDEM_DA_ABERTURA.indexOf(p.tipo);
+      const bonusAbertura = abertura >= 0 ? BONUS_ABERTURA - abertura : 0;
+      return { ...p, prioridade: Number((peso * (0.3 + 0.7 * p.relevancia) * (p.critica ? 1.5 : 1) + bonusAbertura).toFixed(4)) };
     })
     .sort((a, b) => b.prioridade - a.prioridade || a.chave.localeCompare(b.chave));
 }
@@ -130,15 +134,34 @@ function referenciaDaPergunta(pergunta: PerguntaConfiguracao): PerguntaApresenta
   return null;
 }
 
-export function apresentarPergunta(pergunta: PerguntaConfiguracao, configuracao: ConfiguracaoAgente): PerguntaApresentada {
+export function textosDoTipo(tipoChave: string, configuracao: ConfiguracaoAgente): string[] {
+  const tipo = tipoDaPergunta(tipoChave)!;
+  const ajustes = configuracao.perguntas[tipoChave];
+  return [ajustes?.texto ?? tipo.textoPadrao, ...(ajustes?.variacoes ?? [])].filter((t) => t.trim().length > 0);
+}
+
+export interface OpcoesApresentacao {
+  variacao?: number;
+  ligacao?: string | null;
+}
+
+export function apresentarPergunta(
+  pergunta: PerguntaConfiguracao,
+  configuracao: ConfiguracaoAgente,
+  opcoes: OpcoesApresentacao = {}
+): PerguntaApresentada {
   const tipo = tipoDaPergunta(pergunta.tipo)!;
   const ajustes = configuracao.perguntas[pergunta.tipo];
   const rotulos = { ...tipo.botoesPadrao, ...(ajustes?.botoes ?? {}) };
+  const textos = textosDoTipo(pergunta.tipo, configuracao);
+  const base = renderizarTexto(textos[(opcoes.variacao ?? 0) % textos.length] ?? textos[0], pergunta.variaveis);
+  const impacto = typeof pergunta.apoio.impacto === "string" ? pergunta.apoio.impacto : null;
+  const texto = [opcoes.ligacao, base, impacto].filter(Boolean).join(" ");
   return {
     chave: pergunta.chave,
     tipo: pergunta.tipo,
     titulo: tipo.titulo,
-    texto: renderizarTexto(ajustes?.texto ?? tipo.textoPadrao, pergunta.variaveis),
+    texto,
     critica: pergunta.critica,
     somenteAcao: Boolean(tipo.somenteAcao),
     botoes: tipo.botoes(pergunta, rotulos),

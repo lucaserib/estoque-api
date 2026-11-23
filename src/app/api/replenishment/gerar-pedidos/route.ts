@@ -71,15 +71,19 @@ export async function POST(request: NextRequest) {
                 1,
                 Math.round(fornecedorProduto?.multiplicador ?? 1)
               );
-              const custoPorCaixa = fornecedorProduto?.precoUnitario
-                ? Math.round(fornecedorProduto.precoUnitario * multiplicador)
-                : fornecedorProduto?.preco ?? item.custoMedio ?? 0;
+              const custoPorUnidade = fornecedorProduto?.precoUnitario
+                ? fornecedorProduto.precoUnitario
+                : fornecedorProduto?.preco
+                  ? fornecedorProduto.preco / multiplicador
+                  : item.custoMedio ?? 0;
+              const custo = Math.max(0, Math.round(custoPorUnidade));
 
               return {
                 produtoId: item.produtoId,
                 quantidade: Math.max(1, item.quantidadeSugeridaCompraCaixas),
-                custo: Math.max(0, Math.round(custoPorCaixa)),
+                custo,
                 multiplicador,
+                custoUnitarioEfetivo: custo,
               };
             }),
           },

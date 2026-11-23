@@ -30,6 +30,33 @@ interface FakeAnuncio {
 
 let anuncios: FakeAnuncio[] = [];
 
+vi.mock("@/modules/financeiro/margemAnuncios", async () => {
+  const { calcularMargemDoAnuncio, custoDoProduto } = await import("@/modules/financeiro/dominio/margemProduto");
+  return {
+    calcularMargensDosAnuncios: async () => {
+      const porAnuncio = new Map();
+      for (const a of anuncios) {
+        if (!a.produto) continue;
+        const margem = calcularMargemDoAnuncio({
+          anuncio: { mlItemId: a.mlItemId, preco: a.mlPrice, tarifa: a.mlTarifaVenda, frete: a.mlCustoFrete, freteGratis: true, tipo: null },
+          historico: null,
+          custo: custoDoProduto({
+            isKit: a.produto.isKit,
+            custoMedio: a.produto.custoMedio,
+            custoOrigem: null,
+            custoEmbalagem: 0,
+            componentes: a.produto.componentes.map((c) => ({ quantidade: c.quantidade, custoMedio: c.produto.custoMedio })),
+          }),
+          imposto: { aliquota: { aliquota: 0, origem: "CONFIGURACAO", competencia: "2026-11", competenciaFonte: null, estimada: true }, notaIncluiFrete: true },
+          adsPorUnidade: null,
+        });
+        porAnuncio.set(a.mlItemId, { ...margem, produtoId: a.produto.id, mlStatus: a.mlStatus, vendasNaMedia: 0 });
+      }
+      return { porAnuncio, porProduto: new Map() };
+    },
+  };
+});
+
 const findManyMock = vi.fn(async (..._args: unknown[]) => anuncios);
 const findUniqueConfigMock = vi.fn(async (..._args: unknown[]) => ({ aliquotaImposto: 0 }));
 

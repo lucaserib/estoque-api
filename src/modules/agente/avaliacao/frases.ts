@@ -23,6 +23,15 @@ const APOIO_POR_TIPO: Partial<Record<ChaveTipoPergunta, Record<string, unknown>>
   preco: { produto: { id: "p1", nome: "Copo Térmico 500ml", sku: "COPO-500" }, custoMedio: 1200 },
   ean: { produto: { id: "p1", nome: "Copo Térmico 500ml", sku: "COPO-500" } },
   "margem-negativa": { produto: { id: "p1", nome: "Copo Térmico 500ml", sku: "COPO-500" }, custoAtual: 5200, precoVenda: 4990 },
+  "abertura-fornecedores": {
+    produtos: [
+      { id: "p1", nome: "Copo Térmico 500ml", marca: "Termix", categoria: "Cozinha" },
+      { id: "p2", nome: "Tampa de silicone", marca: null, categoria: "Cozinha" },
+      { id: "p3", nome: "Garrafa esportiva", marca: "Hidra", categoria: "Esporte" },
+    ],
+    fornecedoresDaLoja: FORNECEDORES_DE_EXEMPLO,
+  },
+  "abertura-aliquota": { competencia: "2026-11" },
 };
 
 const ALVO_POR_TIPO: Partial<Record<ChaveTipoPergunta, PerguntaConfiguracao["alvo"]>> = {
@@ -162,4 +171,35 @@ export const FRASES: FraseAvaliacao[] = [
   { id: "marg-02", tipo: "margem-negativa", texto: "está certo", esperado: { intencao: "CONFIRMAR" }, regra: true },
   { id: "marg-03", tipo: "margem-negativa", texto: "não, é 32", esperado: r({ custoMedio: 3200 }), regra: true },
   { id: "marg-04", tipo: "margem-negativa", texto: "o custo certo é 28,50", esperado: r({ custoMedio: 2850 }), regra: true },
+
+  {
+    id: "abf-01",
+    tipo: "abertura-fornecedores",
+    texto: "copos e garrafas da Distribuidora Norte, tampas do Atacadão Sul",
+    esperado: r({
+      fornecedores: [
+        { nome: "Distribuidora Norte", marcas: [], categorias: [], termos: ["copos", "garrafas"] },
+        { nome: "Atacadão Sul", marcas: [], categorias: [], termos: ["tampas"] },
+      ],
+    }),
+  },
+  {
+    id: "abf-02",
+    tipo: "abertura-fornecedores",
+    texto: "tudo da Termix eu pego na Norte e o resto de esporte na Embalagens Brasil",
+    esperado: r({
+      fornecedores: [
+        { nome: "Distribuidora Norte", marcas: ["Termix"], categorias: [], termos: [] },
+        { nome: "Embalagens Brasil", marcas: [], categorias: ["esporte"], termos: [] },
+      ],
+    }),
+  },
+  { id: "abf-03", tipo: "abertura-fornecedores", texto: "compro tudo no Atacadão Sul", esperado: r({ fornecedores: [{ nome: "Atacadão Sul", marcas: [], categorias: [], termos: [] }] }) },
+  { id: "abf-04", tipo: "abertura-fornecedores", texto: "depois eu vejo isso", esperado: { intencao: "PULAR" } },
+  { id: "abn-01", tipo: "abertura-nota", texto: "vem com frete e IPI", esperado: r({ frete: true, ipi: true, st: false }), regra: true },
+  { id: "abn-02", tipo: "abertura-nota", texto: "só o produto mesmo", esperado: r({ frete: false, ipi: false, st: false }), regra: true },
+  { id: "abn-03", tipo: "abertura-nota", texto: "às vezes tem ST", esperado: r({ frete: false, ipi: false, st: true }), regra: true },
+  { id: "aba-01", tipo: "abertura-aliquota", texto: "6,25%", esperado: r({ aliquota: 0.0625 }), regra: true },
+  { id: "aba-02", tipo: "abertura-aliquota", texto: "o contador falou 7 e meio por cento", esperado: r({ aliquota: 0.075 }) },
+  { id: "aba-03", tipo: "abertura-aliquota", texto: "não sei ainda", esperado: { intencao: "NAO_SEI" }, regra: true },
 ];

@@ -6,6 +6,7 @@ import { inicioDoDia, fimDoDia } from "../../dominio/periodo";
 import type { MLOrder } from "@/types/mercadolivre";
 import type {
   AdaptadorCanalFinanceiro,
+  CampanhaAdsNormalizada,
   CobrancaNormalizada,
   ContaCanal,
   CustoEnvioNormalizado,
@@ -17,7 +18,7 @@ import type {
   VendaCanalNormalizada,
 } from "../tipos";
 import { mapearCustoEnvio, mapearEnvio, mapearPedido } from "./mapeador";
-import { mapearGastoAds, type GastoAdsBruto } from "./mapeadorAds";
+import { lerCampanhas, lerGastosDoDia, obterAnunciante } from "./clienteAds";
 import { mapearCobranca, type CobrancaBruta } from "./mapeadorCobrancas";
 import { mapearPagamento, type PagamentoBruto } from "./mapeadorPagamento";
 
@@ -54,6 +55,11 @@ async function buscarDiscounts(
   );
   if (!resposta.ok) return null;
   return resposta.json();
+}
+
+async function siteDaConta(contaCanalId: string): Promise<string> {
+  const conta = await prisma.mercadoLivreAccount.findUnique({ where: { id: contaCanalId }, select: { siteId: true } });
+  return conta?.siteId ?? "MLB";
 }
 
 export type CampoDataPedido = "date_created" | "date_last_updated";
@@ -244,7 +250,7 @@ export const adaptadorMercadoLivre: AdaptadorCanalFinanceiro = {
     conta: ContaCanal,
     envioId: string
   ): Promise<CustoEnvioNormalizado> {
-    const { accessToken } = await obterAccessTokenEMlUserId(conta.contaCanalId);
+    const { accessToken, mlUserId } = await obterAccessTokenEMlUserId(conta.contaCanalId);
     const resposta = await fetchMlWithBackoff(
       `${BASE_URL}/shipments/${envioId}/costs`,
       { headers: { Authorization: `Bearer ${accessToken}`, Accept: "application/json" } }
@@ -254,7 +260,7 @@ export const adaptadorMercadoLivre: AdaptadorCanalFinanceiro = {
       return { valor: null, confianca: Confianca.ESTIMADO };
     }
 
-    return mapearCustoEnvio(await resposta.json());
+    return mapearCustoEnvio(await resposta.json(), mlUserId);
   },
 
   async obterEnvio(conta: ContaCanal, envioId: string): Promise<EnvioNormalizado> {
@@ -312,54 +318,17 @@ export const adaptadorMercadoLivre: AdaptadorCanalFinanceiro = {
   },
 
   async listarGastosAds(conta: ContaCanal, dia: Date): Promise<GastoAdsNormalizado[]> {
-    try {
-      const { accessToken } = await obterAccessTokenEMlUserId(conta.contaCanalId);
-      const dataStr = formatarDataCurtaSp(dia);
+    const { accessToken } = await obterAccessTokenEMlUserId(conta.contaCanalId);
+    const anunciante = await obterAnunciante(accessToken, await siteDaConta(conta.contaCanalId));
+    if (!anunciante) return [];
+    return lerGastosDoDia(accessToken, anunciante, dia);
+  },
 
-      const respostaAnunciante = await fetchMlWithBackoff(
-        `${BASE_URL}/advertising/advertisers?product_id=PADS`,
-        {
-          headers: {
-            Authorization: `Bearer ${accessToken}`,
-            "Api-Version": "1",
-            Accept: "application/json",
-          },
-        }
-      );
-      if (!respostaAnunciante.ok) return [];
-
-      const anunciantes = (await respostaAnunciante.json()) as {
-        advertisers?: Array<{ advertiser_id: number | string }>;
-      };
-      const advertiserId = anunciantes.advertisers?.[0]?.advertiser_id;
-      if (advertiserId == null) return [];
-
-      const params = new URLSearchParams({
-        advertiser_id: String(advertiserId),
-        date_from: dataStr,
-        date_to: dataStr,
-      });
-      const resposta = await fetchMlWithBackoff(
-        `${BASE_URL}/advertising/product_ads/ads?${params.toString()}`,
-        {
-          headers: {
-            Authorization: `Bearer ${accessToken}`,
-            "Api-Version": "2",
-            Accept: "application/json",
-          },
-        }
-      );
-      if (!resposta.ok) return [];
-
-      const dados = (await resposta.json()) as {
-        ads?: GastoAdsBruto[];
-        results?: GastoAdsBruto[];
-      };
-      return (dados.ads ?? dados.results ?? []).map(mapearGastoAds);
-    } catch (erro) {
-      console.error("[ADS_ML] Erro ao buscar gastos de ads:", erro);
-      return [];
-    }
+  async listarCampanhasAds(conta: ContaCanal): Promise<CampanhaAdsNormalizada[]> {
+    const { accessToken } = await obterAccessTokenEMlUserId(conta.contaCanalId);
+    const anunciante = await obterAnunciante(accessToken, await siteDaConta(conta.contaCanalId));
+    if (!anunciante) return [];
+    return lerCampanhas(accessToken, anunciante, new Date());
   },
 
   async listarCobrancas(

@@ -10,6 +10,7 @@ export interface TipoAdmin {
   papeis: string[];
   somenteAcao: boolean;
   textoPadrao: string;
+  variacoesPadrao?: string[];
   botoesPadrao: Record<string, string>;
   pesoPadrao: number;
   variaveis: string[];
@@ -36,8 +37,8 @@ export function useConfiguracaoAgente() {
     }
     const lido = (await resposta.json()) as RespostaConfiguracao;
     setDados(lido);
-    const { ligado, nome, imagemUrl, saudacao, aberturaAutomatica, limiteDiarioPorConta, limiteAjudaPorDia, bonusPerguntasAoConcluir, perguntas } = lido.atual;
-    setRascunho({ ligado, nome, imagemUrl, saudacao, aberturaAutomatica, limiteDiarioPorConta, limiteAjudaPorDia, bonusPerguntasAoConcluir, perguntas });
+    const { ligado, nome, imagemUrl, saudacao, aberturaAutomatica, limiteDiarioPorConta, limiteAjudaPorDia, bonusPerguntasAoConcluir, frasesDeLigacao, perguntas } = lido.atual;
+    setRascunho({ ligado, nome, imagemUrl, saudacao, aberturaAutomatica, limiteDiarioPorConta, limiteAjudaPorDia, bonusPerguntasAoConcluir, frasesDeLigacao, perguntas });
   }, []);
 
   useEffect(() => {

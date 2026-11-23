@@ -14,7 +14,8 @@ import {
   DataTableRow,
 } from "@/components/ui/data-table";
 import { ProductImage } from "@/components/ui/product-image";
-import { calcularMargemUnitaria } from "@/lib/margem";
+import type { MargemDoAnuncio } from "@/modules/financeiro/dominio/margemProduto";
+import { OrigemDoValor } from "@/components/ui/OrigemDoValor";
 import { formatBRL } from "@/lib/format";
 import { VincularAnuncioDialog, type AnuncioParaVincular, type VinculoAtual } from "@/components/catalogo/VincularAnuncioDialog";
 
@@ -41,8 +42,20 @@ interface Props {
   produto: { id: string; nome: string; sku: string; isKit?: boolean; custoMedio?: number | null };
   anuncios: AnuncioFicha[];
   anunciosViaKit: AnuncioViaKit[];
-  aliquotaImposto: number;
+  margens: Record<string, MargemDoAnuncio> | null;
   onAlterado: () => void;
+}
+
+function resumoDaMargem(m: MargemDoAnuncio): string {
+  const partes = [
+    `preço ${formatBRL(m.preco)}`,
+    `tarifa ${m.tarifa.valor == null ? "?" : formatBRL(m.tarifa.valor)} (${m.tarifa.origem})`,
+    `frete ${m.frete.valor == null ? "?" : formatBRL(m.frete.valor)} (${m.frete.origem})`,
+    `imposto ${formatBRL(m.imposto.valor ?? 0)} (${m.imposto.origem})`,
+    `custo ${m.custo.valor == null ? "?" : formatBRL(m.custo.valor)} (${m.custo.origem})`,
+  ];
+  if (m.ads.valor) partes.push(`ads ${formatBRL(m.ads.valor)} por unidade`);
+  return partes.join(" · ");
 }
 
 const STATUS_LABEL: Record<string, string> = {
@@ -52,7 +65,7 @@ const STATUS_LABEL: Record<string, string> = {
   under_review: "Em revisão",
 };
 
-export function AnunciosDoProduto({ produto, anuncios, anunciosViaKit, aliquotaImposto, onAlterado }: Props) {
+export function AnunciosDoProduto({ produto, anuncios, anunciosViaKit, margens, onAlterado }: Props) {
   const [editando, setEditando] = useState<{ anuncio: AnuncioParaVincular; vinculo: VinculoAtual | null } | null>(null);
 
   const linhas = [
@@ -86,15 +99,7 @@ export function AnunciosDoProduto({ produto, anuncios, anunciosViaKit, aliquotaI
         </DataTableHeader>
         <DataTableBody>
           {linhas.map(({ anuncio, unidades, kit }) => {
-            const custoPorVenda =
-              produto.custoMedio != null && kit?.kitDeQuantidade !== false ? produto.custoMedio * unidades : null;
-            const margem = calcularMargemUnitaria({
-              precoVenda: anuncio.mlPrice,
-              tarifa: anuncio.mlTarifaVenda ?? null,
-              frete: anuncio.mlCustoFrete ?? null,
-              custo: kit && !kit.kitDeQuantidade ? null : custoPorVenda,
-              aliquotaImposto,
-            });
+            const margem = margens?.[anuncio.mlItemId] ?? null;
             const vinculoAtual: VinculoAtual = {
               produtoBaseId: produto.id,
               produtoBaseNome: produto.nome,
@@ -131,13 +136,27 @@ export function AnunciosDoProduto({ produto, anuncios, anunciosViaKit, aliquotaI
                 <DataTableCell numeric>
                   {kit && !kit.kitDeQuantidade ? (
                     <span className="text-xs text-muted-foreground">ver no kit</span>
+                  ) : !margem ? (
+                    <span className="text-xs text-muted-foreground">-</span>
                   ) : margem.completo ? (
-                    <span className={margem.margemValor! < 0 ? "font-medium text-destructive-text" : "font-medium text-success-text"}>
-                      {formatBRL(margem.margemValor!)} ({(margem.margemPercentual! * 100).toFixed(1)}%)
+                    <span className="inline-flex flex-col items-end">
+                      <OrigemDoValor memoria={margem.memoria}>
+                        <span className={margem.margemAntesAds! < 0 ? "font-medium text-destructive-text" : "font-medium text-success-text"}>
+                          {formatBRL(margem.margemAntesAds!)} ({((margem.margemAntesAdsPercentual ?? 0) * 100).toFixed(1)}%)
+                        </span>
+                      </OrigemDoValor>
+                      {margem.ads.valor ? (
+                        <OrigemDoValor memoria={margem.memoriaDepoisAds} className="text-xs text-muted-foreground">
+                          depois de ads {formatBRL(margem.margemDepoisAds ?? 0)}
+                        </OrigemDoValor>
+                      ) : null}
+                      {(margem.frete.confianca === "ESTIMADO" || margem.tarifa.confianca === "ESTIMADO") && (
+                        <span className="text-xs text-muted-foreground">estimada, sem vendas recentes</span>
+                      )}
                     </span>
                   ) : (
-                    <span className="text-xs text-muted-foreground" title={`Faltando: ${margem.faltando.join(", ")}`}>
-                      falta {margem.faltando.join(", ").toLowerCase()}
+                    <span className="text-xs text-muted-foreground" title={resumoDaMargem(margem)}>
+                      falta {margem.faltando.join(", ")}
                     </span>
                   )}
                 </DataTableCell>

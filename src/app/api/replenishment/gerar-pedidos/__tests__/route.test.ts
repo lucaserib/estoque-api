@@ -98,7 +98,7 @@ describe("POST /api/replenishment/gerar-pedidos", () => {
     expect(body.pedidosCriados).toBe(1);
   });
 
-  it("usa o multiplicador do fornecedor principal para converter em caixas", async () => {
+  it("usa o multiplicador do fornecedor principal para converter em caixas e grava o custo por unidade", async () => {
     produtoFornecedorFindManyMock.mockResolvedValue([
       { produtoId: "p1", preco: 5000, precoUnitario: 500, multiplicador: 12 },
     ]);
@@ -110,7 +110,20 @@ describe("POST /api/replenishment/gerar-pedidos", () => {
 
     const dataEnviada = pedidoCompraCreateMock.mock.calls[0][0].data;
     expect(dataEnviada.produtos.create[0]).toEqual(
-      expect.objectContaining({ multiplicador: 12, quantidade: 2, custo: 6000 })
+      expect.objectContaining({ multiplicador: 12, quantidade: 2, custo: 500, custoUnitarioEfetivo: 500 })
+    );
+  });
+
+  it("sem preço unitário, divide o preço da caixa pelo multiplicador", async () => {
+    produtoFornecedorFindManyMock.mockResolvedValue([{ produtoId: "p1", preco: 6000, precoUnitario: null, multiplicador: 12 }]);
+    calcularReposicaoContaMock.mockResolvedValue({
+      sugestoes: [sugestao({ produtoId: "p1", quantidadeSugeridaCompraCaixas: 1 })],
+    });
+
+    await POST(criarRequest() as never);
+
+    expect(pedidoCompraCreateMock.mock.calls[0][0].data.produtos.create[0]).toEqual(
+      expect.objectContaining({ custo: 500, multiplicador: 12 })
     );
   });
 

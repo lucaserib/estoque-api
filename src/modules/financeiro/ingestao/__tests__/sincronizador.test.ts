@@ -374,17 +374,18 @@ vi.mock("@/lib/prisma", () => ({
           update,
         }: {
           where: {
-            vendaId_pagamentoExternoId_nome: { vendaId: string; pagamentoExternoId: string; nome: string };
+            vendaId_pagamentoExternoId_nome_origem: { vendaId: string; pagamentoExternoId: string; nome: string; origem: string };
           };
           create: Omit<FakeCobrancaPagamento, "id">;
           update: Partial<FakeCobrancaPagamento>;
         }) => {
-          const chave = where.vendaId_pagamentoExternoId_nome;
+          const chave = where.vendaId_pagamentoExternoId_nome_origem;
           const existente = cobrancasPagamento.find(
             (c) =>
               c.vendaId === chave.vendaId &&
               c.pagamentoExternoId === chave.pagamentoExternoId &&
-              c.nome === chave.nome
+              c.nome === chave.nome &&
+              (c as { origem?: string }).origem === chave.origem
           );
           if (existente) {
             Object.assign(existente, update);
@@ -805,7 +806,7 @@ describe("ingerirPedidoMercadoLivre", () => {
     expect(vendaB.freteVendedor!).toBeGreaterThan(vendaAAtualizada.freteVendedor!);
   });
 
-  it("Ciclo 9 (uma fórmula, um lugar): pagamento do Mercado Pago sobrescreve tarifa/frete estimados e grava retenção, status de liberação e cobranças", async () => {
+  it("Ciclo 19: custos do envio decidem o frete do vendedor; o pagamento sobrescreve a tarifa, grava retenção e cobranças e fica como conferência do frete", async () => {
     adaptadorFake.atual = {
       obterPedido: vi.fn(async () =>
         normalizado({ pagamentoExternoId: "PAY1", itens: [
@@ -817,13 +818,15 @@ describe("ingerirPedidoMercadoLivre", () => {
         pagamentoExternoId: "PAY1",
         tarifaVenda: 299,
         freteVendedor: 685,
+        freteCompradorNoPagamento: null,
+        outrasTarifas: 0,
         retencaoDividas: 1214,
         valorLiquidoReceber: 1272,
         dataLiberacao: null,
         statusLiberacao: "released",
         cobrancas: [
-          { nome: "ml_sale_fee", tipo: "fee", valor: 71, estornado: 0, destino: null, metadata: null },
-          { nome: "fee_spl", tipo: "fee", valor: 1214, estornado: 0, destino: null, metadata: { source: "direct-charges" } },
+          { nome: "ml_sale_fee", tipo: "fee", valor: 71, estornado: 0, destino: null, origem: "collector", classe: "TARIFA" as const, metadata: null },
+          { nome: "fee_spl", tipo: "fee", valor: 1214, estornado: 0, destino: null, origem: "collector", classe: "RETENCAO" as const, metadata: { source: "direct-charges" } },
         ],
         desconhecidos: [],
       })),
@@ -832,7 +835,8 @@ describe("ingerirPedidoMercadoLivre", () => {
     await ingerirPedidoMercadoLivre("conta-1", "1000001");
 
     expect(vendas[0].tarifaVenda).toBe(299);
-    expect(vendas[0].freteVendedor).toBe(685);
+    expect(vendas[0].freteVendedor).toBe(800);
+    expect((vendas[0] as unknown as { freteDiferencaPagamento: number | null }).freteDiferencaPagamento).toBe(685 - 800);
     expect(vendas[0].retencaoDividas).toBe(1214);
     expect(vendas[0].statusLiberacao).toBe("released");
     expect(vendas[0].valorLiquidoReceber).toBe(1272);
@@ -942,6 +946,8 @@ describe("persistirVendaNormalizada — modos RAPIDO e COMPLETO (Ciclo 10)", () 
         pagamentoExternoId: "PAY1",
         tarifaVenda: 299,
         freteVendedor: 685,
+        freteCompradorNoPagamento: null,
+        outrasTarifas: 0,
         retencaoDividas: 0,
         valorLiquidoReceber: 9016,
         dataLiberacao: new Date("2026-06-01T12:00:00.000Z"),

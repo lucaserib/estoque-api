@@ -4,6 +4,10 @@ import { normalizarTexto } from "@/modules/catalogo/listaProdutos";
 import { prisma } from "@/lib/prisma";
 import { createCacheKey, withCache } from "@/lib/cache";
 import { calcularTodasPendencias } from "@/services/pendenciasService";
+import { calcularMargensDosAnuncios, margemNegativaAtiva } from "@/modules/financeiro/margemAnuncios";
+import { calcularEstadosDaConta, estaVivo } from "@/modules/catalogo/cicloDeVida";
+import { lerMemoriaDaLoja, type MemoriaDaLoja } from "./memoriaLoja";
+import { competenciaDe } from "@/modules/financeiro/dominio/imposto";
 import { calcularEtapas, type EtapaOnboarding } from "@/modules/onboarding/etapas";
 import { sugerirVinculos, type ConfiancaSugestao } from "@/modules/catalogo/sugestoes";
 import type { ContextoAgente } from "./tipos";
@@ -30,7 +34,9 @@ export interface ProdutoFila {
   pendencias: string[];
   fornecedores: FornecedorDoProduto[];
   anuncio: { preco: number; tarifa: number | null; frete: number | null; titulo: string } | null;
+  margemNegativa: { valor: number; mlItemId: string; percentual: number | null } | null;
   vendas30d: number;
+  faturamento30d: number;
   faturamento90d: number;
   ultimoCustoCompra: number | null;
 }
@@ -70,10 +76,14 @@ export interface DadosFila {
     avgDeliveryDaysPadrao: number;
     metaFaturamentoMensal: number | null;
     temConfiguracao: boolean;
+    aliquotaDoMes: number | null;
+    competencia: string;
   };
   fornecedoresMaisUsados: Array<{ id: string; nome: string; produtos: number }>;
   despesasFixas: number;
   itensNfePendentes: ItemNfePendenteFila[];
+  faturamento30dTotal: number;
+  memoriaLoja: MemoriaDaLoja;
 }
 
 const DIA_MS = 24 * 60 * 60 * 1000;
@@ -81,6 +91,7 @@ const DIA_MS = 24 * 60 * 60 * 1000;
 interface LinhaVenda {
   produtoId: string;
   quantidade30: bigint | number | null;
+  faturamento30: bigint | number | null;
   faturamento90: bigint | number | null;
 }
 
@@ -90,6 +101,7 @@ async function vendasPorProduto(contaId: string, agora: Date) {
   const linhas = await prisma.$queryRaw<LinhaVenda[]>(Prisma.sql`
     SELECT i."produtoId" AS "produtoId",
            SUM(CASE WHEN v."dataVenda" >= ${desde30} THEN i."quantidade" ELSE 0 END) AS "quantidade30",
+           SUM(CASE WHEN v."dataVenda" >= ${desde30} THEN i."quantidade" * i."precoUnitario" ELSE 0 END) AS "faturamento30",
            SUM(i."quantidade" * i."precoUnitario") AS "faturamento90"
       FROM "vendas_canal_itens" i
       JOIN "vendas_canal" v ON v."id" = i."vendaId"
@@ -100,13 +112,16 @@ async function vendasPorProduto(contaId: string, agora: Date) {
      GROUP BY i."produtoId"
   `);
   return new Map(
-    linhas.map((l) => [l.produtoId, { quantidade30: Number(l.quantidade30 ?? 0), faturamento90: Number(l.faturamento90 ?? 0) }])
+    linhas.map((l) => [
+      l.produtoId,
+      { quantidade30: Number(l.quantidade30 ?? 0), faturamento30: Number(l.faturamento30 ?? 0), faturamento90: Number(l.faturamento90 ?? 0) },
+    ])
   );
 }
 
 export async function carregarDadosFila(contexto: ContextoAgente, agora: Date = new Date()): Promise<DadosFila> {
   const contaId = contexto.contaId;
-  const [pendencias, produtos, vendas, compras, anuncios, sugestoes, resultadoEtapas, configuracao, usados, despesasFixas, itensNfe] =
+  const [pendencias, produtosTodos, vendas, compras, anuncios, sugestoes, resultadoEtapas, configuracao, usados, despesasFixas, itensNfe, margens, estados, memoriaLoja, aliquotaDoMes] =
     await Promise.all([
       withCache(createCacheKey("pendencias", contaId), () => calcularTodasPendencias(contaId), "pendencias"),
       prisma.produto.findMany({
@@ -172,7 +187,14 @@ export async function carregarDadosFila(contexto: ContextoAgente, agora: Date = 
         orderBy: { createdAt: "asc" },
         take: 50,
       }),
+      calcularMargensDosAnuncios(contaId),
+      calcularEstadosDaConta(contaId, agora).catch(() => null),
+      lerMemoriaDaLoja(contaId),
+      prisma.aliquotaMensal
+        .findUnique({ where: { userId_competencia: { userId: contaId, competencia: competenciaDe(agora) } }, select: { aliquota: true } })
+        .catch(() => null),
     ]);
+  const produtos = estados ? produtosTodos.filter((p) => estaVivo(estados.get(p.id)?.estado)) : produtosTodos;
 
   const nomesUsados = await prisma.fornecedor.findMany({
     where: { userId: contaId, id: { in: [...new Set([...usados.map((u) => u.fornecedorId), ...itensNfe.map((i) => i.fornecedorId)])] } },
@@ -183,24 +205,28 @@ export async function carregarDadosFila(contexto: ContextoAgente, agora: Date = 
   const codigosPorProduto = new Map(pendencias.map((p) => [p.produtoId, p.pendencias.map((x) => x.codigo)]));
   const custoCompraPorProduto = new Map(compras.map((c) => [c.produtoId, c.custo]));
 
-  const vendasExplodidas = new Map<string, { quantidade30: number; faturamento90: number }>();
-  const somar = (produtoId: string, quantidade30: number, faturamento90: number) => {
-    const atual = vendasExplodidas.get(produtoId) ?? { quantidade30: 0, faturamento90: 0 };
-    vendasExplodidas.set(produtoId, { quantidade30: atual.quantidade30 + quantidade30, faturamento90: atual.faturamento90 + faturamento90 });
+  const vendasExplodidas = new Map<string, { quantidade30: number; faturamento30: number; faturamento90: number }>();
+  const somar = (produtoId: string, quantidade30: number, faturamento90: number, faturamento30 = 0) => {
+    const atual = vendasExplodidas.get(produtoId) ?? { quantidade30: 0, faturamento30: 0, faturamento90: 0 };
+    vendasExplodidas.set(produtoId, {
+      quantidade30: atual.quantidade30 + quantidade30,
+      faturamento30: atual.faturamento30 + faturamento30,
+      faturamento90: atual.faturamento90 + faturamento90,
+    });
   };
   const porId = new Map(produtos.map((p) => [p.id, p]));
   for (const [produtoId, venda] of vendas) {
     const produto = porId.get(produtoId);
-    somar(produtoId, venda.quantidade30, venda.faturamento90);
+    somar(produtoId, venda.quantidade30, venda.faturamento90, venda.faturamento30);
     if (produto?.isKit) {
       for (const componente of produto.componentes) {
-        somar(componente.produtoId, venda.quantidade30 * componente.quantidade, venda.faturamento90);
+        somar(componente.produtoId, venda.quantidade30 * componente.quantidade, venda.faturamento90, venda.faturamento30);
       }
     }
   }
 
   const produtosFila: ProdutoFila[] = produtos.map((p) => {
-    const venda = vendasExplodidas.get(p.id) ?? { quantidade30: 0, faturamento90: 0 };
+    const venda = vendasExplodidas.get(p.id) ?? { quantidade30: 0, faturamento30: 0, faturamento90: 0 };
     const anuncio = p.ProdutoMercadoLivre[0];
     return {
       id: p.id,
@@ -224,7 +250,14 @@ export async function carregarDadosFila(contexto: ContextoAgente, agora: Date = 
       anuncio: anuncio
         ? { preco: anuncio.mlPrice, tarifa: anuncio.mlTarifaVenda, frete: anuncio.mlCustoFrete, titulo: anuncio.mlTitle }
         : null,
+      margemNegativa: (() => {
+        const pior = margemNegativaAtiva(margens.porProduto.get(p.id)).sort(
+          (a, b) => (a.margemAntesAds ?? 0) - (b.margemAntesAds ?? 0)
+        )[0];
+        return pior ? { valor: pior.margemAntesAds as number, mlItemId: pior.mlItemId, percentual: pior.margemAntesAdsPercentual } : null;
+      })(),
       vendas30d: venda.quantidade30,
+      faturamento30d: venda.faturamento30,
       faturamento90d: venda.faturamento90,
       ultimoCustoCompra: custoCompraPorProduto.get(p.id) ?? null,
     };
@@ -278,12 +311,16 @@ export async function carregarDadosFila(contexto: ContextoAgente, agora: Date = 
       avgDeliveryDaysPadrao: configuracao?.avgDeliveryDaysPadrao ?? 7,
       metaFaturamentoMensal: configuracao?.metaFaturamentoMensal ?? null,
       temConfiguracao: Boolean(configuracao),
+      aliquotaDoMes: aliquotaDoMes?.aliquota ?? null,
+      competencia: competenciaDe(agora),
     },
     fornecedoresMaisUsados: usados
       .map((u) => ({ id: u.fornecedorId, nome: nomePorFornecedor.get(u.fornecedorId) ?? "", produtos: u._count._all }))
       .filter((f) => f.nome),
     despesasFixas,
     itensNfePendentes,
+    faturamento30dTotal: [...vendas.values()].reduce((s, v) => s + v.faturamento30, 0),
+    memoriaLoja,
   };
 }
 

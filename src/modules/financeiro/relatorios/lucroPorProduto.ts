@@ -1,9 +1,10 @@
 import { CanalVenda } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { montarMemoria, type MemoriaCalculo } from "../dominio/memoria";
 import { ratearCustoFixoPorProduto } from "../dominio/formulas";
 import { ratear } from "../dominio/dinheiro";
 import { comCacheFinanceiro } from "./cache";
-import { buscarVendasParaCalculo, calcularIndicadores, calcularVenda, obterConfigRelatorio } from "./motor";
+import { buscarVendasParaCalculo, calcularIndicadores, calcularVenda, obterConfigRelatorio, chaveConfigImposto } from "./motor";
 
 export type CurvaAbc = "A" | "B" | "C";
 
@@ -25,6 +26,7 @@ export interface LinhaLucroPorProduto {
   lucroLiquido: number;
   roiSobreCmv: number | null;
   curvaAbc: CurvaAbc;
+  memoria: MemoriaCalculo;
   vendasSemCusto: number;
 }
 
@@ -81,7 +83,7 @@ export async function gerarLucroPorProduto(
   ordem: "asc" | "desc" = "desc"
 ): Promise<LinhaLucroPorProduto[]> {
   const config = await obterConfigRelatorio(userId);
-  const chave = `lucro-produto:${filtros.desde.toISOString()}:${filtros.ate.toISOString()}:${filtros.canal ?? "todos"}:${config.modoFaturamento}:${config.aliquotaImposto}`;
+  const chave = `lucro-produto:${filtros.desde.toISOString()}:${filtros.ate.toISOString()}:${filtros.canal ?? "todos"}:${config.modoFaturamento}:${chaveConfigImposto(config)}`;
 
   const linhas = await comCacheFinanceiro(userId, chave, async () => {
     const [vendas, configRateio, indicadores] = await Promise.all([
@@ -90,7 +92,32 @@ export async function gerarLucroPorProduto(
       calcularIndicadores(userId, filtros.desde, filtros.ate, { filtros: { canal: filtros.canal }, config }),
     ]);
 
+    const adsDoPeriodo = await prisma.gastoAdsCanal.groupBy({
+      by: ["produtoId"],
+      where: {
+        userId,
+        dia: { gte: filtros.desde, lte: filtros.ate },
+        produtoId: { not: null },
+        ...(filtros.canal ? { canal: filtros.canal } : {}),
+      },
+      _sum: { custo: true },
+    });
+    const usaAdsDoPeriodo = indicadores.origemAds === "ADS_DIARIO";
+
     const porProduto = new Map<string, AcumuladoProduto>();
+    const linhaVazia = (produtoId: string): AcumuladoProduto => ({
+      produtoId,
+      unidades: 0,
+      faturamentoBruto: 0,
+      descontos: 0,
+      tarifa: 0,
+      frete: 0,
+      ads: 0,
+      imposto: 0,
+      cmv: 0,
+      margemContribuicao: 0,
+      vendasSemCusto: 0,
+    });
     for (const venda of vendas) {
       const resultado = calcularVenda(venda, config);
       if (venda.itens.length === 0) continue;
@@ -101,7 +128,7 @@ export async function gerarLucroPorProduto(
       const impostos = parte(resultado.imposto);
       const tarifas = parte(resultado.tarifa);
       const fretes = parte(resultado.frete);
-      const ads = parte(resultado.ads + resultado.outrosCustos);
+      const ads = parte((usaAdsDoPeriodo ? 0 : resultado.ads) + resultado.outrosCustos);
       const descontos = parte(resultado.descontoCampanha);
 
       venda.itens.forEach((item, i) => {
@@ -132,6 +159,17 @@ export async function gerarLucroPorProduto(
         atual.margemContribuicao += receitas[i] - impostos[i] - tarifas[i] - fretes[i] - ads[i] - cmvItem;
         porProduto.set(item.produtoId, atual);
       });
+    }
+
+    if (usaAdsDoPeriodo) {
+      for (const gasto of adsDoPeriodo) {
+        const custo = gasto._sum.custo ?? 0;
+        if (!gasto.produtoId || custo === 0) continue;
+        const atual = porProduto.get(gasto.produtoId) ?? linhaVazia(gasto.produtoId);
+        atual.ads += custo;
+        atual.margemContribuicao -= custo;
+        porProduto.set(gasto.produtoId, atual);
+      }
     }
 
     if (porProduto.size === 0) return [];
@@ -173,6 +211,20 @@ export async function gerarLucroPorProduto(
         roiSobreCmv: l.cmv === 0 ? null : lucroLiquido / l.cmv,
         curvaAbc: curvaAbc.get(l.produtoId) ?? "C",
         vendasSemCusto: l.vendasSemCusto,
+        memoria: montarMemoria("Margem do produto", [
+          { rotulo: "receita", valor: l.faturamentoBruto, sinal: 1, fonte: `${l.unidades} unidades vendidas no período`, selo: "confirmado" },
+          { rotulo: "imposto", valor: l.imposto, sinal: -1, fonte: "alíquota de cada mês, pela parte do produto na venda", selo: "confirmado" },
+          { rotulo: "tarifas", valor: l.tarifa, sinal: -1, fonte: "tarifas e cobranças do Mercado Livre", selo: "confirmado" },
+          { rotulo: "frete", valor: l.frete, sinal: -1, fonte: "frete de cada venda", selo: "confirmado" },
+          { rotulo: "anúncios e outros", valor: l.ads, sinal: -1, fonte: "Mercado Ads e outros custos da venda", selo: "confirmado" },
+          {
+            rotulo: "custo",
+            valor: l.cmv,
+            sinal: -1,
+            fonte: l.vendasSemCusto > 0 ? `${l.vendasSemCusto} vendas sem custo entram com zero` : "custo do produto no dia de cada venda",
+            selo: l.vendasSemCusto > 0 ? "faltando" : "confirmado",
+          },
+        ]),
       };
     });
   });

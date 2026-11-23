@@ -21,6 +21,8 @@ import { tipoPrincipal } from "./principal";
 import { tipoProdutoFaltando } from "./produtoFaltando";
 import { tipoVinculo } from "./vinculo";
 import { tipoVinculoNfe } from "./vinculoNfe";
+import { tipoCustoLote } from "./custoLote";
+import { tipoAberturaAliquota, tipoAberturaFornecedores, tipoAberturaNota } from "./abertura";
 
 export const TIPOS_PERGUNTA: Record<ChaveTipoPergunta, TipoPergunta> = {
   impostos: tipoImpostos,
@@ -43,6 +45,10 @@ export const TIPOS_PERGUNTA: Record<ChaveTipoPergunta, TipoPergunta> = {
   "conectar-bling": tipoConectarBling,
   "venda-incompleta": tipoVendaIncompleta,
   "vinculo-nfe": tipoVinculoNfe,
+  "custo-lote": tipoCustoLote,
+  "abertura-fornecedores": tipoAberturaFornecedores,
+  "abertura-nota": tipoAberturaNota,
+  "abertura-aliquota": tipoAberturaAliquota,
 };
 
 export function tipoDaPergunta(chave: string): TipoPergunta | null {

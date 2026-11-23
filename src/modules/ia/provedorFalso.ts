@@ -135,6 +135,15 @@ function interpretacaoFalsa(parametros: ParametrosIa): Record<string, unknown> {
       if (/custo|preco|valor|meta|aliquota/i.test(nome)) return [nome, numero];
       if (/fornecedorNome/.test(nome)) return [nome, fornecedor ? fornecedor[1].trim().replace(/\b\w/g, (l) => l.toUpperCase()) : null];
       if (/despesas/.test(nome)) return [nome, numero ? [{ descricao: texto.replace(/[\d.,]+/g, "").trim() || "Despesa", valor: numero }] : null];
+      if (nome === "fornecedores") {
+        const lista = [...texto.matchAll(/([a-zà-ú][a-zà-ú\s]*?)\s+(?:da|do)\s+([a-zà-ú]+)/g)].map((m) => ({
+          nome: m[2].replace(/\b\w/g, (l) => l.toUpperCase()),
+          marcas: [],
+          categorias: [],
+          termos: m[1].replace(/^(?:compro|e|eu)\s+/g, "").split(/\s+e\s+|,\s*/).map((t) => t.trim()).filter((t) => t.length > 2),
+        }));
+        return [nome, lista.length > 0 ? lista : null];
+      }
       return [nome, null];
     })
   );

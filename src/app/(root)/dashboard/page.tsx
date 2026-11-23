@@ -1,4 +1,5 @@
 "use client";
+import { SeloConferencia } from "@/components/financeiro/SeloConferencia";
 
 import { useCallback, useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
@@ -326,17 +327,19 @@ export default function DashboardPage() {
                 perguntaAssistente={`Por que meu faturamento e minha margem mudaram (${resumo.periodo.rotulo.toLowerCase()} ${resumo.periodo.rotuloComparacao})?`}
               />
             )}
-            {podeVerCusto && resumo.metricas.margemContribuicao && !resumo.metricas.faturamentoLiquido.parcial && (
-              resumo.metricas.margemContribuicao.produtosSemCustoNaVenda === 0 ? (
-                <StatusPill tone="success">Confere com o ML ✓</StatusPill>
-              ) : (
-                <Link href="/financeiro/vendas?soIncompletas=true">
-                  <StatusPill tone="warning">
-                    Faltam custos em {resumo.metricas.margemContribuicao.produtosSemCustoNaVenda} venda(s). Completar
-                  </StatusPill>
-                </Link>
-              )
-            )}
+            <div className="flex flex-wrap gap-2">
+              {session?.user?.role && podeVer(session.user.role, "FINANCEIRO_VER") && <SeloConferencia />}
+              {podeVerCusto &&
+                resumo.metricas.margemContribuicao &&
+                !resumo.metricas.faturamentoLiquido.parcial &&
+                resumo.metricas.margemContribuicao.produtosSemCustoNaVenda > 0 && (
+                  <Link href="/financeiro/vendas?soIncompletas=true">
+                    <StatusPill tone="warning">
+                      Faltam custos em {resumo.metricas.margemContribuicao.produtosSemCustoNaVenda} venda(s). Completar
+                    </StatusPill>
+                  </Link>
+                )}
+            </div>
           </div>
 
           <StatCardGrid items={statItems} />

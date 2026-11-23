@@ -159,6 +159,13 @@ export async function conferirMes(
     totalMl.faturamento === totalApp.faturamento &&
     totalMl.pedidosValidos === totalApp.pedidosValidos;
 
+  await registrarConferencia(userId, accountId, competencia, {
+    faturamentoMl: totalMl.faturamento,
+    faturamentoApp: totalApp.faturamento,
+    pedidosFaltando: faltando.length,
+    confere,
+  });
+
   return {
     competencia,
     totalMl,
@@ -169,6 +176,48 @@ export async function conferirMes(
     sobrando,
     aguardandoDetalhes,
     confere,
+  };
+}
+
+function textoCompetencia(competencia: Competencia): string {
+  return `${competencia.ano}-${String(competencia.mes).padStart(2, "0")}`;
+}
+
+async function registrarConferencia(
+  userId: string,
+  contaCanalId: string,
+  competencia: Competencia,
+  valores: { faturamentoMl: number; faturamentoApp: number; pedidosFaltando: number; confere: boolean }
+): Promise<void> {
+  try {
+    const chave = textoCompetencia(competencia);
+    await prisma.conferenciaMensal.upsert({
+      where: { contaCanalId_competencia: { contaCanalId, competencia: chave } },
+      create: { userId, contaCanalId, competencia: chave, ...valores },
+      update: { ...valores, conferidaEm: new Date() },
+    });
+  } catch (erro) {
+    console.error("[CONFERENCIA] Não consegui guardar o resultado da conferência:", erro);
+  }
+}
+
+export interface SeloConferencia {
+  competencia: string;
+  diferenca: number;
+  confere: boolean;
+  pedidosFaltando: number;
+  conferidaEm: string;
+}
+
+export async function obterSeloConferencia(userId: string, competencia: Competencia): Promise<SeloConferencia | null> {
+  const linhas = await prisma.conferenciaMensal.findMany({ where: { userId, competencia: textoCompetencia(competencia) } });
+  if (linhas.length === 0) return null;
+  return {
+    competencia: textoCompetencia(competencia),
+    diferenca: linhas.reduce((s, l) => s + (l.faturamentoApp - l.faturamentoMl), 0),
+    confere: linhas.every((l) => l.confere),
+    pedidosFaltando: linhas.reduce((s, l) => s + l.pedidosFaltando, 0),
+    conferidaEm: linhas.reduce((m, l) => (l.conferidaEm > m ? l.conferidaEm : m), linhas[0].conferidaEm).toISOString(),
   };
 }
 

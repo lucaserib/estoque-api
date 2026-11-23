@@ -4,11 +4,13 @@ import { prisma } from "@/lib/prisma";
 import { contemTextoDeIa } from "@/lib/textoHumano";
 import { CHAVES_TIPO, type ChaveTipoPergunta } from "./tipos";
 import { TIPOS_PERGUNTA } from "./perguntas";
+import { FRASES_DE_LIGACAO_PADRAO, MAXIMO_VARIACOES, VARIACOES_PADRAO } from "./variacoes";
 
 export const perguntaConfiguravelSchema = z.object({
   ativo: z.boolean(),
   peso: z.number().min(0).max(10),
   texto: z.string().trim().min(3).max(400),
+  variacoes: z.array(z.string().trim().min(3).max(400)).max(MAXIMO_VARIACOES - 1).optional(),
   botoes: z.record(z.string(), z.string().trim().min(1).max(60)),
 });
 
@@ -25,6 +27,7 @@ export const configuracaoAgenteSchema = z.object({
   limiteDiarioPorConta: z.number().int().min(0).max(5000),
   limiteAjudaPorDia: z.number().int().min(0).max(500),
   bonusPerguntasAoConcluir: z.number().int().min(0).max(100),
+  frasesDeLigacao: z.array(z.string().trim().min(1).max(60)).max(12).optional(),
   perguntas: z.record(z.string(), perguntaConfiguravelSchema),
 });
 
@@ -49,6 +52,7 @@ export const CONFIGURACAO_AGENTE_BASE: Omit<DadosConfiguracaoAgente, "perguntas"
   limiteDiarioPorConta: LIMITE_DIARIO_PADRAO,
   limiteAjudaPorDia: 30,
   bonusPerguntasAoConcluir: 5,
+  frasesDeLigacao: FRASES_DE_LIGACAO_PADRAO,
 };
 
 export function configuracaoPadrao(): DadosConfiguracaoAgente {
@@ -57,7 +61,13 @@ export function configuracaoPadrao(): DadosConfiguracaoAgente {
     perguntas: Object.fromEntries(
       Object.values(TIPOS_PERGUNTA).map((tipo) => [
         tipo.chave,
-        { ativo: true, peso: tipo.pesoPadrao, texto: tipo.textoPadrao, botoes: { ...tipo.botoesPadrao } },
+        {
+          ativo: true,
+          peso: tipo.pesoPadrao,
+          texto: tipo.textoPadrao,
+          variacoes: [...(VARIACOES_PADRAO[tipo.chave] ?? [])],
+          botoes: { ...tipo.botoesPadrao },
+        },
       ])
     ),
   };
@@ -130,8 +140,10 @@ function textosVisiveis(dados: DadosConfiguracaoAgente): Array<[string, string]>
   return [
     ["nome", dados.nome],
     ["saudacao", dados.saudacao],
+    ...(dados.frasesDeLigacao ?? []).map((frase, i): [string, string] => [`frasesDeLigacao.${i}`, frase]),
     ...Object.entries(dados.perguntas).flatMap(([chave, pergunta]): Array<[string, string]> => [
       [`perguntas.${chave}.texto`, pergunta.texto],
+      ...(pergunta.variacoes ?? []).map((texto, i): [string, string] => [`perguntas.${chave}.variacoes.${i}`, texto]),
       ...Object.entries(pergunta.botoes).map(([botao, rotulo]): [string, string] => [`perguntas.${chave}.botoes.${botao}`, rotulo]),
     ]),
   ];

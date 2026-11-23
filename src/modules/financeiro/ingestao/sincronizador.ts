@@ -1,13 +1,15 @@
-import { CanalVenda, Confianca, FreteOrigem, StatusVendaCanal, TipoValorFreteLogistica } from "@prisma/client";
+import { CanalVenda, Confianca, FreteOrigem, OrigemFreteComprador, StatusVendaCanal, TipoValorFreteLogistica } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { calcularCustoKit } from "@/lib/custo";
 import { obterAdaptador } from "../canais/registro";
 import type {
   AdaptadorCanalFinanceiro,
   ContaCanal,
+  CustoEnvioNormalizado,
   PagamentoNormalizado,
   VendaCanalNormalizada,
 } from "../canais/tipos";
+import { decomporFrete, ratearFreteDecomposto, type FreteDecomposto } from "../dominio/frete";
 import {
   calcularResultadoVenda,
   ratearCustoVendaPorItem,
@@ -237,6 +239,27 @@ function aplicarTarifaConfirmada(
 interface ResolucaoFrete {
   valor: number | null;
   origem: FreteOrigem;
+  comprador: number;
+  origemComprador: OrigemFreteComprador;
+  subsidioMl: number;
+  diferencaPagamento: number | null;
+  confianca: Confianca;
+}
+
+function compradorDoPedido(normalizado: VendaCanalNormalizada) {
+  return {
+    comprador: normalizado.freteComprador,
+    origemComprador: normalizado.freteCompradorOrigem ?? OrigemFreteComprador.DESCONHECIDO,
+  };
+}
+
+function resolucaoSimples(
+  normalizado: VendaCanalNormalizada,
+  valor: number | null,
+  origem: FreteOrigem,
+  confianca: Confianca
+): ResolucaoFrete {
+  return { valor, origem, ...compradorDoPedido(normalizado), subsidioMl: 0, diferencaPagamento: null, confianca };
 }
 
 function somarCustoFreteProduto(
@@ -251,6 +274,44 @@ function somarCustoFreteProduto(
   return soma;
 }
 
+async function buscarCustosEnvio(
+  contaCanal: ContaCanal,
+  adaptador: AdaptadorCanalFinanceiro,
+  envioId: string
+): Promise<CustoEnvioNormalizado | null> {
+  if (!adaptador.obterCustoEnvio) return null;
+  try {
+    return await adaptador.obterCustoEnvio(contaCanal, envioId);
+  } catch (erro) {
+    console.error("[FRETE_ML] Erro ao buscar custos do envio:", erro);
+    return null;
+  }
+}
+
+function decompor(
+  normalizado: VendaCanalNormalizada,
+  custos: CustoEnvioNormalizado | null,
+  pagamento: PagamentoNormalizado | null
+): FreteDecomposto {
+  return decomporFrete(
+    custos
+      ? {
+          bruto: custos.bruto ?? null,
+          comprador: custos.comprador ?? null,
+          vendedor: custos.valor,
+          vendedorIdentificado: custos.vendedorIdentificado ?? false,
+        }
+      : null,
+    pagamento
+      ? { freteVendedor: pagamento.freteVendedor, freteCompradorNoPagamento: pagamento.freteCompradorNoPagamento }
+      : null,
+    {
+      freteComprador: normalizado.freteComprador,
+      freteCompradorOrigem: normalizado.freteCompradorOrigem ?? OrigemFreteComprador.DESCONHECIDO,
+    }
+  );
+}
+
 async function resolverFrete(
   contaCanal: ContaCanal,
   adaptador: AdaptadorCanalFinanceiro,
@@ -262,61 +323,94 @@ async function resolverFrete(
   custosFreteManualPorItem: Array<number | null>,
   faturamentoBruto: number
 ): Promise<ResolucaoFrete> {
-  if (freteAjusteManualExistente != null) {
-    return { valor: freteAjusteManualExistente, origem: FreteOrigem.AJUSTE_MANUAL };
-  }
-
   if (!normalizado.envioExternoId) {
-    return { valor: 0, origem: FreteOrigem.DESCONHECIDO };
+    return resolucaoSimples(
+      normalizado,
+      freteAjusteManualExistente ?? 0,
+      freteAjusteManualExistente != null ? FreteOrigem.AJUSTE_MANUAL : FreteOrigem.DESCONHECIDO,
+      freteAjusteManualExistente != null ? Confianca.CONFIRMADO : Confianca.ESTIMADO
+    );
   }
 
-  if (pagamento) {
-    return { valor: pagamento.freteVendedor, origem: FreteOrigem.PAGAMENTO_CONFIRMADO };
+  const custos = await buscarCustosEnvio(contaCanal, adaptador, normalizado.envioExternoId);
+  const decomposto = decompor(normalizado, custos, pagamento);
+  const comprador = decomposto.compradorPagou ?? normalizado.freteComprador;
+
+  if (freteAjusteManualExistente != null) {
+    return {
+      valor: freteAjusteManualExistente,
+      origem: FreteOrigem.AJUSTE_MANUAL,
+      comprador,
+      origemComprador: decomposto.origemComprador,
+      subsidioMl: decomposto.subsidioMl,
+      diferencaPagamento: decomposto.diferencaPagamento,
+      confianca: Confianca.CONFIRMADO,
+    };
   }
 
-  if (normalizado.logistica !== "self_service" && adaptador.obterCustoEnvio) {
-    const custo = await adaptador.obterCustoEnvio(contaCanal, normalizado.envioExternoId);
-    if (custo.valor != null) {
-      const valorFinal = !normalizado.pacoteExternoId
-        ? custo.valor
-        : await ratearFreteDoPacoteEAtualizarIrmaos(
-            contaCanal.userId,
-            adaptador.canal,
-            normalizado,
-            custo.valor
-          );
-      return { valor: valorFinal, origem: FreteOrigem.CUSTO_ENVIO_CANAL };
+  if (decomposto.vendedorPagou != null) {
+    const origem = decomposto.origem === "CUSTOS_ENVIO" ? FreteOrigem.CUSTO_ENVIO_CANAL : FreteOrigem.PAGAMENTO_CONFIRMADO;
+    if (normalizado.pacoteExternoId && origem === FreteOrigem.CUSTO_ENVIO_CANAL) {
+      const parte = await ratearFreteDoPacoteEAtualizarIrmaos(contaCanal.userId, adaptador.canal, normalizado, {
+        compradorPagou: comprador,
+        vendedorPagou: decomposto.vendedorPagou,
+        subsidioMl: decomposto.subsidioMl,
+      });
+      return {
+        valor: parte.vendedorPagou,
+        origem,
+        comprador: parte.compradorPagou,
+        origemComprador: decomposto.origemComprador,
+        subsidioMl: parte.subsidioMl,
+        diferencaPagamento: decomposto.diferencaPagamento,
+        confianca: decomposto.confianca,
+      };
     }
+    return {
+      valor: decomposto.vendedorPagou,
+      origem,
+      comprador,
+      origemComprador: decomposto.origemComprador,
+      subsidioMl: decomposto.subsidioMl,
+      diferencaPagamento: decomposto.diferencaPagamento,
+      confianca: decomposto.confianca,
+    };
   }
+
+  const semVendedor = (valor: number | null, origem: FreteOrigem): ResolucaoFrete => ({
+    valor,
+    origem,
+    comprador,
+    origemComprador: decomposto.origemComprador,
+    subsidioMl: 0,
+    diferencaPagamento: null,
+    confianca: Confianca.ESTIMADO,
+  });
 
   const custoPorProduto = somarCustoFreteProduto(itensEntrada, custosFreteManualPorItem);
-  if (custoPorProduto != null) {
-    return { valor: custoPorProduto, origem: FreteOrigem.CUSTO_PRODUTO };
-  }
+  if (custoPorProduto != null) return semVendedor(custoPorProduto, FreteOrigem.CUSTO_PRODUTO);
 
   const padrao = resolverPadraoLogistica(normalizado.logistica, config, faturamentoBruto);
-  if (padrao != null) {
-    return { valor: padrao, origem: FreteOrigem.PADRAO_LOGISTICA };
-  }
+  if (padrao != null) return semVendedor(padrao, FreteOrigem.PADRAO_LOGISTICA);
 
-  return { valor: null, origem: FreteOrigem.DESCONHECIDO };
+  return semVendedor(null, FreteOrigem.DESCONHECIDO);
 }
 
 async function ratearFreteDoPacoteEAtualizarIrmaos(
   userId: string,
   canal: CanalVenda,
   normalizado: VendaCanalNormalizada,
-  custoTotalEnvio: number
-): Promise<number> {
+  totalDoEnvio: { compradorPagou: number; vendedorPagou: number; subsidioMl: number }
+): Promise<{ compradorPagou: number; vendedorPagou: number; subsidioMl: number }> {
   const irmaos = await prisma.vendaCanal.findMany({
     where: {
       userId,
       canal,
       pacoteExternoId: normalizado.pacoteExternoId,
       pedidoExternoId: { not: normalizado.pedidoExternoId },
-      freteAjusteManual: null,
+      envioExternoId: normalizado.envioExternoId,
     },
-    select: { id: true, faturamentoBruto: true },
+    select: { id: true, faturamentoBruto: true, freteAjusteManual: true },
   });
 
   const faturamentoAtual = normalizado.itens.reduce(
@@ -324,12 +418,15 @@ async function ratearFreteDoPacoteEAtualizarIrmaos(
     0
   );
   const pesos = [...irmaos.map((i) => i.faturamentoBruto), faturamentoAtual];
-  const partes = ratear(custoTotalEnvio, pesos);
+  const partes = ratearFreteDecomposto(totalDoEnvio, pesos, ratear);
 
   for (let i = 0; i < irmaos.length; i++) {
     await recalcularEPersistirMargem(irmaos[i].id, {
-      freteTotal: partes[i],
-      freteOrigem: FreteOrigem.CUSTO_ENVIO_CANAL,
+      ...(irmaos[i].freteAjusteManual == null
+        ? { freteTotal: partes[i].vendedorPagou, freteOrigem: FreteOrigem.CUSTO_ENVIO_CANAL }
+        : {}),
+      freteComprador: partes[i].compradorPagou,
+      subsidioFreteMl: partes[i].subsidioMl,
     });
   }
 
@@ -340,6 +437,8 @@ interface SobrescritasRecalculo {
   freteTotal?: number;
   adsAtribuido?: number;
   freteOrigem?: FreteOrigem;
+  freteComprador?: number;
+  subsidioFreteMl?: number;
   forcarPersistencia?: boolean;
 }
 
@@ -354,10 +453,14 @@ export async function recalcularEPersistirMargem(
 
   const freteTotal = sobrescritas.freteTotal ?? venda.freteVendedor;
   const adsAtribuido = sobrescritas.adsAtribuido ?? venda.adsAtribuido;
+  const freteComprador = sobrescritas.freteComprador ?? venda.freteComprador;
+  const subsidioFreteMl = sobrescritas.subsidioFreteMl ?? venda.subsidioFreteMl;
   if (
     !sobrescritas.forcarPersistencia &&
     freteTotal === venda.freteVendedor &&
-    adsAtribuido === venda.adsAtribuido
+    adsAtribuido === venda.adsAtribuido &&
+    freteComprador === venda.freteComprador &&
+    subsidioFreteMl === venda.subsidioFreteMl
   ) {
     return;
   }
@@ -375,7 +478,7 @@ export async function recalcularEPersistirMargem(
   }));
 
   const resultado = calcularResultadoVenda(
-    { freteTotal, adsAtribuido },
+    { freteTotal, adsAtribuido, outrasTarifas: venda.outrasTarifasMl },
     itensEntrada,
     { aliquotaImposto: config.aliquotaImposto }
   );
@@ -386,9 +489,11 @@ export async function recalcularEPersistirMargem(
       where: { id: vendaId },
       data: {
         freteVendedor: resultado.freteVendedor,
+        freteComprador,
+        subsidioFreteMl,
         adsAtribuido: resultado.adsAtribuido,
         margemContribuicao: resultado.margemContribuicao,
-        valorLiquidoReceber: calcularValorLiquidoReceber(resultado),
+        valorLiquidoReceber: venda.valorLiquidoReceber ?? calcularValorLiquidoReceber(resultado),
         completo: resultado.completo && !semVinculo,
         faltando: semVinculo
           ? [...new Set([...resultado.faltando, PENDENCIA_SEM_VINCULO])]
@@ -541,23 +646,37 @@ function resolverFreteSemChamadas(
   custosFreteManualPorItem: Array<number | null>,
   faturamentoBruto: number
 ): ResolucaoFrete {
+  const compradorConfirmado =
+    vendaExistente != null &&
+    (vendaExistente.freteOrigemComprador === OrigemFreteComprador.CUSTOS_ENVIO ||
+      vendaExistente.freteOrigemComprador === OrigemFreteComprador.PAGAMENTO);
+  const base = {
+    comprador: compradorConfirmado ? vendaExistente.freteComprador : normalizado.freteComprador,
+    origemComprador: compradorConfirmado
+      ? vendaExistente.freteOrigemComprador
+      : normalizado.freteCompradorOrigem ?? OrigemFreteComprador.DESCONHECIDO,
+    subsidioMl: vendaExistente?.subsidioFreteMl ?? 0,
+    diferencaPagamento: vendaExistente?.freteDiferencaPagamento ?? null,
+  };
   if (vendaExistente?.freteAjusteManual != null) {
-    return { valor: vendaExistente.freteAjusteManual, origem: FreteOrigem.AJUSTE_MANUAL };
+    return { valor: vendaExistente.freteAjusteManual, origem: FreteOrigem.AJUSTE_MANUAL, ...base, confianca: Confianca.CONFIRMADO };
   }
   if (!normalizado.envioExternoId) {
-    return { valor: 0, origem: FreteOrigem.DESCONHECIDO };
+    return { valor: 0, origem: FreteOrigem.DESCONHECIDO, ...base, confianca: Confianca.ESTIMADO };
   }
   if (
     vendaExistente?.freteVendedor != null &&
     ORIGENS_FRETE_CONFIRMADAS.includes(vendaExistente.freteOrigem)
   ) {
-    return { valor: vendaExistente.freteVendedor, origem: vendaExistente.freteOrigem };
+    return { valor: vendaExistente.freteVendedor, origem: vendaExistente.freteOrigem, ...base, confianca: vendaExistente.freteConfianca };
   }
   const custoPorProduto = somarCustoFreteProduto(itensEntrada, custosFreteManualPorItem);
-  if (custoPorProduto != null) return { valor: custoPorProduto, origem: FreteOrigem.CUSTO_PRODUTO };
+  if (custoPorProduto != null) {
+    return { valor: custoPorProduto, origem: FreteOrigem.CUSTO_PRODUTO, ...base, confianca: Confianca.ESTIMADO };
+  }
   const padrao = resolverPadraoLogistica(normalizado.logistica, config, faturamentoBruto);
-  if (padrao != null) return { valor: padrao, origem: FreteOrigem.PADRAO_LOGISTICA };
-  return { valor: null, origem: FreteOrigem.DESCONHECIDO };
+  if (padrao != null) return { valor: padrao, origem: FreteOrigem.PADRAO_LOGISTICA, ...base, confianca: Confianca.ESTIMADO };
+  return { valor: null, origem: FreteOrigem.DESCONHECIDO, ...base, confianca: Confianca.ESTIMADO };
 }
 
 function liberacaoSemChamadas(
@@ -665,8 +784,9 @@ export async function persistirVendaNormalizada(
         ? await resolverLiberacao(contaCanal, adaptador, normalizadoOriginal, config.diasLiberacaoPadrao)
         : liberacaoSemChamadas(normalizadoOriginal, vendaExistente, config.diasLiberacaoPadrao);
 
+  const outrasTarifasMl = pagamento?.outrasTarifas ?? vendaExistente?.outrasTarifasMl ?? 0;
   const resultado: ResultadoVenda = calcularResultadoVenda(
-    { freteTotal: freteTotalPedido, adsAtribuido: vendaExistente?.adsAtribuido ?? 0 },
+    { freteTotal: freteTotalPedido, adsAtribuido: vendaExistente?.adsAtribuido ?? 0, outrasTarifas: outrasTarifasMl },
     itensEntrada,
     { aliquotaImposto: config.aliquotaImposto }
   );
@@ -700,7 +820,11 @@ export async function persistirVendaNormalizada(
     descontoVendedor: resultado.descontoVendedor,
     tarifaVenda: resultado.tarifa ?? 0,
     freteVendedor: resultado.freteVendedor,
-    freteComprador: normalizadoOriginal.freteComprador,
+    freteComprador: frete.comprador,
+    freteOrigemComprador: frete.origemComprador,
+    subsidioFreteMl: frete.subsidioMl,
+    freteDiferencaPagamento: frete.diferencaPagamento,
+    outrasTarifasMl,
     impostoEstimado: resultado.imposto,
     adsAtribuido: resultado.adsAtribuido,
     cmv: resultado.cmv,
@@ -711,12 +835,7 @@ export async function persistirVendaNormalizada(
     statusLiberacao: pagamento?.statusLiberacao ?? vendaExistente?.statusLiberacao ?? null,
     completo: vendaCompleta,
     faltando,
-    freteConfianca:
-      frete.origem === FreteOrigem.PAGAMENTO_CONFIRMADO ||
-      frete.origem === FreteOrigem.CUSTO_ENVIO_CANAL ||
-      frete.origem === FreteOrigem.AJUSTE_MANUAL
-        ? Confianca.CONFIRMADO
-        : Confianca.ESTIMADO,
+    freteConfianca: frete.confianca,
     freteOrigem: frete.origem,
     atualizadoNoCanalEm: normalizadoOriginal.atualizadoNoCanalEm,
     enriquecidoEm: completo ? new Date() : null,
@@ -778,10 +897,11 @@ async function persistirCobrancasPagamento(
   for (const cobranca of pagamento.cobrancas) {
     await prisma.cobrancaPagamento.upsert({
       where: {
-        vendaId_pagamentoExternoId_nome: {
+        vendaId_pagamentoExternoId_nome_origem: {
           vendaId,
           pagamentoExternoId: pagamento.pagamentoExternoId,
           nome: cobranca.nome,
+          origem: cobranca.origem,
         },
       },
       create: {
@@ -792,9 +912,12 @@ async function persistirCobrancasPagamento(
         valor: cobranca.valor,
         estornado: cobranca.estornado,
         destino: cobranca.destino,
+        origem: cobranca.origem,
+        classe: cobranca.classe,
         metadata: cobranca.metadata ?? undefined,
       },
       update: {
+        classe: cobranca.classe,
         tipo: cobranca.tipo,
         valor: cobranca.valor,
         estornado: cobranca.estornado,
@@ -914,7 +1037,7 @@ export async function revincularVendasDoAnuncio(params: {
     );
 
     const resultado = calcularResultadoVenda(
-      { freteTotal: venda.freteVendedor, adsAtribuido: venda.adsAtribuido },
+      { freteTotal: venda.freteVendedor, adsAtribuido: venda.adsAtribuido, outrasTarifas: venda.outrasTarifasMl },
       itens.map((item) => ({
         produtoId: item.produtoId,
         quantidade: zerar ? 0 : item.quantidade,
@@ -1018,7 +1141,7 @@ export async function preencherCustoDasVendasSemCusto(params: {
 
     const zerar = statusZeraQuantidade(venda.status);
     const resultado = calcularResultadoVenda(
-      { freteTotal: venda.freteVendedor, adsAtribuido: venda.adsAtribuido },
+      { freteTotal: venda.freteVendedor, adsAtribuido: venda.adsAtribuido, outrasTarifas: venda.outrasTarifasMl },
       itens.map((item) => ({
         produtoId: item.produtoId,
         quantidade: zerar ? 0 : item.quantidade,

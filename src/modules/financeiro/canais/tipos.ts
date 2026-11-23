@@ -1,4 +1,4 @@
-import { CanalVenda, Confianca, StatusVendaCanal } from "@prisma/client";
+import { CanalVenda, Confianca, OrigemFreteComprador, StatusVendaCanal } from "@prisma/client";
 
 export interface ContaCanal {
   contaCanalId: string;
@@ -27,6 +27,7 @@ export interface VendaCanalNormalizada {
   envioExternoId: string | null;
   pagamentoExternoId: string | null;
   freteComprador: number;
+  freteCompradorOrigem?: OrigemFreteComprador;
   valorEstornado?: number;
   descontoVendedorTotal: number;
   descontoCusteadoPeloMlTotal: number;
@@ -38,6 +39,9 @@ export interface VendaCanalNormalizada {
 export interface CustoEnvioNormalizado {
   valor: number | null;
   confianca: Confianca;
+  bruto?: number | null;
+  comprador?: number | null;
+  vendedorIdentificado?: boolean;
 }
 
 export interface EnvioNormalizado {
@@ -70,6 +74,22 @@ export interface GastoAdsNormalizado {
   impressoes: number | null;
   vendasAtribuidas: number | null;
   receitaAtribuida: number | null;
+  vendasDiretas?: number | null;
+  vendasIndiretas?: number | null;
+  valorDireto?: number | null;
+  valorIndireto?: number | null;
+  unidadesOrganicas?: number | null;
+}
+
+export interface CampanhaAdsNormalizada {
+  idExterno: string;
+  nome: string;
+  status: string;
+  strategy: string | null;
+  roasAlvo: number | null;
+  acosAlvo: number | null;
+  orcamento: number | null;
+  orcamentoAutomatico: boolean;
 }
 
 export interface CobrancaNormalizada {
@@ -89,12 +109,16 @@ export interface LiberacaoNormalizada {
   dataLiberacao: Date;
 }
 
+export type ClasseCobrancaPagamento = "TARIFA" | "FRETE" | "RETENCAO" | "OUTRA_TARIFA" | "COMPRADOR" | "OUTRA_PARTE";
+
 export interface CobrancaPagamentoNormalizada {
   nome: string;
   tipo: string;
   valor: number;
   estornado: number;
   destino: string | null;
+  origem: string;
+  classe: ClasseCobrancaPagamento;
   metadata: Record<string, unknown> | null;
 }
 
@@ -102,6 +126,8 @@ export interface PagamentoNormalizado {
   pagamentoExternoId: string;
   tarifaVenda: number;
   freteVendedor: number;
+  freteCompradorNoPagamento: number | null;
+  outrasTarifas: number;
   retencaoDividas: number;
   valorLiquidoReceber: number | null;
   dataLiberacao: Date | null;
@@ -136,6 +162,7 @@ export interface AdaptadorCanalFinanceiro {
     conta: ContaCanal,
     pagamentoExternoId: string
   ): Promise<PagamentoNormalizado>;
+  listarCampanhasAds?(conta: ContaCanal): Promise<CampanhaAdsNormalizada[]>;
   listarGastosAds?(conta: ContaCanal, dia: Date): Promise<GastoAdsNormalizado[]>;
   listarCobrancas?(
     conta: ContaCanal,

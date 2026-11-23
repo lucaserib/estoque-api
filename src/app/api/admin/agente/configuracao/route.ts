@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { VARIACOES_PADRAO } from "@/modules/agente/variacoes";
 import { respostaErroAdmin, verifyAdminPlataforma } from "@/helpers/verifyAdminPlataforma";
 import { auditar, exigirMotivo, ipDoAdmin } from "@/modules/admin/auditoria";
 import { metricasPorTipo } from "@/modules/admin/agente";
@@ -24,6 +25,7 @@ export async function GET(request: NextRequest) {
       papeis: t.papeis,
       somenteAcao: Boolean(t.somenteAcao),
       textoPadrao: t.textoPadrao,
+      variacoesPadrao: VARIACOES_PADRAO[t.chave] ?? [],
       botoesPadrao: t.botoesPadrao,
       pesoPadrao: t.pesoPadrao,
       variaveis: t.variaveisDisponiveis,

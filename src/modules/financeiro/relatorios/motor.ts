@@ -9,24 +9,63 @@ import {
   TipoLancamento,
 } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { ROTULO_ORIGEM_ALIQUOTA, ROTULO_ORIGEM_FRETE, montarMemoria, rotuloCompetencia, type MemoriaCalculo, type ParcelaMemoria } from "../dominio/memoria";
+import {
+  calcularImposto,
+  chaveTabelaAliquotas,
+  competenciaDe,
+  lerAliquotasPorTributo,
+  resolverAliquota,
+  somarTributos,
+  type MemoriaImposto,
+  type TabelaAliquotas,
+} from "../dominio/imposto";
 
 export interface ConfigRelatorio {
   aliquotaImposto: number;
   modoFaturamento: ModoFaturamento;
   regimeTributario: RegimeTributario;
   usarImpostoEstimado: boolean;
+  notaIncluiFrete?: boolean;
+  aliquotas?: TabelaAliquotas;
+}
+
+export function tabelaDaConfig(config: ConfigRelatorio): TabelaAliquotas {
+  return config.aliquotas ?? { padrao: config.aliquotaImposto, porCompetencia: {} };
+}
+
+export function chaveConfigImposto(config: ConfigRelatorio): string {
+  return chaveTabelaAliquotas(tabelaDaConfig(config), config.notaIncluiFrete ?? true);
 }
 
 export async function obterConfigRelatorio(userId: string): Promise<ConfigRelatorio> {
-  const config = await prisma.configuracaoGeral.findUnique({
-    where: { userId },
-    select: { aliquotaImposto: true, modoFaturamento: true, regimeTributario: true, usarImpostoEstimado: true },
-  });
+  const [config, aliquotas] = await Promise.all([
+    prisma.configuracaoGeral.findUnique({
+      where: { userId },
+      select: {
+        aliquotaImposto: true,
+        modoFaturamento: true,
+        regimeTributario: true,
+        usarImpostoEstimado: true,
+        notaIncluiFrete: true,
+        aliquotasPorTributo: true,
+      },
+    }),
+    prisma.aliquotaMensal.findMany({ where: { userId }, select: { competencia: true, aliquota: true, origem: true } }),
+  ]);
+  const regimeTributario = config?.regimeTributario ?? RegimeTributario.SIMPLES;
+  const tributos = somarTributos(lerAliquotasPorTributo(config?.aliquotasPorTributo));
+  const padrao = regimeTributario !== RegimeTributario.SIMPLES && tributos > 0 ? tributos : config?.aliquotaImposto ?? 0;
   return {
-    aliquotaImposto: config?.aliquotaImposto ?? 0,
+    aliquotaImposto: padrao,
     modoFaturamento: config?.modoFaturamento ?? ModoFaturamento.PRODUTOS,
-    regimeTributario: config?.regimeTributario ?? RegimeTributario.SIMPLES,
+    regimeTributario,
     usarImpostoEstimado: config?.usarImpostoEstimado ?? true,
+    notaIncluiFrete: config?.notaIncluiFrete ?? true,
+    aliquotas: {
+      padrao,
+      porCompetencia: Object.fromEntries(aliquotas.map((a) => [a.competencia, { aliquota: a.aliquota, origem: a.origem }])),
+    },
   };
 }
 
@@ -42,6 +81,9 @@ export const SELECT_VENDA_CALCULO = {
   tarifaVenda: true,
   freteVendedor: true,
   freteComprador: true,
+  freteOrigemComprador: true,
+  subsidioFreteMl: true,
+  outrasTarifasMl: true,
   adsAtribuido: true,
   cmv: true,
   outrosCustos: true,
@@ -84,7 +126,10 @@ export interface ResultadoVendaCalculado {
   unidades: number;
   imposto: number;
   tarifa: number;
+  outrasTarifas: number;
   frete: number;
+  freteComprador: number;
+  subsidioFreteMl: number;
   ads: number;
   cmv: number;
   outrosCustos: number;
@@ -92,10 +137,89 @@ export interface ResultadoVendaCalculado {
   margemContribuicaoPercentual: number | null;
   descontoCampanha: number;
   descontoCusteadoMl: number;
+  memoriaImposto: MemoriaImposto;
+  memoria: MemoriaCalculo;
   semCusto: boolean;
   semFrete: boolean;
   aguardandoDetalhes: boolean;
   semVinculo: boolean;
+}
+
+function memoriaDaVenda(
+  venda: VendaParaCalculo,
+  valores: {
+    faturamento: number;
+    receitaFrete: number;
+    tarifa: number;
+    outrasTarifas: number;
+    frete: number;
+    freteComprador: number;
+    imposto: number;
+    memoriaImposto: MemoriaImposto;
+    cmv: number;
+    detalhada: boolean;
+    valida: boolean;
+  }
+): MemoriaCalculo {
+  const aliquota = valores.memoriaImposto.aliquota;
+  const origemFrete = ROTULO_ORIGEM_FRETE[venda.freteOrigem] ?? ROTULO_ORIGEM_FRETE.DESCONHECIDO;
+  const parcelas: ParcelaMemoria[] = [
+    { rotulo: "venda", valor: valores.faturamento, sinal: 1, fonte: "preço × quantidade no pedido", selo: "confirmado" },
+  ];
+  if (valores.receitaFrete !== 0) {
+    parcelas.push({
+      rotulo: "frete na receita",
+      valor: Math.abs(valores.receitaFrete),
+      sinal: valores.receitaFrete > 0 ? 1 : -1,
+      fonte: "modo de faturamento escolhido em Ajustes do financeiro",
+      selo: "confirmado",
+    });
+  }
+  parcelas.push({
+    rotulo: "tarifa",
+    valor: valores.tarifa - valores.outrasTarifas,
+    sinal: -1,
+    fonte: valores.detalhada ? "cobranças do pagamento no Mercado Pago" : "tarifa do pedido, aguardando o pagamento",
+    selo: valores.detalhada ? "confirmado" : "estimado",
+  });
+  if (valores.outrasTarifas > 0) {
+    parcelas.push({ rotulo: "outras cobranças", valor: valores.outrasTarifas, sinal: -1, fonte: "cobranças do Mercado Livre no pagamento", selo: "confirmado" });
+  }
+  parcelas.push({
+    rotulo: "frete",
+    valor: valores.frete,
+    sinal: -1,
+    fonte:
+      valores.frete === 0 && valores.freteComprador > 0 && venda.freteVendedor != null
+        ? "pago pelo comprador"
+        : venda.freteVendedor == null
+          ? "sem frete"
+          : origemFrete.fonte,
+    selo: venda.freteVendedor == null ? "faltando" : origemFrete.selo,
+  });
+  parcelas.push({
+    rotulo: "imposto",
+    valor: valores.imposto,
+    sinal: -1,
+    fonte: `${(aliquota.aliquota * 100).toFixed(2).replace(".", ",")}%, ${ROTULO_ORIGEM_ALIQUOTA[aliquota.origem] ?? aliquota.origem} para ${rotuloCompetencia(
+      aliquota.competencia
+    )}${valores.memoriaImposto.base !== valores.faturamento && valores.valida ? ", sobre produto + frete do comprador" : ""}`,
+    selo: aliquota.estimada ? "estimado" : "confirmado",
+  });
+  if (venda.adsAtribuido > 0) {
+    parcelas.push({ rotulo: "anúncios", valor: venda.adsAtribuido, sinal: -1, fonte: "gasto com Mercado Ads atribuído", selo: "confirmado" });
+  }
+  parcelas.push({
+    rotulo: "custo",
+    valor: valores.cmv,
+    sinal: -1,
+    fonte: venda.cmv == null && valores.valida ? "produto sem custo" : "custo do produto no dia da venda",
+    selo: venda.cmv == null && valores.valida ? "faltando" : "confirmado",
+  });
+  if (venda.outrosCustos > 0) {
+    parcelas.push({ rotulo: "outros custos", valor: venda.outrosCustos, sinal: -1, fonte: "lançados na venda", selo: "confirmado" });
+  }
+  return montarMemoria("Lucro da venda", parcelas);
 }
 
 export function calcularVenda(venda: VendaParaCalculo, config: ConfigRelatorio): ResultadoVendaCalculado {
@@ -120,8 +244,15 @@ export function calcularVenda(venda: VendaParaCalculo, config: ConfigRelatorio):
     frete += freteComprador;
   }
 
-  const tarifa = valida ? venda.tarifaVenda : detalhada ? venda.tarifaVenda : 0;
-  const imposto = valida ? Math.round(faturamento * config.aliquotaImposto) : 0;
+  const outrasTarifas = valida || detalhada ? venda.outrasTarifasMl : 0;
+  const tarifa = (valida ? venda.tarifaVenda : detalhada ? venda.tarifaVenda : 0) + outrasTarifas;
+  const memoriaImposto = calcularImposto(
+    valida ? faturamento : 0,
+    freteComprador,
+    config.notaIncluiFrete ?? true,
+    resolverAliquota(competenciaDe(venda.dataVenda), tabelaDaConfig(config))
+  );
+  const imposto = valida ? memoriaImposto.valor : 0;
   const cmv = valida ? venda.cmv ?? 0 : 0;
   const unidades = valida ? venda.itens.reduce((soma, item) => soma + item.quantidade, 0) : 0;
   const receitaTotal = faturamento + receitaFrete;
@@ -138,7 +269,10 @@ export function calcularVenda(venda: VendaParaCalculo, config: ConfigRelatorio):
     unidades,
     imposto,
     tarifa,
+    outrasTarifas,
     frete,
+    freteComprador,
+    subsidioFreteMl: valida ? venda.subsidioFreteMl : 0,
     ads: venda.adsAtribuido,
     cmv,
     outrosCustos: venda.outrosCustos,
@@ -146,6 +280,20 @@ export function calcularVenda(venda: VendaParaCalculo, config: ConfigRelatorio):
     margemContribuicaoPercentual: receitaTotal === 0 ? null : margemContribuicao / receitaTotal,
     descontoCampanha: valida ? venda.descontoVendedor : 0,
     descontoCusteadoMl: valida ? venda.itens.reduce((soma, item) => soma + item.descontoCusteadoMl, 0) : 0,
+    memoriaImposto,
+    memoria: memoriaDaVenda(venda, {
+      faturamento,
+      receitaFrete,
+      tarifa,
+      outrasTarifas,
+      frete,
+      freteComprador,
+      imposto,
+      memoriaImposto,
+      cmv,
+      detalhada,
+      valida,
+    }),
     semCusto: valida && venda.cmv == null,
     semFrete: valida && venda.freteVendedor == null,
     aguardandoDetalhes: !detalhada,

@@ -103,6 +103,7 @@ export function criarBancoFalso() {
     contasFinanceiras: [] as Registro[],
     contasMl: [] as Registro[],
     cobrancasPagamento: [] as Registro[],
+    aliquotasMensais: [] as Registro[],
   };
 
   const vendaComPadroes = (parcial: Partial<VendaFalsa>): VendaFalsa => ({
@@ -124,6 +125,10 @@ export function criarBancoFalso() {
     tarifaVenda: 0,
     freteVendedor: 0,
     freteComprador: 0,
+    freteOrigemComprador: "DESCONHECIDO",
+    subsidioFreteMl: 0,
+    freteDiferencaPagamento: null,
+    outrasTarifasMl: 0,
     impostoEstimado: 0,
     adsAtribuido: 0,
     cmv: 0,
@@ -149,6 +154,9 @@ export function criarBancoFalso() {
   const prisma = {
     configuracaoGeral: {
       findUnique: async () => dados.config,
+    },
+    aliquotaMensal: {
+      findMany: async () => dados.aliquotasMensais ?? [],
     },
     vendaCanal: {
       findMany: async (args: { where?: Record<string, unknown>; orderBy?: unknown; take?: number; skip?: number } = {}) => {
@@ -260,6 +268,13 @@ export function criarBancoFalso() {
       },
     },
     gastoAdsCanal: {
+      groupBy: async (args: { by: string[]; where?: Record<string, unknown> }) => {
+        const lista = dados.ads.filter((a) => atende(a, args.where));
+        const chave = args.by[0];
+        const grupos = new Map<unknown, number>();
+        for (const a of lista) grupos.set(a[chave], (grupos.get(a[chave]) ?? 0) + (a.custo as number));
+        return [...grupos.entries()].map(([valor, custo]) => ({ [chave]: valor, _sum: { custo } }));
+      },
       aggregate: async (args: { where?: Record<string, unknown> }) => {
         const lista = dados.ads.filter((a) => atende(a, args.where));
         return {

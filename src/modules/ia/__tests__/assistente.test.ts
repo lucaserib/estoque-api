@@ -124,7 +124,7 @@ describe("responderPergunta", () => {
     expect(segunda.at(-1)).toMatchObject({ role: "user", content: [{ type: "tool_result", tool_use_id: "t1" }] });
     expect(String(chamadas[0].sistemaVariavel)).toContain("Loja: Loja Teste");
     expect(String(chamadas[0].sistemaVariavel)).toContain("Tela aberta agora: Reposição");
-    expect((chamadas[0].ferramentas as unknown[]).length).toBe(13);
+    expect((chamadas[0].ferramentas as unknown[]).length).toBe(14);
 
     const salvas = prismaMock.mensagemIa.create.mock.calls.map((c) => (c as unknown as [{ data: Record<string, unknown> }])[0].data);
     expect(salvas[0]).toMatchObject({ papel: "USUARIO", conteudo: "O que comprar?" });

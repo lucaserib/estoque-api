@@ -1,5 +1,6 @@
 import { CanalVenda, StatusVendaCanal } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { calcularEstadosDaConta, estaVivo, type EstadoProduto } from "@/modules/catalogo/cicloDeVida";
 
 export interface ConfigReposicao {
   avgDeliveryDays: number;
@@ -65,6 +66,7 @@ export interface SugestaoReposicao {
   fornecedorPrincipalId: string | null;
   fornecedorPrincipalNome: string | null;
   status: "ok" | "atencao" | "critico";
+  estadoCiclo?: EstadoProduto;
 }
 
 export function calcularSugestaoReposicao(
@@ -253,6 +255,7 @@ export async function calcularReposicaoConta(
   const haNoventaDias = new Date(agora.getTime() - NOVENTA_DIAS_MS);
   const haTrintaDias = new Date(agora.getTime() - TRINTA_DIAS_MS);
 
+  const estadosPromessa = calcularEstadosDaConta(userId, agora).catch(() => null);
   const [produtos, configs, pedidosAbertos, configGeral, saidas, itensVendidos] =
     await Promise.all([
       prisma.produto.findMany({
@@ -400,7 +403,9 @@ export async function calcularReposicaoConta(
     }
   }
 
+  const estados = await estadosPromessa;
   const sugestoes = produtos.map((produto) => {
+    const estadoCiclo = estados?.get(produto.id)?.estado;
     const vendas = demandaExplodida.get(produto.id) ?? { v30: 0, v90: 0 };
     const config = configPorProduto.get(produto.id);
     const analysisPeriodDays = config?.analysisPeriodDays ?? 90;
@@ -416,7 +421,7 @@ export async function calcularReposicaoConta(
     const full = fullPorProduto.get(produto.id);
     const fornecedorPrincipal = produto.fornecedores[0];
 
-    return calcularSugestaoReposicao({
+    const sugestao = calcularSugestaoReposicao({
       produtoId: produto.id,
       nome: produto.nome,
       sku: produto.sku,
@@ -449,6 +454,17 @@ export async function calcularReposicaoConta(
         analysisPeriodDays,
       },
     });
+    if (!estadoCiclo) return sugestao;
+    if (estaVivo(estadoCiclo)) return { ...sugestao, estadoCiclo };
+    return {
+      ...sugestao,
+      estadoCiclo,
+      quantidadeSugeridaCompraUnidades: 0,
+      quantidadeSugeridaCompraCaixas: 0,
+      quantidadeSugeridaEnvioFull: 0,
+      custoTotalCompra: 0,
+      status: "ok" as const,
+    };
   });
 
   return { sugestoes, parcial: false };

@@ -5,10 +5,11 @@ import {
   type TarefaSincronizacaoFinanceira,
 } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { concluirRecalculoSeTerminou } from "../recalculo/ciclo19";
 import { buscarPaginaPedidos } from "../canais/mercadoLivre/cliente";
 import type { ContaCanal } from "../canais/tipos";
 import { inicioDoDia, fimDoDia, inicioDoMes, fimDoMes } from "../dominio/periodo";
-import { ingerirGastosAdsDoDia } from "./ingestaoAds";
+import { ingerirGastosAdsDoDia, sincronizarCampanhasAds } from "./ingestaoAds";
 import { ingerirCobrancasDoMes } from "./ingestaoCobrancas";
 import { ingerirPedidosEmLote } from "./lote";
 import { contarVendasAguardandoDetalhes, enriquecerVendasPendentes } from "./enriquecimento";
@@ -260,9 +261,16 @@ async function executarAds(tarefa: TarefaSincronizacaoFinanceira): Promise<Resul
     cursorDia = new Date(fimDoDia(cursorDia).getTime() + 1);
   }
 
+  let erroCampanhas: string | null = null;
+  try {
+    await sincronizarCampanhasAds(tarefa.contaCanalId);
+  } catch (erro) {
+    erroCampanhas = `Campanhas: ${mensagemDeErro(erro)}`.slice(0, 500);
+  }
+
   await prisma.tarefaSincronizacaoFinanceira.update({
     where: { id: tarefa.id },
-    data: { status: StatusTarefaSincronizacao.CONCLUIDA, concluidaEm: new Date(), bloqueadaAte: null, processados },
+    data: { status: StatusTarefaSincronizacao.CONCLUIDA, concluidaEm: new Date(), bloqueadaAte: null, processados, erro: erroCampanhas },
   });
   return { concluida: true, processados };
 }
@@ -410,6 +418,10 @@ export async function executarFila(
       resultado.aguardandoDetalhes = await contarVendasAguardandoDetalhes(contaCanalId);
     }
     resultado.tarefasPendentes = await contarTarefasPendentes(userId, contaCanalId);
+    await concluirRecalculoSeTerminou(userId, {
+      tarefas: resultado.tarefasPendentes,
+      aguardandoDetalhes: resultado.aguardandoDetalhes,
+    }).catch((erro: unknown) => console.error("[RECALCULO_CICLO19] Falha ao fechar o recálculo:", erro));
     if (resultado.tarefasPendentes > 0 || resultado.aguardandoDetalhes > 0) {
       if (resultado.status !== "ERRO") resultado.status = "EM_ANDAMENTO";
     } else if (resultado.status !== "ERRO") {

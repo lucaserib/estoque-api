@@ -65,10 +65,12 @@ describe.skipIf(!URL_BANCO)("fila do agente no Postgres", () => {
     await prisma.$disconnect();
   });
 
-  it("ordena pelo impacto, com impostos e o produto que mais vende no topo", async () => {
+  it("começa pela abertura geral e depois ordena pelo impacto, com impostos e o produto que mais vende no topo", async () => {
     const resultado = await fila.montarFila(admin);
     const chaves = resultado.perguntas.map((p) => p.chave);
-    expect(chaves[0]).toBe("impostos");
+    const depoisDaAbertura = chaves.filter((c) => !c.startsWith("abertura-"));
+    expect(chaves.slice(0, chaves.length - depoisDaAbertura.length).every((c) => c.startsWith("abertura-"))).toBe(true);
+    expect(depoisDaAbertura[0]).toBe("impostos");
     expect(chaves).toContain(`custo:${ids.vendeMuito}`);
     expect(chaves.indexOf(`custo:${ids.vendeMuito}`)).toBeLessThan(chaves.indexOf(`custo:${ids.vendePouco}`));
     expect(chaves.some((c) => c.startsWith("produto-faltando:"))).toBe(true);
@@ -93,7 +95,7 @@ describe.skipIf(!URL_BANCO)("fila do agente no Postgres", () => {
     const daqui8Dias = new Date(Date.now() + 8 * 24 * 60 * 60 * 1000);
     expect((await fila.chavesPuladas(donoId, daqui8Dias)).has(chave)).toBe(false);
     const semImpostos = await fila.montarFila(admin, new Date(), { jaFeitas: new Set(["impostos"]) });
-    expect(semImpostos.perguntas[0].chave).not.toBe("impostos");
+    expect(semImpostos.perguntas.some((p) => p.chave === "impostos")).toBe(false);
   });
 
   it("gravar pelo cadastro invalida a fila e a pergunta some", async () => {

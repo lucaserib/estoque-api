@@ -256,8 +256,8 @@ const SECOES = [
     conteudo: (
       <p>
         O cartão <strong>Quanto foi faturado de verdade</strong> (Visão geral e Financeiro) mostra o
-        faturamento de três jeitos: só produtos (igual ao Mercado Livre), com frete (produtos + frete do
-        envio, como o Bling registra o pedido) e em nota fiscal (soma das notas de saída autorizadas no
+        faturamento de três jeitos: só produtos (igual ao Mercado Livre), com frete (produtos + frete pago
+        pelo comprador, que é o total da nota fiscal de venda) e em nota fiscal (soma das notas de saída autorizadas no
         Bling). &quot;Ver por dia&quot; abre a tabela diária e &quot;Trazer notas do Bling&quot; atualiza as notas
         na hora. Elas também são atualizadas sozinhas todo dia.
       </p>
@@ -388,8 +388,66 @@ const SECOES = [
           Vendas
         </Link>{" "}
         tem duas abas: <strong>Por venda</strong> (cada pedido, com o lucro calculado) e{" "}
-        <strong>Por produto</strong> (ranking de quem mais dá margem). O lucro usa sempre preço, tarifa,
-        frete, custo e imposto do momento. Não é um número salvo que pode ficar desatualizado.
+        <strong>Por produto</strong> (ranking de quem mais dá margem). O frete de cada venda vem dos custos
+        do envio no Mercado Livre e é separado em três partes: o que o comprador pagou, o que você pagou e o
+        que o Mercado Livre subsidiou. Só a sua parte entra como custo.
+      </p>
+    ),
+  },
+  {
+    titulo: "De onde veio este número",
+    conteudo: (
+      <p>
+        Os números com sublinhado pontilhado abrem a conta ao clicar: cada parcela, de onde ela veio e um
+        selo. <strong>Confirmado</strong> é dado do Mercado Livre, do Mercado Pago ou seu;{" "}
+        <strong>estimado</strong> é uma regra ou média enquanto o dado real não chega;{" "}
+        <strong>faltando</strong> quer dizer que falta cadastrar algo, como o custo. Aparece no lucro de cada
+        venda, na margem de cada anúncio, na margem por produto, no faturamento com frete, no custo por unidade
+        e no ROAS de equilíbrio.
+      </p>
+    ),
+  },
+  {
+    titulo: "Impostos",
+    conteudo: (
+      <p>
+        <Link href="/financeiro/impostos" className="text-primary hover:underline">
+          Impostos
+        </Link>{" "}
+        guarda o perfil fiscal da loja (regime, anexo do Simples, UF, se a nota leva o frete, a opção do
+        IBS/CBS para 2027) e a alíquota de cada mês. No Simples a alíquota muda todo mês: lance a que o
+        contador passar (ou peça para o Kubo). O imposto de cada venda usa a alíquota do mês em que ela foi
+        feita, sobre o produto e o frete do comprador quando a nota leva o frete. O Skubo mostra ao lado uma
+        alíquota calculada pelo seu faturamento dos últimos 12 meses e avisa se ela ficar longe da do
+        contador ou se a loja mudou de faixa. Dá para lançar o DAS pago e comparar com o estimado.
+      </p>
+    ),
+  },
+  {
+    titulo: "Mercado Ads",
+    conteudo: (
+      <p>
+        <Link href="/anuncios" className="text-primary hover:underline">
+          Mercado Ads
+        </Link>{" "}
+        mostra quanto cada anúncio pago devolve de lucro: gasto, vendas diretas e indiretas, ROAS, ACOS,
+        TACOS, a margem antes do anúncio e o <strong>ROAS de equilíbrio</strong> (o mínimo para não ter
+        prejuízo). Cada anúncio ganha uma recomendação: subir o ROAS alvo, tirar da campanha, pausar até
+        repor o estoque ou anunciar um produto com boa margem. O Skubo só lê o Mercado Ads; as mudanças você
+        faz lá. As regras (lucro mínimo, dias avaliados, estoque mínimo) ficam no fim da tela.
+      </p>
+    ),
+  },
+  {
+    titulo: "Produto vivo, parado ou fora de linha",
+    conteudo: (
+      <p>
+        Cada produto tem um estado: <strong>novo</strong> (cadastrado há menos de 30 dias),{" "}
+        <strong>ativo</strong>, <strong>parado</strong> (sem venda há 90 dias, prazo que dá para mudar),{" "}
+        <strong>sem anúncio</strong> (nenhum anúncio ativo) ou <strong>fora de linha</strong> (marcado por
+        você em Produtos, no botão da linha). Reposição, pendências, Kubo e a nota da Central só olham novo e
+        ativo; o Financeiro continua mostrando tudo. Produto inativo no Bling que ainda vende continua vivo,
+        com o aviso &quot;inativo no Bling&quot;.
       </p>
     ),
   },

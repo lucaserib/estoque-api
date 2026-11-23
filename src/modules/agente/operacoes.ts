@@ -1,5 +1,7 @@
-import type { RegimeTributario } from "@prisma/client";
+import type { Prisma, RegimeTributario } from "@prisma/client";
 import { exigirPermissao } from "@/lib/permissoes";
+import { invalidarCacheFinanceiro } from "@/modules/financeiro/relatorios/cache";
+import type { NotaDeCompraDaLoja } from "./memoriaLoja";
 import { prisma, type ClienteTransacao } from "@/lib/prisma";
 import type { ContextoCadastro, EfeitosCadastro, Instantaneo } from "@/modules/cadastro/contexto";
 import { ErroCadastro } from "@/modules/cadastro/contexto";
@@ -95,6 +97,8 @@ export type OperacaoAgente =
         custoUnitarioCentavos: number;
       }>;
     }
+  | { tipo: "ALIQUOTA_MES"; competencia: string; aliquota: number }
+  | { tipo: "PREFERENCIA_LOJA"; chave: "notaCompra"; valor: NotaDeCompraDaLoja }
   | { tipo: "CONFIRMACAO"; descricao: string };
 
 export type TipoOperacao = OperacaoAgente["tipo"];
@@ -386,6 +390,47 @@ export async function planejarOperacao(contaId: string, operacao: OperacaoAgente
         substitui: false,
         semMudanca: operacao.itens.length === 0,
       };
+    case "ALIQUOTA_MES": {
+      const atual = await db.aliquotaMensal.findUnique({
+        where: { userId_competencia: { userId: contaId, competencia: operacao.competencia } },
+        select: { aliquota: true, origem: true },
+      });
+      const formatar = (v: number | null) => (v == null ? "vazio" : `${(v * 100).toFixed(2).replace(".", ",")}%`);
+      return {
+        operacao,
+        alvoTipo: "CONTA",
+        alvoId: contaId,
+        titulo: `Alíquota de ${operacao.competencia.split("-").reverse().join("/")}`,
+        antes: { aliquota: atual?.aliquota ?? null, origem: atual?.origem ?? null },
+        depois: { aliquota: operacao.aliquota, origem: "CONTADOR" },
+        linhas: [{ rotulo: "Alíquota do contador", antes: formatar(atual?.aliquota ?? null), depois: formatar(operacao.aliquota), substitui: atual != null }],
+        substitui: atual != null && atual.aliquota !== operacao.aliquota,
+        semMudanca: atual?.aliquota === operacao.aliquota,
+      };
+    }
+    case "PREFERENCIA_LOJA": {
+      const atual = await db.preferenciaLoja.findUnique({ where: { contaId_chave: { contaId, chave: operacao.chave } }, select: { valor: true } });
+      const descrever = (v: NotaDeCompraDaLoja | null) =>
+        !v ? "não informado" : [v.frete && "frete", v.ipi && "IPI", v.st && "ST"].filter(Boolean).join(", ") || "só o produto";
+      return {
+        operacao,
+        alvoTipo: "CONTA",
+        alvoId: contaId,
+        titulo: "Nota de compra",
+        antes: { valor: (atual?.valor as unknown as NotaDeCompraDaLoja | null) ?? null },
+        depois: { valor: operacao.valor as unknown as Instantaneo[string] },
+        linhas: [
+          {
+            rotulo: "O que a nota costuma trazer",
+            antes: descrever((atual?.valor as unknown as NotaDeCompraDaLoja | null) ?? null),
+            depois: descrever(operacao.valor),
+            substitui: false,
+          },
+        ],
+        substitui: false,
+        semMudanca: iguais(atual?.valor ?? null, operacao.valor),
+      };
+    }
     case "CONFIRMACAO":
       return { operacao, alvoTipo: "NENHUM", alvoId: null, titulo: operacao.descricao, antes: {}, depois: {}, linhas: [], substitui: false, semMudanca: true };
   }
@@ -562,6 +607,36 @@ export async function aplicarOperacao(
       opcoes.efeitos.pendencias = true;
       return { alvoId: fornecedorId, antes: {}, depois: { itens: ids, fornecedorId } };
     }
+    case "ALIQUOTA_MES": {
+      exigirPermissao(contexto.papel, "FINANCEIRO_EDITAR");
+      const anterior = await opcoes.db.aliquotaMensal.findUnique({
+        where: { userId_competencia: { userId: contexto.contaId, competencia: operacao.competencia } },
+      });
+      await opcoes.db.aliquotaMensal.upsert({
+        where: { userId_competencia: { userId: contexto.contaId, competencia: operacao.competencia } },
+        create: { userId: contexto.contaId, competencia: operacao.competencia, aliquota: operacao.aliquota, origem: "CONTADOR", observacao: "Informada ao Kubo" },
+        update: { aliquota: operacao.aliquota, origem: "CONTADOR" },
+      });
+      return {
+        alvoId: contexto.contaId,
+        antes: { aliquota: anterior?.aliquota ?? null, origem: anterior?.origem ?? null },
+        depois: { aliquota: operacao.aliquota, origem: "CONTADOR" },
+        posCommit: () => invalidarCacheFinanceiro(contexto.contaId),
+      };
+    }
+    case "PREFERENCIA_LOJA": {
+      const anterior = await opcoes.db.preferenciaLoja.findUnique({ where: { contaId_chave: { contaId: contexto.contaId, chave: operacao.chave } } });
+      await opcoes.db.preferenciaLoja.upsert({
+        where: { contaId_chave: { contaId: contexto.contaId, chave: operacao.chave } },
+        create: { contaId: contexto.contaId, chave: operacao.chave, valor: operacao.valor as unknown as Prisma.InputJsonValue },
+        update: { valor: operacao.valor as unknown as Prisma.InputJsonValue },
+      });
+      return {
+        alvoId: contexto.contaId,
+        antes: { valor: (anterior?.valor as unknown as Instantaneo[string]) ?? null },
+        depois: { valor: operacao.valor as unknown as Instantaneo[string] },
+      };
+    }
     case "CONFIRMACAO":
       return { alvoId: null, antes: {}, depois: {} };
   }
@@ -621,6 +696,17 @@ export async function mudouDepois(contaId: string, alteracao: AlteracaoParaDesfa
     case "PRODUTO_NOVO": {
       const produto = await db.produto.findFirst({ where: { id: alteracao.alvoId ?? "", userId: contaId }, select: { id: true } });
       return !produto;
+    }
+    case "ALIQUOTA_MES": {
+      const atual = await db.aliquotaMensal.findUnique({
+        where: { userId_competencia: { userId: contaId, competencia: operacao.competencia } },
+        select: { aliquota: true },
+      });
+      return !atual || atual.aliquota !== depois.aliquota;
+    }
+    case "PREFERENCIA_LOJA": {
+      const atual = await db.preferenciaLoja.findUnique({ where: { contaId_chave: { contaId, chave: operacao.chave } }, select: { valor: true } });
+      return !iguais(atual?.valor ?? null, depois.valor);
     }
     default:
       return false;
@@ -696,6 +782,23 @@ export async function desfazerOperacao(
       const ids = Array.isArray(depois.itens) ? (depois.itens as string[]) : [];
       await opcoes.db.itemNfePendente.deleteMany({ where: { id: { in: ids }, contaId: contexto.contaId, resolvidoEm: null } });
       opcoes.efeitos.pendencias = true;
+      return {};
+    }
+    case "ALIQUOTA_MES": {
+      const anterior = antes as { aliquota?: number | null; origem?: "CONTADOR" | "CALCULADA" | null };
+      const chave = { userId_competencia: { userId: contexto.contaId, competencia: operacao.competencia } };
+      if (anterior.aliquota == null) await opcoes.db.aliquotaMensal.deleteMany({ where: { userId: contexto.contaId, competencia: operacao.competencia } });
+      else await opcoes.db.aliquotaMensal.update({ where: chave, data: { aliquota: anterior.aliquota, origem: anterior.origem ?? "CONTADOR" } });
+      return { posCommit: () => invalidarCacheFinanceiro(contexto.contaId) };
+    }
+    case "PREFERENCIA_LOJA": {
+      const anterior = (antes as { valor?: unknown }).valor;
+      if (anterior == null) await opcoes.db.preferenciaLoja.deleteMany({ where: { contaId: contexto.contaId, chave: operacao.chave } });
+      else
+        await opcoes.db.preferenciaLoja.update({
+          where: { contaId_chave: { contaId: contexto.contaId, chave: operacao.chave } },
+          data: { valor: anterior as Prisma.InputJsonValue },
+        });
       return {};
     }
     case "CONFIRMACAO":

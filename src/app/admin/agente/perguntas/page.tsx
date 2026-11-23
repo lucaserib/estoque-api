@@ -77,6 +77,16 @@ export default function PerguntasAgentePage() {
         <Button onClick={() => setSalvando(true)}>Salvar nova versão</Button>
       </div>
 
+      <PainelAdmin titulo="Frases de ligação entre perguntas">
+        <p className="mb-2 text-xs text-muted-foreground">Uma por linha. Depois de cada resposta o Kubo abre a próxima pergunta com uma destas, sem repetir na mesma conversa.</p>
+        <Textarea
+          value={(rascunho.frasesDeLigacao ?? []).join("\n")}
+          onChange={(e) => setRascunho({ ...rascunho, frasesDeLigacao: e.target.value.split("\n").map((l) => l.trimStart()).slice(0, 12) })}
+          rows={4}
+          aria-label="Frases de ligação"
+        />
+      </PainelAdmin>
+
       {dados.tipos.map((tipo) => {
         const atual = rascunho.perguntas[tipo.chave];
         if (!atual) return null;
@@ -110,6 +120,23 @@ export default function PerguntasAgentePage() {
                   Texto da pergunta
                   <Textarea value={atual.texto} onChange={(e) => alterar(tipo.chave, { texto: e.target.value })} rows={3} className="mt-1" aria-label={`Texto de ${tipo.titulo}`} />
                 </label>
+                <label className="block text-sm">
+                  Outras formas de perguntar (uma por linha, até 3; o Kubo não repete na mesma conversa)
+                  <Textarea
+                    value={(atual.variacoes ?? []).join("\n")}
+                    onChange={(e) =>
+                      alterar(tipo.chave, {
+                        variacoes: e.target.value
+                          .split("\n")
+                          .map((linha) => linha.trimStart())
+                          .slice(0, 3),
+                      })
+                    }
+                    rows={3}
+                    className="mt-1"
+                    aria-label={`Variações de ${tipo.titulo}`}
+                  />
+                </label>
                 {tipo.variaveis.length > 0 && <p className="text-xs text-muted-foreground">Variáveis: {tipo.variaveis.map((v) => `{${v}}`).join(" ")}</p>}
               </div>
               <div className="space-y-3">
@@ -130,7 +157,9 @@ export default function PerguntasAgentePage() {
                   type="button"
                   variant="ghost"
                   size="sm"
-                  onClick={() => alterar(tipo.chave, { texto: tipo.textoPadrao, botoes: { ...tipo.botoesPadrao }, peso: tipo.pesoPadrao })}
+                  onClick={() =>
+                    alterar(tipo.chave, { texto: tipo.textoPadrao, variacoes: tipo.variacoesPadrao ?? [], botoes: { ...tipo.botoesPadrao }, peso: tipo.pesoPadrao })
+                  }
                 >
                   Voltar ao padrão
                 </Button>

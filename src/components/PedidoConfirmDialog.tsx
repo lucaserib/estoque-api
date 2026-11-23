@@ -1,3 +1,4 @@
+import { CustosDaNotaCampos, type CustosDaNotaValores } from "@/components/compras/CustosDaNotaCampos";
 import { useState, useEffect } from "react";
 import { formatBRL } from "@/utils/currency";
 
@@ -94,6 +95,14 @@ export function PedidoConfirmDialog({
   onSuccess,
 }: PedidoConfirmDialogProps) {
   const [armazemId, setArmazemId] = useState<string>("");
+  const [custosNota, setCustosNota] = useState<CustosDaNotaValores>({
+    freteCompra: (pedido as { freteCompra?: number }).freteCompra ?? 0,
+    ipi: (pedido as { ipi?: number }).ipi ?? 0,
+    icmsSt: (pedido as { icmsSt?: number }).icmsSt ?? 0,
+    seguro: (pedido as { seguro?: number }).seguro ?? 0,
+    outrasDespesas: (pedido as { outrasDespesas?: number }).outrasDespesas ?? 0,
+    desconto: (pedido as { desconto?: number }).desconto ?? 0,
+  });
   const [comentarios, setComentarios] = useState<string>(
     pedido.comentarios || ""
   );
@@ -178,6 +187,7 @@ export function PedidoConfirmDialog({
           armazemId,
           produtosRecebidos: produtos,
           comentarios,
+          custosNota,
         }),
       });
 
@@ -318,6 +328,8 @@ export function PedidoConfirmDialog({
                   </p>
                 )}
               </div>
+
+              <CustosDaNotaCampos valores={custosNota} onChange={setCustosNota} desabilitado={isSubmitting} />
 
               <div className="space-y-2">
                 <label className="block text-sm font-medium text-foreground">

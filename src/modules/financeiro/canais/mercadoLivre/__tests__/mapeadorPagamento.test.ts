@@ -88,3 +88,43 @@ describe("mapearPagamento", () => {
     expect(resultado.dataLiberacao).toBeNull();
   });
 });
+
+describe("mapearPagamento no Ciclo 19", () => {
+  it("só conta como custo do vendedor o que sai do collector", () => {
+    const r = mapearPagamento({
+      id: 1,
+      shipping_amount: 19.95,
+      charges_details: [
+        { name: "ml_sale_fee", type: "fee", accounts: { from: "collector", to: "ml" }, amounts: { original: 6 } },
+        { name: "shp_cross_docking", type: "shipping", accounts: { from: "payer", to: "ml" }, amounts: { original: 19.95 } },
+        { name: "shp_cross_docking", type: "shipping", accounts: { from: "collector", to: "ml" }, amounts: { original: 2 } },
+      ],
+    });
+    expect(r.freteVendedor).toBe(200);
+    expect(r.freteCompradorNoPagamento).toBe(1995);
+    expect(r.cobrancas).toHaveLength(3);
+    expect(r.cobrancas.find((c) => c.origem === "payer")?.classe).toBe("COMPRADOR");
+  });
+
+  it("cobrança desconhecida do vendedor vira outras tarifas, nunca some", () => {
+    const r = mapearPagamento({
+      id: 1,
+      charges_details: [
+        { name: "ml_fixed_fee", type: "fee", accounts: { from: "collector", to: "ml" }, amounts: { original: 6.25, refunded: 0 } },
+        { name: "ml_fixed_fee", type: "fee", accounts: { from: "collector", to: "ml" }, amounts: { original: 6.25, refunded: 6.25 } },
+      ],
+    });
+    expect(r.outrasTarifas).toBe(625);
+    expect(r.desconhecidos).toEqual(["ml_fixed_fee"]);
+    expect(r.cobrancas).toEqual([expect.objectContaining({ nome: "ml_fixed_fee", valor: 1250, estornado: 625, classe: "OUTRA_TARIFA" })]);
+  });
+
+  it("cobrança paga por outra parte não entra no custo do vendedor", () => {
+    const r = mapearPagamento({
+      id: 1,
+      charges_details: [{ name: "ml_coupon", type: "coupon", accounts: { from: "ml", to: "payer" }, amounts: { original: 10 } }],
+    });
+    expect(r.outrasTarifas).toBe(0);
+    expect(r.cobrancas[0].classe).toBe("OUTRA_PARTE");
+  });
+});

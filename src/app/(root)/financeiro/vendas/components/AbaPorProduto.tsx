@@ -1,4 +1,6 @@
 "use client";
+import { OrigemDoValor } from "@/components/ui/OrigemDoValor";
+import type { MemoriaCalculo } from "@/modules/financeiro/dominio/memoria";
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -31,6 +33,7 @@ interface LinhaProduto {
   unidades: number;
   faturamentoBruto: number;
   margemContribuicao: number;
+  memoria?: MemoriaCalculo;
   margemContribuicaoPercentual: number | null;
   custoFixoRateado: number;
   lucroLiquido: number;
@@ -223,7 +226,7 @@ export function AbaPorProduto() {
                   <DataTableCell numeric>{formatNumberBR(produto.unidades)}</DataTableCell>
                   <DataTableCell numeric>{formatBRL(produto.faturamentoBruto)}</DataTableCell>
                   <DataTableCell numeric className={produto.margemContribuicao < 0 ? "text-destructive-text" : undefined}>
-                    {formatBRL(produto.margemContribuicao)}
+                    <OrigemDoValor memoria={produto.memoria}>{formatBRL(produto.margemContribuicao)}</OrigemDoValor>
                     {produto.margemContribuicaoPercentual != null && (
                       <span className="ml-1 text-xs text-muted-foreground">
                         ({formatPercent(produto.margemContribuicaoPercentual * 100)})

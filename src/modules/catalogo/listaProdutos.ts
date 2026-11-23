@@ -4,6 +4,7 @@ import { normalizeImageUrl } from "@/lib/imageUrl";
 import { withCache, createCacheKey } from "@/lib/cache";
 import { calcularTodasPendencias } from "@/services/pendenciasService";
 import type { Pendencia } from "@/lib/pendencias";
+import { calcularEstadosDaConta, type EstadoProduto } from "./cicloDeVida";
 
 export type FiltroStatus = "ativos" | "inativos" | "todos";
 export type FiltroTipo = "produtos" | "kits" | "todos";
@@ -19,6 +20,7 @@ export interface FiltrosListaProdutos {
   ml?: FiltroMl;
   fornecedorId?: string;
   pendencia?: string;
+  estado?: EstadoProduto;
   ordem?: OrdemLista;
   pagina?: number;
   porPagina?: number;
@@ -42,6 +44,10 @@ export interface ItemListaProduto {
   componentes: Array<{ produtoId: string; nome: string; sku: string; quantidade: number }>;
   kitsMontaveis: number | null;
   pendencias: Pendencia[];
+  estado: EstadoProduto | null;
+  estadoMotivo: string | null;
+  inativoNoBling: boolean;
+  foraDeLinha: boolean;
   _estoqueLocalTotal: number;
   _mlEstoqueFull: number;
   _mlTotalVendas: number;
@@ -54,7 +60,7 @@ export interface ResultadoListaProdutos {
   pagina: number;
   porPagina: number;
   temMais: boolean;
-  contagens: { produtos: number; kits: number; inativos: number };
+  contagens: { produtos: number; kits: number; inativos: number; porEstado: Partial<Record<EstadoProduto, number>> };
   fornecedores: Array<{ id: string; nome: string }>;
   pendenciasPorCodigo: Record<string, number>;
 }
@@ -73,6 +79,8 @@ const SELECT_LISTA = {
   ean: true,
   isKit: true,
   ativo: true,
+  inativoNoBling: true,
+  foraDeLinha: true,
   custoMedio: true,
   imagemUrl: true,
   estoques: {
@@ -139,10 +147,11 @@ export async function listarProdutos(
   const status = filtros.status ?? "ativos";
   const tipo = filtros.tipo ?? "produtos";
 
-  const [linhas, vendasFinanceiro, pendencias] = await Promise.all([
+  const [linhas, vendasFinanceiro, pendencias, estados] = await Promise.all([
     prisma.produto.findMany({ where: { userId: contaId }, select: SELECT_LISTA }),
     vendasPorProduto90d(contaId),
     withCache(createCacheKey("pendencias", contaId), () => calcularTodasPendencias(contaId), "pendencias"),
+    calcularEstadosDaConta(contaId).catch(() => null),
   ]);
 
   const pendenciasPorProduto = new Map(pendencias.map((p) => [p.produtoId, p.pendencias]));
@@ -223,6 +232,10 @@ export async function listarProdutos(
       })),
       kitsMontaveis,
       pendencias: pendenciasPorProduto.get(linha.id) ?? [],
+      estado: estados?.get(linha.id)?.estado ?? null,
+      estadoMotivo: estados?.get(linha.id)?.motivo ?? null,
+      inativoNoBling: linha.inativoNoBling,
+      foraDeLinha: linha.foraDeLinha,
       _estoqueLocalTotal: estoqueLocal,
       _mlEstoqueFull: estoqueFull,
       _mlTotalVendas: vendas90d,
@@ -233,7 +246,7 @@ export async function listarProdutos(
   const termo = filtros.q ? normalizarTexto(filtros.q) : "";
   const termoDigitos = filtros.q ? filtros.q.replace(/\D/g, "") : "";
 
-  const contagens = { produtos: 0, kits: 0, inativos: 0 };
+  const contagens: ResultadoListaProdutos["contagens"] = { produtos: 0, kits: 0, inativos: 0, porEstado: {} };
   const fornecedoresMapa = new Map<string, string>();
   const pendenciasPorCodigo: Record<string, number> = {};
 
@@ -249,6 +262,8 @@ export async function listarProdutos(
     if (tipo === "kits" && !linha.isKit) continue;
 
     const item = montarItem(linha);
+    if (item.estado) contagens.porEstado[item.estado] = (contagens.porEstado[item.estado] ?? 0) + 1;
+    if (filtros.estado && item.estado !== filtros.estado) continue;
     if (item.fornecedorPrincipal) fornecedoresMapa.set(item.fornecedorPrincipal.id, item.fornecedorPrincipal.nome);
     for (const p of item.pendencias) pendenciasPorCodigo[p.codigo] = (pendenciasPorCodigo[p.codigo] ?? 0) + 1;
 

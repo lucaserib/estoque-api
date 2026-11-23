@@ -39,6 +39,11 @@ async function persistirGastoAds(
     impressoes: gasto.impressoes,
     vendasAtribuidas: gasto.vendasAtribuidas,
     receitaAtribuida: gasto.receitaAtribuida,
+    vendasDiretas: gasto.vendasDiretas ?? null,
+    vendasIndiretas: gasto.vendasIndiretas ?? null,
+    valorDireto: gasto.valorDireto ?? null,
+    valorIndireto: gasto.valorIndireto ?? null,
+    unidadesOrganicas: gasto.unidadesOrganicas ?? null,
     produtoId,
   };
 
@@ -182,4 +187,29 @@ export async function ingerirGastosAdsDoDia(
   }
 
   return { processados: gastos.length };
+}
+
+export async function sincronizarCampanhasAds(accountId: string): Promise<{ campanhas: number }> {
+  const conta = await prisma.mercadoLivreAccount.findUniqueOrThrow({ where: { id: accountId }, select: { userId: true } });
+  const adaptador = obterAdaptador(CanalVenda.MERCADO_LIVRE);
+  if (!adaptador.listarCampanhasAds) return { campanhas: 0 };
+  const campanhas = await adaptador.listarCampanhasAds({ contaCanalId: accountId, userId: conta.userId });
+  for (const c of campanhas) {
+    const dados = {
+      nome: c.nome,
+      status: c.status,
+      strategy: c.strategy,
+      roasAlvo: c.roasAlvo,
+      acosAlvo: c.acosAlvo,
+      orcamento: c.orcamento,
+      orcamentoAutomatico: c.orcamentoAutomatico,
+      atualizadaEm: new Date(),
+    };
+    await prisma.campanhaAds.upsert({
+      where: { contaCanalId_idExterno: { contaCanalId: accountId, idExterno: c.idExterno } },
+      create: { userId: conta.userId, contaCanalId: accountId, idExterno: c.idExterno, ...dados },
+      update: dados,
+    });
+  }
+  return { campanhas: campanhas.length };
 }

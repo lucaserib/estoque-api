@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { calcularMargemUnitaria } from "@/lib/margem";
+import { calcularMargensDosAnuncios } from "@/modules/financeiro/margemAnuncios";
 import { calcularReposicaoConta } from "./reposicaoService";
 
 export type CategoriaProblemaAnuncio =
@@ -74,7 +74,7 @@ const ROTULOS: Record<
 export async function calcularSaudeAnuncios(
   contaId: string
 ): Promise<SaudeAnunciosResultado> {
-  const [anuncios, aliquota, reposicao] = await Promise.all([
+  const [anuncios, margens, reposicao] = await Promise.all([
     prisma.produtoMercadoLivre.findMany({
       where: { mercadoLivreAccount: { userId: contaId } },
       select: {
@@ -95,19 +95,11 @@ export async function calcularSaudeAnuncios(
             id: true,
             nome: true,
             sku: true,
-            isKit: true,
-            custoMedio: true,
-            componentes: {
-              select: { quantidade: true, produto: { select: { custoMedio: true } } },
-            },
           },
         },
       },
     }),
-    prisma.configuracaoGeral.findUnique({
-      where: { userId: contaId },
-      select: { aliquotaImposto: true },
-    }),
+    calcularMargensDosAnuncios(contaId),
     calcularReposicaoConta(contaId),
   ]);
 
@@ -167,21 +159,8 @@ export async function calcularSaudeAnuncios(
     }
 
     if (ativo && a.produto) {
-      const custo = a.produto.isKit
-        ? a.produto.componentes.some((c) => c.produto.custoMedio == null)
-          ? null
-          : a.produto.componentes.reduce((sum, c) => sum + (c.produto.custoMedio ?? 0), 0)
-        : a.produto.custoMedio;
-
-      const margem = calcularMargemUnitaria({
-        precoVenda: a.mlPrice,
-        tarifa: a.mlTarifaVenda,
-        frete: a.mlCustoFrete,
-        custo,
-        aliquotaImposto: aliquota?.aliquotaImposto ?? 0,
-      });
-
-      if (margem.completo && margem.margemValor !== null && margem.margemValor < 0) {
+      const margem = margens.porAnuncio.get(a.mlItemId);
+      if (margem && margem.completo && margem.margemAntesAds !== null && margem.margemAntesAds < 0) {
         adicionar("PRECO_ABAIXO_CUSTO", item);
       }
     }

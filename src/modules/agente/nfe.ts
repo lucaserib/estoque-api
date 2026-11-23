@@ -16,6 +16,17 @@ export class NfeInvalidaError extends Error {
   }
 }
 
+export interface ComposicaoCustoNfe {
+  produtos: number;
+  frete: number;
+  seguro: number;
+  outras: number;
+  desconto: number;
+  ipi: number;
+  icmsSt: number;
+  total: number;
+}
+
 export interface ItemNfe {
   numero: number;
   codigo: string | null;
@@ -26,6 +37,7 @@ export interface ItemNfe {
   multiplicador: number;
   custoUnitarioCentavos: number;
   valorTotalCentavos: number;
+  composicao: ComposicaoCustoNfe;
 }
 
 export interface NotaFiscalCompra {
@@ -125,8 +137,25 @@ export function lerNfe(xml: string): NotaFiscalCompra {
       quantidadeTributavel,
       descricao,
     });
+    const imposto = bloco(conteudo, "imposto");
+    const ipiTrib = bloco(bloco(imposto ?? "", "IPI") ?? "", "IPITrib");
+    const icms = bloco(imposto ?? "", "ICMS");
+    const centavos = (v: number) => Math.round(v * 100);
+    const composicao: ComposicaoCustoNfe = {
+      produtos: centavos(valorTotal),
+      frete: centavos(numero(valor(prod, "vFrete"))),
+      seguro: centavos(numero(valor(prod, "vSeg"))),
+      outras: centavos(numero(valor(prod, "vOutro"))),
+      desconto: centavos(numero(valor(prod, "vDesc"))),
+      ipi: centavos(numero(valor(ipiTrib, "vIPI"))),
+      icmsSt: centavos(numero(valor(icms, "vICMSST"))),
+      total: 0,
+    };
+    composicao.total =
+      composicao.produtos + composicao.frete + composicao.seguro + composicao.outras - composicao.desconto + composicao.ipi + composicao.icmsSt;
     const unidades = quantidade * multiplicador;
-    const custoUnitario = unidades > 0 ? valorTotal / unidades : numero(valor(prod, "vUnCom")) / multiplicador;
+    const custoUnitario =
+      unidades > 0 ? composicao.total / 100 / unidades : numero(valor(prod, "vUnCom")) / multiplicador;
     return {
       numero: Number(/nItem="(\d+)"/.exec(atributos)?.[1] ?? indice + 1),
       codigo: valor(prod, "cProd"),
@@ -137,6 +166,7 @@ export function lerNfe(xml: string): NotaFiscalCompra {
       multiplicador,
       custoUnitarioCentavos: Math.round(custoUnitario * 100),
       valorTotalCentavos: Math.round(valorTotal * 100),
+      composicao,
     };
   });
   if (itens.length === 0) throw new NfeInvalidaError("A nota não tem itens.");
@@ -146,6 +176,10 @@ export function lerNfe(xml: string): NotaFiscalCompra {
     emitente: { cnpj: cnpjSomenteDigitos(valor(emit, "CNPJ")), nome: nomeEmitente },
     itens,
   };
+}
+
+export function temCustosAlemDoProduto(composicao: ComposicaoCustoNfe): boolean {
+  return composicao.total !== composicao.produtos;
 }
 
 export interface CasamentoItem {

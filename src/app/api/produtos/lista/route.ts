@@ -27,6 +27,7 @@ export async function GET(request: NextRequest) {
       ml: opcao<FiltroMl>(sp.get("ml"), ["all", "linked", "unlinked"], "all"),
       fornecedorId: sp.get("fornecedorId") || undefined,
       pendencia: sp.get("pendencia") || undefined,
+      estado: (["NOVO", "ATIVO", "PARADO", "SEM_ANUNCIO", "FORA_DE_LINHA"] as const).find((e) => e === sp.get("estado")),
       ordem: opcao<OrdemLista>(sp.get("ordem"), ["relevancia", "nome", "estoque", "vendas"], "relevancia"),
       pagina: Number(sp.get("pagina")) || 1,
       porPagina: Number(sp.get("porPagina")) || 30,

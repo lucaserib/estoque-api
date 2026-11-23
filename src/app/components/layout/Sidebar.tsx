@@ -29,8 +29,7 @@ import {
   Compass,
   Sparkles,
   Gift,
-  KanbanSquare,
-} from "lucide-react";
+  KanbanSquare, Receipt, BadgeDollarSign } from "lucide-react";
 import { MercadoLivreIcon } from "@/components/ui/mercado-livre-icon";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -312,6 +311,7 @@ const Sidebar = () => {
                   ],
                 },
                 { href: "/financeiro/conferencia", icon: ClipboardCheck, label: "Conferência", visivel: isAdmin },
+                { href: "/financeiro/impostos", icon: Receipt, label: "Impostos" },
                 { href: "/financeiro/configuracoes", icon: Settings, label: "Ajustes do financeiro" },
               ]}
             />
@@ -337,6 +337,7 @@ const Sidebar = () => {
           <SectionLabel recolhida={recolhida}>Anúncios</SectionLabel>
           <SidebarLink item={{ href: "/mercado-livre/produtos", icon: Megaphone, label: "Anúncios e vínculos" }} recolhida={recolhida} onNavegar={closeSidebarOnMobile} />
           <SidebarLink item={{ href: "/mercado-livre", icon: Gauge, label: "Saúde dos anúncios" }} recolhida={recolhida} onNavegar={closeSidebarOnMobile} />
+          <SidebarLink item={{ href: "/anuncios", icon: BadgeDollarSign, label: "Mercado Ads" }} recolhida={recolhida} onNavegar={closeSidebarOnMobile} />
           <SidebarLink item={{ href: "/mercado-livre/configuracoes", icon: Settings, label: "Configurações do ML" }} recolhida={recolhida} onNavegar={closeSidebarOnMobile} />
 
           <SectionLabel recolhida={recolhida}>Ajustes</SectionLabel>

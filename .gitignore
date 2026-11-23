@@ -41,3 +41,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 .env*
+
+# dados crus do diagnóstico do Ciclo 19 (anonimizados, só locais)
+docs/diagnosticos/dados/

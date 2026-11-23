@@ -1,5 +1,6 @@
 import type { CanalVenda } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { montarMemoria, type MemoriaCalculo } from "../dominio/memoria";
 import { fimDoDia, inicioDoDia } from "@/modules/financeiro/dominio/periodo";
 import { SITUACOES_NOTA_VALIDA } from "@/modules/financeiro/canais/erp/bling/notasFiscais";
 import { buscarVendasParaCalculo, calcularVenda, obterConfigRelatorio } from "./motor";
@@ -22,6 +23,7 @@ export interface DiaFaturamento extends ValoresFaturamento {
 }
 
 export interface FaturamentoComFrete {
+  memoria: MemoriaCalculo;
   totais: ValoresFaturamento;
   dias: DiaFaturamento[];
   coberturaNotas: number | null;
@@ -90,17 +92,19 @@ export async function calcularFaturamentoComFrete(
     };
 
     const totais = vazio();
+    let estimadas = 0;
     for (const venda of vendas) {
       const calculo = calcularVenda(venda, config);
       if (!calculo.valida) continue;
       const freteVendedor = venda.freteVendedor ?? 0;
       const freteComprador = venda.freteComprador;
+      if (freteComprador > 0 && venda.freteOrigemComprador !== "CUSTOS_ENVIO") estimadas++;
       const parcela: Partial<ValoresFaturamento> = {
         pedidos: 1,
         produtos: calculo.faturamento,
         freteComprador,
         freteVendedor,
-        comFrete: calculo.faturamento + freteComprador + freteVendedor,
+        comFrete: calculo.faturamento + freteComprador,
         pedidosComNota: vendasComNota.has(venda.id) ? 1 : 0,
       };
       somar(balde(venda.dataVenda), parcela);
@@ -126,6 +130,16 @@ export async function calcularFaturamentoComFrete(
     }
 
     return {
+      memoria: montarMemoria("Faturamento com frete", [
+        { rotulo: "produtos", valor: totais.produtos, sinal: 1, fonte: "preço × quantidade das vendas válidas", selo: "confirmado" },
+        {
+          rotulo: "frete pago pelo comprador",
+          valor: totais.freteComprador,
+          sinal: 1,
+          fonte: estimadas > 0 ? `custos do envio; ${estimadas} vendas ainda pelo pedido` : "custos do envio no Mercado Livre",
+          selo: estimadas > 0 ? "estimado" : "confirmado",
+        },
+      ]),
       totais,
       dias,
       coberturaNotas: totais.pedidos > 0 ? totais.pedidosComNota / totais.pedidos : null,

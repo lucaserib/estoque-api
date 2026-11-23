@@ -3,7 +3,7 @@
 import React, { memo } from "react";
 import Link from "next/link";
 import { FaTrash, FaEdit, FaEye, FaLink, FaWarehouse } from "react-icons/fa";
-import { AlertTriangle, TrendingUp, Loader2 } from "lucide-react";
+import { AlertTriangle, Archive, ArchiveRestore, TrendingUp, Loader2 } from "lucide-react";
 import { Produto } from "../types";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -14,6 +14,7 @@ import { formatBRL } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { InlineStockAdjust } from "./InlineStockAdjust";
 import type { Pendencia } from "@/lib/pendencias";
+import { ROTULO_ESTADO, type EstadoProduto } from "@/modules/catalogo/estadosProduto";
 import { BotaoResolverComKubo } from "@/components/agente/BotaoResolverComKubo";
 import { chavePerguntaDaPendencia, kuboResolvePendencia } from "@/components/agente/eventos";
 
@@ -31,6 +32,11 @@ interface ProdutoTableRowProps {
   armazens: ArmazemOption[];
   selected: boolean;
   pendencias?: Pendencia[];
+  estado?: EstadoProduto | null;
+  estadoMotivo?: string | null;
+  inativoNoBling?: boolean;
+  foraDeLinha?: boolean;
+  onAlternarForaDeLinha?: (id: string, foraDeLinha: boolean) => void;
   onToggleSelected: (id: string) => void;
   onDelete: (id: string) => void;
   onEdit: (produto: Produto) => void;
@@ -55,6 +61,14 @@ const STATUS_BORDER: Record<"ok" | "atencao" | "critico", string> = {
   ok: "border-l-[3px] border-l-transparent",
 };
 
+const TOM_ESTADO: Record<EstadoProduto, "success" | "info" | "warning" | "neutral" | "critical"> = {
+  NOVO: "info",
+  ATIVO: "success",
+  PARADO: "warning",
+  SEM_ANUNCIO: "neutral",
+  FORA_DE_LINHA: "neutral",
+};
+
 const actionButtonClass =
   "h-8 w-8 p-0 text-muted-foreground hover:text-foreground hover:bg-accent";
 
@@ -68,6 +82,11 @@ export const ProdutoTableRow = memo<ProdutoTableRowProps>(
     armazens,
     selected,
     pendencias = [],
+    estado = null,
+    estadoMotivo = null,
+    inativoNoBling = false,
+    foraDeLinha = false,
+    onAlternarForaDeLinha,
     onToggleSelected,
     onDelete,
     onEdit,
@@ -115,8 +134,22 @@ export const ProdutoTableRow = memo<ProdutoTableRowProps>(
             )}
             <div className="min-w-0">
               <p className="truncate">{produto.nome}</p>
-              <p className="text-xs font-normal text-muted-foreground">
+              <p className="flex flex-wrap items-center gap-1.5 text-xs font-normal text-muted-foreground">
                 {produto.sku}
+                {estado && estado !== "ATIVO" && (
+                  <span title={estadoMotivo ?? undefined}>
+                    <StatusPill tone={TOM_ESTADO[estado]} className="px-2 py-0.5 text-[11px]">
+                      {ROTULO_ESTADO[estado]}
+                    </StatusPill>
+                  </span>
+                )}
+                {inativoNoBling && (
+                  <span title="O produto está inativo no Bling. Se ainda vende, o Skubo continua tratando como vivo.">
+                    <StatusPill tone="neutral" className="px-2 py-0.5 text-[11px]">
+                      inativo no Bling
+                    </StatusPill>
+                  </span>
+                )}
               </p>
             </div>
           </div>
@@ -261,6 +294,18 @@ export const ProdutoTableRow = memo<ProdutoTableRowProps>(
             >
               <TrendingUp className="w-4 h-4" />
             </Button>
+            {onAlternarForaDeLinha && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => onAlternarForaDeLinha(produto.id, !foraDeLinha)}
+                className={actionButtonClass}
+                title={foraDeLinha ? "Voltar para a linha" : "Marcar como fora de linha"}
+                aria-label={foraDeLinha ? "Voltar para a linha" : "Marcar como fora de linha"}
+              >
+                {foraDeLinha ? <ArchiveRestore className="w-4 h-4" /> : <Archive className="w-4 h-4" />}
+              </Button>
+            )}
             <Button
               variant="ghost"
               size="sm"
@@ -293,6 +338,9 @@ export const ProdutoTableRow = memo<ProdutoTableRowProps>(
       prevProps.isLoadingStock === nextProps.isLoadingStock &&
       prevProps.replenishmentStatus === nextProps.replenishmentStatus &&
       prevProps.selected === nextProps.selected &&
+      prevProps.estado === nextProps.estado &&
+      prevProps.inativoNoBling === nextProps.inativoNoBling &&
+      prevProps.foraDeLinha === nextProps.foraDeLinha &&
       (prevProps.pendencias ?? [])
         .map((p) => p.codigo)
         .join(",") ===

@@ -8,6 +8,7 @@ import type { CampoFormulario, ContextoAgente, PerguntaConfiguracao, TipoCampo }
 
 export const VERSAO_PROMPT_INTERPRETACAO = "interpretacao-2026-11-19.1";
 export const MAX_TOKENS_INTERPRETACAO = 300;
+export const MAX_TOKENS_LISTA_FORNECEDORES = 900;
 export const TIMEOUT_INTERPRETACAO_MS = 8000;
 
 export const PROMPT_INTERPRETACAO = `Você converte a resposta de um lojista de Mercado Livre em campos do cadastro do Skubo.
@@ -61,8 +62,13 @@ const EXTRAS_POR_TIPO: Record<string, CampoModelo[]> = {
   vinculo: [],
 };
 
+const TIPOS_COM_LISTA = ["despesas-fixas", "abertura-fornecedores"];
+
+export const DESCRICAO_LISTA_FORNECEDORES =
+  "fornecedores (lista: nome do fornecedor como o cliente escreveu, marcas, categorias e termos dos produtos que ele compra desse fornecedor; listas vazias quando não disse)";
+
 export function camposParaModelo(pergunta: PerguntaConfiguracao, campos: CampoFormulario[]): CampoModelo[] {
-  if (pergunta.tipo === "despesas-fixas") return [];
+  if (TIPOS_COM_LISTA.includes(pergunta.tipo)) return [];
   const lista = campos.map((c) => ({ nome: c.nome, tipo: c.tipo, obrigatorio: c.obrigatorio, rotulo: c.rotulo }));
   for (const extra of EXTRAS_POR_TIPO[pergunta.tipo] ?? []) {
     if (!lista.some((c) => c.nome === extra.nome)) lista.push(extra);
@@ -71,8 +77,26 @@ export function camposParaModelo(pergunta: PerguntaConfiguracao, campos: CampoFo
 }
 
 export function esquemaDeSaida(pergunta: PerguntaConfiguracao, campos: CampoModelo[]): Record<string, unknown> {
+  const listaDeTextos = { type: "array", items: { type: "string" } };
   const propriedades =
-    pergunta.tipo === "despesas-fixas"
+    pergunta.tipo === "abertura-fornecedores"
+      ? {
+          fornecedores: {
+            anyOf: [
+              {
+                type: "array",
+                items: {
+                  type: "object",
+                  properties: { nome: { type: "string" }, marcas: listaDeTextos, categorias: listaDeTextos, termos: listaDeTextos },
+                  required: ["nome", "marcas", "categorias", "termos"],
+                  additionalProperties: false,
+                },
+              },
+              { type: "null" },
+            ],
+          },
+        }
+      : pergunta.tipo === "despesas-fixas"
       ? {
           despesas: {
             anyOf: [
@@ -115,7 +139,19 @@ export interface SaidaModelo {
   faltando: string[];
 }
 
+function textos(valor: unknown): string[] {
+  return Array.isArray(valor) ? valor.filter((v): v is string => typeof v === "string" && v.trim().length > 0).map((v) => v.trim()).slice(0, 20) : [];
+}
+
 export function converterCamposDoModelo(bruto: Record<string, unknown>, campos: CampoModelo[], tipoPergunta: string): Record<string, unknown> {
+  if (tipoPergunta === "abertura-fornecedores") {
+    const lista = Array.isArray(bruto.fornecedores) ? (bruto.fornecedores as Array<Record<string, unknown>>) : [];
+    const fornecedores = lista
+      .filter((f) => typeof f.nome === "string" && f.nome.trim().length >= 2)
+      .slice(0, 30)
+      .map((f) => ({ nome: String(f.nome).trim(), marcas: textos(f.marcas), categorias: textos(f.categorias), termos: textos(f.termos) }));
+    return fornecedores.length > 0 ? { fornecedores } : {};
+  }
   if (tipoPergunta === "despesas-fixas") {
     const despesas = Array.isArray(bruto.despesas) ? (bruto.despesas as Array<{ descricao?: unknown; valor?: unknown }>) : [];
     const validas = despesas
@@ -169,7 +205,8 @@ function dadosDaPergunta(entrada: EntradaModelo): Record<string, unknown> {
 
 export function montarMensagemDoModelo(entrada: EntradaModelo): string {
   const campos = entrada.campos.map((c) => `${c.nome} (${c.tipo}${c.obrigatorio ? ", obrigatório" : ", opcional"}): ${c.rotulo}`).join("\n");
-  return `Tipo de pergunta: ${entrada.pergunta.tipo}\nCampos:\n${campos || "despesas (lista de descricao e valor em reais)"}\n\n${embrulharDadosExternos(dadosDaPergunta(entrada))}`;
+  const lista = entrada.pergunta.tipo === "abertura-fornecedores" ? DESCRICAO_LISTA_FORNECEDORES : "despesas (lista de descricao e valor em reais)";
+  return `Tipo de pergunta: ${entrada.pergunta.tipo}\nCampos:\n${campos || lista}\n\n${embrulharDadosExternos(dadosDaPergunta(entrada))}`;
 }
 
 export function lerSaida(bruto: unknown): SaidaModelo | null {
@@ -192,7 +229,7 @@ export async function requisitarInterpretacao(provedor: ProvedorIa, entrada: Ent
     modelo,
     sistemaFixo: PROMPT_INTERPRETACAO,
     mensagens: [{ role: "user", content: montarMensagemDoModelo(entrada) }],
-    maxTokens: MAX_TOKENS_INTERPRETACAO,
+    maxTokens: entrada.pergunta.tipo === "abertura-fornecedores" ? MAX_TOKENS_LISTA_FORNECEDORES : MAX_TOKENS_INTERPRETACAO,
     esforco: "low",
     semRaciocinio: true,
     formato: esquemaDeSaida(entrada.pergunta, entrada.campos),

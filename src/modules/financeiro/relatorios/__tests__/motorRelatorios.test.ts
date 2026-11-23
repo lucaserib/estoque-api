@@ -92,16 +92,17 @@ describe("calcularVenda — pedido real", () => {
     expect(r.receitaFrete).toBe(-685);
     expect(r.receitaTotal).toBe(3470 - 685);
     expect(r.frete).toBe(0);
-    expect(r.margemContribuicao).toBe(3470 - 208 - 299 - 685 - 1800);
+    expect(r.imposto).toBe(Math.round((3470 + 500) * 0.06));
+    expect(r.margemContribuicao).toBe(3470 - 238 - 299 - 685 - 1800);
   });
 
-  it("modo produtos + frete do comprador soma só o que o comprador pagou", async () => {
+  it("modo produtos + frete do comprador soma só o que o comprador pagou; o imposto incide sobre a nota (produto + frete do comprador)", async () => {
     banco.dados.config = { ...banco.dados.config, modoFaturamento: "PRODUTOS_E_FRETE_COMPRADOR" };
     const config = await obterConfigRelatorio("user-1");
     const r = calcularVenda(vendaReal({ freteComprador: 500 }) as never, config);
     expect(r.receitaFrete).toBe(500);
     expect(r.frete).toBe(685 + 500);
-    expect(r.margemContribuicao).toBe(3470 - 208 - 299 - 685 - 1800);
+    expect(r.margemContribuicao).toBe(3470 - 238 - 299 - 685 - 1800);
   });
 
   it("modo produtos + frete total (igual ao Bling/Mercado Turbo) soma o frete inteiro; a margem cresce o valor do frete que o vendedor absorveu, porque esse frete passa a contar como faturamento gerado, não só como custo", async () => {
@@ -337,5 +338,37 @@ describe("calcularIndicadores — uma fórmula para tudo", () => {
     expect(resumo.indicadores.faturamento).toBe(dre.meses[0].faturamento);
     expect(vendaNaLista.calculo.faturamento).toBe(dre.meses[0].faturamento);
     expect(kit.faturamentoBruto).toBe(dre.meses[0].faturamento);
+  });
+});
+
+describe("imposto por competência (Ciclo 19)", () => {
+  it("usa a alíquota do mês da venda, a do mês anterior informado como estimativa, e a base sem frete quando a nota não leva frete", async () => {
+    banco.dados.aliquotasMensais = [{ competencia: "2026-09", aliquota: 0.05, origem: "CONTADOR" }];
+    const config = await obterConfigRelatorio("user-1");
+    const r = calcularVenda(vendaReal({ freteComprador: 500 }) as never, config);
+    expect(r.memoriaImposto.aliquota).toMatchObject({ aliquota: 0.05, origem: "MES_ANTERIOR", competenciaFonte: "2026-09", estimada: true });
+    expect(r.imposto).toBe(Math.round((3470 + 500) * 0.05));
+    const semFrete = calcularVenda(vendaReal({ freteComprador: 500 }) as never, { ...config, notaIncluiFrete: false });
+    expect(semFrete.imposto).toBe(Math.round(3470 * 0.05));
+    banco.dados.aliquotasMensais = [];
+  });
+});
+
+describe("ads por produto no período (Ciclo 19)", () => {
+  it("o gasto de cada anúncio entra no produto mesmo sem venda no dia, e a soma dos produtos bate com o ads da DRE", async () => {
+    banco.dados.vendas = [vendaReal()];
+    banco.dados.ads.push(
+      { userId: "user-1", dia: new Date("2026-10-18T03:00:00Z"), custo: 300, produtoId: "prod-kit", canal: "MERCADO_LIVRE" },
+      { userId: "user-1", dia: new Date("2026-10-25T03:00:00Z"), custo: 450, produtoId: "prod-kit", canal: "MERCADO_LIVRE" },
+      { userId: "user-1", dia: new Date("2026-10-26T03:00:00Z"), custo: 250, produtoId: "prod-luva", canal: "MERCADO_LIVRE" }
+    );
+    const [linhas, ind] = await Promise.all([
+      gerarLucroPorProduto("user-1", { desde: OUT_INICIO, ate: OUT_FIM }),
+      calcularIndicadores("user-1", OUT_INICIO, OUT_FIM),
+    ]);
+    expect(ind.origemAds).toBe("ADS_DIARIO");
+    expect(linhas.reduce((s, l) => s + l.ads, 0)).toBe(ind.custosVariaveis.ads);
+    const luva = linhas.find((l) => l.produtoId === "prod-luva");
+    expect(luva).toMatchObject({ unidades: 0, ads: 250, margemContribuicao: -250 });
   });
 });

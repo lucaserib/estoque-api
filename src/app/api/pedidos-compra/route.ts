@@ -1,5 +1,6 @@
 import { verifyUserAtivo } from "@/helpers/verifyUserAtivo";
 import { NextRequest, NextResponse } from "next/server";
+import { custosEfetivosDasLinhas, lerCustosDaNota, type CustosDaNota } from "@/modules/compras/custoEfetivo";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -73,6 +74,7 @@ interface RequestBodyPost {
   produtos: ProdutoRecebido[];
   comentarios?: string;
   dataPrevista?: string;
+  custosNota?: Partial<CustosDaNota>;
 }
 
 interface RequestBodyPut {
@@ -80,6 +82,15 @@ interface RequestBodyPut {
   armazemId: string;
   produtosRecebidos: ProdutoRecebido[];
   comentarios?: string;
+  custosNota?: Partial<CustosDaNota>;
+}
+
+function custosDaNotaOuErro(entrada: unknown): CustosDaNota | NextResponse {
+  try {
+    return lerCustosDaNota(entrada);
+  } catch (erro) {
+    return NextResponse.json({ error: erro instanceof Error ? erro.message : "Custos da nota inválidos" }, { status: 400 });
+  }
 }
 
 interface RequestBodyDelete {
@@ -92,6 +103,8 @@ export async function POST(request: NextRequest) {
     exigirPermissao(user.role, "PEDIDOS_COMPRA_EDITAR");
     const body: RequestBodyPost = await request.json();
     const { fornecedorId, produtos, comentarios, dataPrevista } = body;
+    const custosNota = custosDaNotaOuErro(body.custosNota);
+    if (custosNota instanceof NextResponse) return custosNota;
 
     if (!fornecedorId || !produtos || produtos.length === 0) {
       return NextResponse.json(
@@ -109,6 +122,10 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    const efetivos = custosEfetivosDasLinhas(
+      produtos.map((p) => ({ custo: Math.round(p.custo), quantidade: p.quantidade, multiplicador: p.multiplicador || 1 })),
+      custosNota
+    );
     const pedido = await prisma.pedidoCompra.create({
       data: {
         userId: user.contaId,
@@ -116,12 +133,14 @@ export async function POST(request: NextRequest) {
         comentarios,
         status: "pendente",
         dataPrevista: dataPrevista ? new Date(dataPrevista) : null,
+        ...custosNota,
         produtos: {
-          create: produtos.map((produto) => ({
+          create: produtos.map((produto, i) => ({
             produtoId: produto.produtoId,
             quantidade: produto.quantidade,
             custo: Math.round(produto.custo),
             multiplicador: produto.multiplicador || 1,
+            custoUnitarioEfetivo: efetivos[i].custoUnitarioEfetivo,
           })),
         },
       },
@@ -344,10 +363,31 @@ export async function PUT(request: NextRequest) {
       );
     }
 
+    const custosNota = custosDaNotaOuErro(
+      body.custosNota ?? {
+        freteCompra: pedidoExiste.freteCompra,
+        ipi: pedidoExiste.ipi,
+        icmsSt: pedidoExiste.icmsSt,
+        seguro: pedidoExiste.seguro,
+        outrasDespesas: pedidoExiste.outrasDespesas,
+        desconto: pedidoExiste.desconto,
+      }
+    );
+    if (custosNota instanceof NextResponse) return custosNota;
+    const efetivosRecebidos = custosEfetivosDasLinhas(
+      produtosRecebidos.map((p) => {
+        const doPedido = pedidoExiste.produtos.find((produto) => produto.produtoId === p.produtoId);
+        return { custo: p.custo, quantidade: p.quantidade, multiplicador: p.multiplicador || doPedido?.multiplicador || 1 };
+      }),
+      custosNota
+    );
+
     const produtosNaoRecebidos: ProdutoRecebido[] = [];
 
     await Promise.all(
-      produtosRecebidos.map(async (produtoRecebido) => {
+      produtosRecebidos.map(async (produtoRecebido, indiceRecebido) => {
+        const custoEfetivoRecebido =
+          efetivosRecebidos[indiceRecebido]?.custoUnitarioEfetivo ?? produtoRecebido.custo;
         const produtoPedido = pedidoExiste.produtos.find(
           (produto) => produto.produtoId === produtoRecebido.produtoId
         );
@@ -374,6 +414,7 @@ export async function PUT(request: NextRequest) {
                 produtoRecebido.multiplicador ||
                 produtoPedido.multiplicador ||
                 1,
+              custoUnitarioEfetivo: custoEfetivoRecebido,
             },
           });
 
@@ -388,7 +429,7 @@ export async function PUT(request: NextRequest) {
           const novoCustoMedio = await calcularCustoMedioPonderado(
             produtoRecebido.produtoId,
             quantidadeFinal,
-            produtoRecebido.custo
+            custoEfetivoRecebido
           );
 
           if (estoqueExiste) {
@@ -447,6 +488,7 @@ export async function PUT(request: NextRequest) {
         status: "confirmado",
         armazemId,
         dataConclusao: new Date(),
+        ...custosNota,
         comentarios:
           comentarios !== undefined ? comentarios : pedidoExiste.comentarios,
       },

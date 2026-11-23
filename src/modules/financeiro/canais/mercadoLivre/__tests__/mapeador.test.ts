@@ -313,3 +313,41 @@ describe("mapearPedido — Ciclo 10", () => {
     expect(normalizado?.freteComprador).toBe(1890);
   });
 });
+
+describe("extrairFreteCompradorComOrigem", () => {
+  it("usa o shipping_cost dos pagamentos quando existe", async () => {
+    const { extrairFreteCompradorComOrigem } = await import("../mapeador");
+    expect(
+      extrairFreteCompradorComOrigem({
+        total_amount: 49.9,
+        paid_amount: 75.3,
+        shipping: {},
+        payments: [{ status: "approved", installments: 3, shipping_cost: 19.95, transaction_amount: 49.9 }],
+      } as never)
+    ).toEqual({ valor: 1995, origem: "PEDIDO_FRETE" });
+  });
+
+  it("nunca usa pago menos total quando há parcelamento", async () => {
+    const { extrairFreteCompradorComOrigem } = await import("../mapeador");
+    expect(
+      extrairFreteCompradorComOrigem({
+        total_amount: 49.9,
+        paid_amount: 75.3,
+        shipping: {},
+        payments: [{ status: "approved", installments: 3, transaction_amount: 49.9 }],
+      } as never)
+    ).toEqual({ valor: 0, origem: "DESCONHECIDO" });
+  });
+
+  it("sem parcelamento, pago menos total fica como reserva", async () => {
+    const { extrairFreteCompradorComOrigem } = await import("../mapeador");
+    expect(
+      extrairFreteCompradorComOrigem({
+        total_amount: 49.9,
+        paid_amount: 69.85,
+        shipping: {},
+        payments: [{ status: "approved", installments: 1, transaction_amount: 49.9 }],
+      } as never)
+    ).toEqual({ valor: 1995, origem: "PEDIDO_DIFERENCA" });
+  });
+});

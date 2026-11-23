@@ -174,6 +174,12 @@ export async function aplicarDetalheProdutoBling(params: {
     imagemUrl = (await rehostTemporaryImage(imagemInfo.url, atual?.imagemUrl)) ?? imagemInfo.url;
   }
 
+  const precoBling = detalhe.preco ? Math.round(detalhe.preco * 100) : null;
+  const precoAtual = existenteId
+    ? await prisma.produto.findUnique({ where: { id: existenteId }, select: { precoOrigem: true } })
+    : null;
+  const preservarPreco = precoAtual?.precoOrigem === "MANUAL";
+
   const dadosComuns = {
     nome: detalhe.nome,
     ean,
@@ -182,11 +188,11 @@ export async function aplicarDetalheProdutoBling(params: {
     larguraCm: detalhe.dimensoes?.largura ?? null,
     alturaCm: detalhe.dimensoes?.altura ?? null,
     comprimentoCm: detalhe.dimensoes?.profundidade ?? null,
-    precoVenda: detalhe.preco ? Math.round(detalhe.preco * 100) : null,
-    precoOrigem: detalhe.preco ? ("BLING" as const) : null,
+    precoBling,
+    ...(preservarPreco ? {} : { precoVenda: precoBling, precoOrigem: precoBling ? ("BLING" as const) : null }),
     blingId: blingIdStr,
     isKit,
-    ativo: BlingService.isProductActive(detalhe),
+    inativoNoBling: !BlingService.isProductActive(detalhe),
     ...(imagemUrl ? { imagemUrl } : {}),
     ...(resultadoCusto.preservado
       ? {}
@@ -291,9 +297,9 @@ export async function sincronizarProdutoUnico(
   if (!existente) {
     const skuOcupado = await prisma.produto.findFirst({
       where: { userId, sku, blingId: { not: null } },
-      select: { id: true, blingId: true, ativo: true },
+      select: { id: true, blingId: true, inativoNoBling: true },
     });
-    if (skuOcupado && !skuOcupado.ativo) {
+    if (skuOcupado && skuOcupado.inativoNoBling) {
       existente = { id: skuOcupado.id };
     } else if (skuOcupado) {
       throw new Error(
@@ -405,7 +411,7 @@ export async function inativarProdutoPorBlingId(
 ): Promise<void> {
   await prisma.produto.updateMany({
     where: { userId, blingId: blingIdStr },
-    data: { ativo: false },
+    data: { inativoNoBling: true },
   });
 }
 

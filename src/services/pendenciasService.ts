@@ -1,5 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { calcularPendencias, Pendencia } from "@/lib/pendencias";
+import { calcularMargensDosAnuncios, margemNegativaAtiva } from "@/modules/financeiro/margemAnuncios";
+import { calcularEstadosDaConta, estaVivo } from "@/modules/catalogo/cicloDeVida";
 
 const TRINTA_DIAS_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -15,7 +17,7 @@ export interface ItemPendencia {
 export async function calcularTodasPendencias(
   userId: string
 ): Promise<ItemPendencia[]> {
-  const [produtos, armazensBling, itensDeVendaIncompleta] = await Promise.all([
+  const [produtos, armazensBling, itensDeVendaIncompleta, margens, estados] = await Promise.all([
     prisma.produto.findMany({
       where: { userId, ativo: true },
       select: {
@@ -60,6 +62,8 @@ export async function calcularTodasPendencias(
       select: { produtoId: true },
       distinct: ["produtoId"],
     }),
+    calcularMargensDosAnuncios(userId),
+    calcularEstadosDaConta(userId).catch(() => null),
   ]);
 
   const armazemBlingIds = new Set(armazensBling.map((a) => a.id));
@@ -98,7 +102,8 @@ export async function calcularTodasPendencias(
     }
   }
 
-  return produtos.map((produto) => {
+  const vivos = estados ? produtos.filter((p) => estaVivo(estados.get(p.id)?.estado)) : produtos;
+  return vivos.map((produto) => {
     const estoqueTotal = produto.estoques.reduce(
       (sum, e) => sum + e.quantidade,
       0
@@ -125,6 +130,7 @@ export async function calcularTodasPendencias(
       vendidoEmKit: (produto.kitsComponentes ?? []).some(
         (k) => k.kit.ativo && k.kit._count.ProdutoMercadoLivre > 0
       ),
+      anunciosComMargemNegativa: margemNegativaAtiva(margens.porProduto.get(produto.id)).length,
     });
 
     return {

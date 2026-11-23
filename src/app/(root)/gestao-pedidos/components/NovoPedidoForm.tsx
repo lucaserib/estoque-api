@@ -1,4 +1,5 @@
 "use client";
+import { CUSTOS_DA_NOTA_ZERADOS, CustosDaNotaCampos, type CustosDaNotaValores } from "@/components/compras/CustosDaNotaCampos";
 
 import { useState, useEffect, useCallback } from "react";
 import { brlToCents, centsToBRL, formatBRL } from "@/utils/currency";
@@ -115,6 +116,7 @@ const NovoPedidoForm = ({ onSuccess }: NovoPedidoFormProps) => {
   const [isLoadingProdutos, setIsLoadingProdutos] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [custosNota, setCustosNota] = useState<CustosDaNotaValores>(CUSTOS_DA_NOTA_ZERADOS);
   const [searchTerm, setSearchTerm] = useState("");
   const [newProduct, setNewProduct] = useState<{
     produtoId: string;
@@ -352,6 +354,7 @@ const NovoPedidoForm = ({ onSuccess }: NovoPedidoFormProps) => {
             multiplicador: p.multiplicador,
           })),
           comentarios: data.comentarios,
+          custosNota,
           dataPrevista: data.dataPrevista
             ? data.dataPrevista.toISOString()
             : undefined,
@@ -734,6 +737,8 @@ const NovoPedidoForm = ({ onSuccess }: NovoPedidoFormProps) => {
             </FormItem>
           )}
         />
+
+        <CustosDaNotaCampos valores={custosNota} onChange={setCustosNota} desabilitado={isSubmitting} />
 
         <div className="flex justify-end space-x-2 pt-4">
           <Button type="submit" className="gap-2" disabled={isSubmitting}>

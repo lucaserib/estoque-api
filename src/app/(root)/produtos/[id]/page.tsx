@@ -38,11 +38,16 @@ import { formatBRL, formatDateBR } from "@/lib/format";
 import { ProdutoFornecedorDialog } from "../components/dialogs/ProdutoFornecedorDialog";
 import type { Produto } from "../types";
 import type { Pendencia } from "@/lib/pendencias";
-import { calcularMargemUnitaria } from "@/lib/margem";
+import type { MargemDoAnuncio } from "@/modules/financeiro/dominio/margemProduto";
+import type { MemoriaCalculo } from "@/modules/financeiro/dominio/memoria";
+import { OrigemDoValor } from "@/components/ui/OrigemDoValor";
 import { StatusPill } from "@/components/ui/status-pill";
 import { AnunciosDoProduto, type AnuncioViaKit } from "./AnunciosDoProduto";
 
 interface ProdutoFicha extends Omit<Produto, "componentes"> {
+  precoVenda?: number | null;
+  precoOrigem?: "BLING" | "MANUAL" | "ML" | null;
+  precoBling?: number | null;
   componentes?: Array<{ quantidade: number; produto: { id: string; nome: string; sku: string; custoMedio: number | null } }>;
   descricao?: string | null;
   marca?: string | null;
@@ -130,7 +135,8 @@ export default function ProdutoFichaPage() {
   const [loading, setLoading] = useState(true);
   const [showFornecedorModal, setShowFornecedorModal] = useState(false);
   const [pendencias, setPendencias] = useState<Pendencia[]>([]);
-  const [aliquotaImposto, setAliquotaImposto] = useState(0);
+  const [margens, setMargens] = useState<Record<string, MargemDoAnuncio> | null>(null);
+  const [memoriaCusto, setMemoriaCusto] = useState<MemoriaCalculo | null>(null);
   const [resultadoFinanceiro, setResultadoFinanceiro] = useState<ResultadoFinanceiro30Dias | null>(null);
 
   const [editandoCadastro, setEditandoCadastro] = useState(false);
@@ -161,9 +167,12 @@ export default function ProdutoFichaPage() {
 
   useEffect(() => {
     loadPendencias();
-    fetch("/api/configuracoes-gerais")
-      .then((res) => res.json())
-      .then((data) => setAliquotaImposto(data.aliquotaImposto ?? 0))
+    fetch(`/api/produtos/${params.id}/margens`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        setMargens(data?.margens ?? null);
+        setMemoriaCusto(data?.custo ?? null);
+      })
       .catch(() => undefined);
     fetch(`/api/produtos/${params.id}/resultado-financeiro`)
       .then((res) => (res.ok ? res.json() : null))
@@ -189,6 +198,17 @@ export default function ProdutoFichaPage() {
   useEffect(() => {
     loadProduto();
   }, [loadProduto]);
+
+  const usarPrecoDoBling = async () => {
+    const resposta = await fetch(`/api/produtos/${params.id}/preco-bling`, { method: "POST" });
+    const corpo = await resposta.json().catch(() => null);
+    if (!resposta.ok) {
+      toast.error(corpo?.error ?? "Não foi possível usar o preço do Bling.");
+      return;
+    }
+    toast.success("Preço do Bling aplicado.");
+    loadProduto();
+  };
 
   const iniciarEdicaoCadastro = () => {
     if (!produto) return;
@@ -460,6 +480,19 @@ export default function ProdutoFichaPage() {
                     ))}
                   </p>
                 )}
+                {produto.precoOrigem === "MANUAL" &&
+                  produto.precoBling != null &&
+                  produto.precoVenda != null &&
+                  produto.precoBling !== produto.precoVenda && (
+                    <div className="flex flex-wrap items-center gap-3 rounded-lg border border-warning/30 bg-warning/[0.06] px-3 py-2 text-sm">
+                      <span className="text-foreground">
+                        Seu preço é {formatBRL(produto.precoVenda)}. O preço no Bling é {formatBRL(produto.precoBling)}. O Skubo mantém o seu.
+                      </span>
+                      <Button size="sm" variant="outline" onClick={usarPrecoDoBling}>
+                        Usar o do Bling
+                      </Button>
+                    </div>
+                  )}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
                   <div>
                     <p className="text-muted-foreground">Estoque local</p>
@@ -467,9 +500,15 @@ export default function ProdutoFichaPage() {
                   </div>
                   {podeVerCusto && (
                     <div>
-                      <p className="text-muted-foreground">Custo médio</p>
+                      <p className="text-muted-foreground">Custo por unidade</p>
                       <p className="font-medium">
-                        {produto.custoMedio != null ? formatBRL(produto.custoMedio) : "Não definido"}
+                        {produto.custoMedio != null || memoriaCusto ? (
+                          <OrigemDoValor memoria={memoriaCusto}>
+                            {formatBRL(memoriaCusto?.valor ?? produto.custoMedio ?? 0)}
+                          </OrigemDoValor>
+                        ) : (
+                          "Não definido"
+                        )}
                       </p>
                     </div>
                   )}
@@ -792,7 +831,7 @@ export default function ProdutoFichaPage() {
                   mlCustoFrete: a.mlCustoFrete ?? null,
                 }))}
                 anunciosViaKit={produto.anunciosViaKit ?? []}
-                aliquotaImposto={aliquotaImposto}
+                margens={margens}
                 onAlterado={loadProduto}
               />
             </CardContent>

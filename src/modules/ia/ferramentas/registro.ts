@@ -12,6 +12,7 @@ import {
 import { zodParaJsonSchema } from "./esquema";
 import { capitalParado, sugestaoReposicao } from "./estoque";
 import { tarefasDaEquipe } from "./operacao";
+import { desempenhoAnuncios } from "./anuncios";
 import {
   compararPeriodos,
   faturamentoComFrete,
@@ -32,6 +33,7 @@ export const TODAS_AS_FERRAMENTAS: DefinicaoFerramenta[] = [
   capitalParado,
   pendenciasCadastro,
   saudeAnuncios,
+  desempenhoAnuncios,
   buscarProdutos,
   detalheProduto,
   tarefasDaEquipe,

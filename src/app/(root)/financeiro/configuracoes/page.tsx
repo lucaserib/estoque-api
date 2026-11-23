@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { LucideLoaderCircle } from "lucide-react";
@@ -664,8 +665,12 @@ export default function ConfiguracoesFinanceiroPage() {
                   <p className="mt-1 text-xs text-muted-foreground">IR/CSLL só entram na DRE fora do Simples Nacional.</p>
                 </div>
                 <div>
-                  <Label>Alíquota de imposto sobre vendas (%)</Label>
+                  <Label>Alíquota padrão de imposto sobre vendas (%)</Label>
                   <Input type="number" step="0.01" min="0" max="100" value={aliquotaInput} onChange={(e) => setAliquotaInput(e.target.value)} />
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    A alíquota de cada mês e a base com frete ficam em{" "}
+                    <Link href="/financeiro/impostos" className="text-primary hover:underline">Impostos</Link>.
+                  </p>
                 </div>
                 <div>
                   <Label>Rateio de custo fixo por produto</Label>

@@ -349,3 +349,22 @@ export async function definirEstoqueSeguranca(
     return { alvoId: produtoId, antes: { safetyStock: atual?.safetyStock ?? null }, depois: { safetyStock: unidades } };
   });
 }
+
+export async function definirForaDeLinha(
+  contexto: ContextoCadastro,
+  produtoId: string,
+  foraDeLinha: boolean,
+  opcoes?: OpcoesCadastro
+): Promise<ResultadoCadastro<{ foraDeLinha: boolean; foraDeLinhaEm: Date | null }>> {
+  exigirPermissao(contexto.papel, "EDITAR_PRODUTO");
+  return executarCadastro(contexto, opcoes, async (db, efeitos) => {
+    const produto = await produtoDaConta(db, contexto.contaId, produtoId, { foraDeLinha: true, foraDeLinhaEm: true });
+    const atualizado = await db.produto.update({
+      where: { id: produtoId },
+      data: { foraDeLinha, foraDeLinhaEm: foraDeLinha ? new Date() : null },
+      select: { foraDeLinha: true, foraDeLinhaEm: true },
+    });
+    efeitos.pendencias = true;
+    return { alvoId: produtoId, antes: { ...produto }, depois: { ...atualizado } };
+  });
+}

@@ -182,7 +182,12 @@ describe("calcularPendencias", () => {
     expect(codigosDe(produto)).toContain("SEM_PRAZO_FORNECEDOR");
   });
 
-  it("MARGEM_NEGATIVA: custo + tarifa + frete maior que o preço", () => {
+  it("MARGEM_NEGATIVA vem da margem única dos anúncios ativos, calculada fora daqui", () => {
+    expect(codigosDe(produtoBase({ anunciosComMargemNegativa: 2 }))).toContain("MARGEM_NEGATIVA");
+    expect(codigosDe(produtoBase({ anunciosComMargemNegativa: 0 }))).not.toContain("MARGEM_NEGATIVA");
+  });
+
+  it("sem a margem dos anúncios, a pendência não refaz a conta por conta própria", () => {
     const produto = produtoBase({
       custoMedio: 1800,
       produtosMercadoLivre: [
@@ -196,7 +201,7 @@ describe("calcularPendencias", () => {
         },
       ],
     });
-    expect(codigosDe(produto)).toContain("MARGEM_NEGATIVA");
+    expect(codigosDe(produto)).not.toContain("MARGEM_NEGATIVA");
   });
 
   it("margem incompleta (sem tarifa) não aciona MARGEM_NEGATIVA", () => {

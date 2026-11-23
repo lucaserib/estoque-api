@@ -24,6 +24,10 @@ export const CHAVES_TIPO = [
   "conectar-bling",
   "venda-incompleta",
   "vinculo-nfe",
+  "custo-lote",
+  "abertura-fornecedores",
+  "abertura-nota",
+  "abertura-aliquota",
 ] as const;
 
 export type ChaveTipoPergunta = (typeof CHAVES_TIPO)[number];

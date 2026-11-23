@@ -65,7 +65,7 @@ describe("listarProdutos", () => {
     const r = await listarProdutos("c1", {});
     expect(r.itens.map((i) => i.id)).toEqual(["adaptador", "cabo", "parado"]);
     expect(r.itens[0].vendas90d).toBe(20);
-    expect(r.contagens).toEqual({ produtos: 3, kits: 1, inativos: 1 });
+    expect(r.contagens).toEqual({ produtos: 3, kits: 1, inativos: 1, porEstado: {} });
   });
 
   it("estoque local não soma o armazém Full", async () => {

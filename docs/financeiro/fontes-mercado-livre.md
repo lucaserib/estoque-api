@@ -93,3 +93,19 @@ GET /api/financeiro/diagnostico/mercado-livre?pedido=<id_do_pedido>
 ```
 
 Requer sessão ADMIN. Usa a primeira conta ML ativa da conta (ou `?accountId=<id>` para escolher outra). Devolve o pedido, os descontos, o custo do envio e os pagamentos **sem token e sem dado pessoal do comprador** (e-mail, nome, endereço, cartão). Rodar com pelo menos 3 pedidos reais antes de confiar nos mapeadores da Fase 3: um comum, um Full, um com desconto/cupom.
+
+## Ciclo 19 — o que passou a ser usado (ainda sem prova contra a conta real)
+
+A leitura da produção foi recusada neste ambiente (22/11/2026). Nenhum campo abaixo saiu de "pendente"; o diagnóstico `npm run diagnostico:ciclo19` (só leitura) confirma ou refuta cada um e o relatório vai para `docs/diagnosticos/2026-11-ciclo19.md`. Quando ele rodar, esta tabela ganha a data e o pedido de referência de cada confirmação.
+
+| Campo | Endpoint | Caminho | Uso no Skubo | Status |
+|---|---|---|---|---|
+| Frete que o comprador pagou | `GET /shipments/{id}/costs` | `receiver.cost` | Fonte principal do frete do comprador | Pendente de confirmação real |
+| Frete que o vendedor pagou | `GET /shipments/{id}/costs` | `senders[]` do `user_id` do vendedor, `cost − compensations` | Fonte principal do frete do vendedor (antes era a cobrança de frete do pagamento) | Pendente de confirmação real |
+| Subsídio do ML | `GET /shipments/{id}/costs` | `gross_amount − receiver.cost − remetente` | `VendaCanal.subsidioFreteMl` | Pendente de confirmação real |
+| Quem pagou cada cobrança | `GET /v1/payments/{id}` | `charges_details[].accounts.from` (`collector` = vendedor) | Só o que sai do `collector` vira custo | Pendente de confirmação real (o Ciclo 9 viu o campo, não os valores) |
+| Frete pago pelo comprador no pagamento | `GET /v1/payments/{id}` | `shipping_amount` | Reserva sem custos do envio | Pendente de confirmação real |
+| Frete do comprador no pedido | `GET /orders/{id}` | `payments[].shipping_cost` | Reserva da etapa rápida | Pendente de confirmação real |
+| Cobranças sem classificação | `GET /v1/payments/{id}` | `charges_details[].name` fora de tarifa, frete e retenção | Viram `outrasTarifasMl` e aparecem na Conferência | Pendente: nomes reais (inclusive a tarifa por unidade abaixo de R$ 79) |
+| Product Ads por anúncio | `/advertising/{site}/advertisers/{id}/product_ads/ads/search` e variações | `results[].metrics` | Gasto, vendas diretas e indiretas por dia | Pendente: caminho, header e nomes de métrica |
+| Campanhas | `/advertising/{site}/advertisers/{id}/product_ads/campaigns/search` e variações | `results[]` | `CampanhaAds` | Pendente: caminho e campos (ROAS ou ACOS alvo, orçamento) |

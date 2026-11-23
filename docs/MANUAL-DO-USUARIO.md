@@ -85,7 +85,7 @@ Cada loja tem um saldo de perguntas, mostrado no topo do assistente e em **Ajust
 
 ## Faturamento com frete
 
-O cartão **Quanto foi faturado de verdade** (Visão geral e Financeiro) mostra o faturamento de três jeitos: só produtos (igual ao Mercado Livre), com frete (produtos + frete do envio, como o Bling registra o pedido) e em nota fiscal (soma das notas de saída autorizadas no Bling). "Ver por dia" abre a tabela diária e "Trazer notas do Bling" atualiza as notas na hora. Elas também são atualizadas sozinhas todo dia.
+O cartão **Quanto foi faturado de verdade** (Visão geral e Financeiro) mostra o faturamento de três jeitos: só produtos (igual ao Mercado Livre), com frete (produtos + frete pago pelo comprador, que é o total da nota fiscal de venda) e em nota fiscal (soma das notas de saída autorizadas no Bling). "Ver por dia" abre a tabela diária e "Trazer notas do Bling" atualiza as notas na hora. Elas também são atualizadas sozinhas todo dia.
 
 ## Equipe
 
@@ -127,7 +127,23 @@ Em **Indique e ganhe** (`/indique`, no menu lateral) estão o seu link e o seu c
 
 ## Vendas e lucro
 
-`/financeiro/vendas` tem duas abas: **Por venda** (cada pedido, com o lucro calculado) e **Por produto** (ranking de quem mais dá margem). O lucro usa sempre preço, tarifa, frete, custo e imposto do momento. Não é um número salvo que pode ficar desatualizado.
+`/financeiro/vendas` tem duas abas: **Por venda** (cada pedido, com o lucro calculado) e **Por produto** (ranking de quem mais dá margem). O frete de cada venda vem dos custos do envio no Mercado Livre e é separado em três partes: o que o comprador pagou, o que você pagou e o que o Mercado Livre subsidiou. Só a sua parte entra como custo.
+
+## De onde veio este número
+
+Os números com sublinhado pontilhado abrem a conta ao clicar: cada parcela, de onde ela veio e um selo. **Confirmado** é dado do Mercado Livre, do Mercado Pago ou seu; **estimado** é uma regra ou média enquanto o dado real não chega; **faltando** quer dizer que falta cadastrar algo, como o custo. Aparece no lucro de cada venda, na margem de cada anúncio, na margem por produto, no faturamento com frete, no custo por unidade e no ROAS de equilíbrio.
+
+## Impostos
+
+`/financeiro/impostos` guarda o perfil fiscal da loja (regime, anexo do Simples, UF, se a nota leva o frete, a opção do IBS/CBS para 2027) e a alíquota de cada mês. No Simples a alíquota muda todo mês: lance a que o contador passar (ou peça para o Kubo). O imposto de cada venda usa a alíquota do mês em que ela foi feita, sobre o produto e o frete do comprador quando a nota leva o frete. O Skubo mostra ao lado uma alíquota calculada pelo seu faturamento dos últimos 12 meses e avisa se ela ficar longe da do contador ou se a loja mudou de faixa. Dá para lançar o DAS pago e comparar com o estimado.
+
+## Mercado Ads
+
+`/anuncios` mostra quanto cada anúncio pago devolve de lucro: gasto, vendas diretas e indiretas, ROAS, ACOS, TACOS, a margem antes do anúncio e o **ROAS de equilíbrio** (o mínimo para não ter prejuízo). Cada anúncio ganha uma recomendação: subir o ROAS alvo, tirar da campanha, pausar até repor o estoque ou anunciar um produto com boa margem. O Skubo só lê o Mercado Ads; as mudanças você faz lá. As regras (lucro mínimo, dias avaliados, estoque mínimo) ficam no fim da tela.
+
+## Produto vivo, parado ou fora de linha
+
+Cada produto tem um estado: **novo** (cadastrado há menos de 30 dias), **ativo**, **parado** (sem venda há 90 dias, prazo que dá para mudar), **sem anúncio** (nenhum anúncio ativo) ou **fora de linha** (marcado por você em Produtos, no botão da linha). Reposição, pendências, Kubo e a nota da Central só olham novo e ativo; o Financeiro continua mostrando tudo. Produto inativo no Bling que ainda vende continua vivo, com o aviso "inativo no Bling".
 
 ## DRE (Financeiro)
 

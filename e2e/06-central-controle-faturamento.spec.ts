@@ -15,14 +15,14 @@ test("Central de controle mostra a nota da loja e os pontos a resolver", async (
   expect(Number(nota)).toBeLessThanOrEqual(100);
 });
 
-test("faturamento com frete soma produtos e frete e alterna a visão", async ({ page }, testInfo) => {
+test("faturamento com frete é o total da nota (produtos + frete do comprador) e alterna a visão", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop-1440x900", "Um viewport basta para o fluxo");
   await login(page);
 
   const resposta = await page.request.get("/api/financeiro/faturamento-com-frete?periodo=30");
   expect(resposta.ok()).toBeTruthy();
   const dados = await resposta.json();
-  expect(dados.totais.comFrete).toBe(dados.totais.produtos + dados.totais.freteComprador + dados.totais.freteVendedor);
+  expect(dados.totais.comFrete).toBe(dados.totais.produtos + dados.totais.freteComprador);
 
   await page.goto("/");
   const cartao = page.locator("section", { has: page.getByRole("heading", { name: "Quanto foi faturado de verdade" }) });

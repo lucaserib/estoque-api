@@ -51,6 +51,12 @@ interface ResultadoConferencia {
   confere: boolean;
 }
 
+interface AvisosConferencia {
+  cobrancasNovas: Array<{ nome: string; vendas: number; total: number }>;
+  fretesDivergentes: Array<{ pedidoExternoId: string; freteVendedor: number | null; diferencaPagamento: number }>;
+  adsComErro: Array<{ dia: string; erro: string }>;
+}
+
 const ROTULO_CAMPO: Record<string, string> = {
   faturamento: "Faturamento",
   status: "Status",
@@ -81,6 +87,7 @@ export default function ConferenciaPage() {
   const [carregando, setCarregando] = useState(false);
   const [corrigindo, setCorrigindo] = useState(false);
   const [resultado, setResultado] = useState<ResultadoConferencia | null>(null);
+  const [avisos, setAvisos] = useState<AvisosConferencia | null>(null);
   const podeCorrigir = papel ? podeEditar(papel, "FINANCEIRO_EDITAR") : false;
 
   const conferir = useCallback(async () => {
@@ -101,6 +108,20 @@ export default function ConferenciaPage() {
   useEffect(() => {
     if (podeVerFinanceiro) conferir();
   }, [podeVerFinanceiro, conferir]);
+
+  useEffect(() => {
+    if (!podeVerFinanceiro) return;
+    let ativo = true;
+    fetch(`/api/financeiro/conferencia/avisos?mes=${mes}`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((corpo) => {
+        if (ativo) setAvisos(corpo);
+      })
+      .catch(() => undefined);
+    return () => {
+      ativo = false;
+    };
+  }, [podeVerFinanceiro, mes]);
 
   const corrigir = async () => {
     setCorrigindo(true);
@@ -299,6 +320,78 @@ export default function ConferenciaPage() {
                   </div>
                 )}
               </SectionCard>
+            </div>
+          )}
+
+          {avisos && (avisos.cobrancasNovas.length > 0 || avisos.fretesDivergentes.length > 0 || avisos.adsComErro.length > 0) && (
+            <div className="grid gap-6 lg:grid-cols-2">
+              {avisos.cobrancasNovas.length > 0 && (
+                <SectionCard
+                  title={`Cobranças novas a classificar (${avisos.cobrancasNovas.length})`}
+                  description="Cobranças do Mercado Livre pagas por você que não são tarifa, frete nem retenção. Já entram na margem como outras tarifas."
+                >
+                  <DataTable>
+                    <DataTableHeader>
+                      <DataTableRow>
+                        <DataTableHead>Nome no Mercado Pago</DataTableHead>
+                        <DataTableHead className="text-right">Vendas</DataTableHead>
+                        <DataTableHead className="text-right">Total</DataTableHead>
+                      </DataTableRow>
+                    </DataTableHeader>
+                    <DataTableBody>
+                      {avisos.cobrancasNovas.map((c) => (
+                        <DataTableRow key={c.nome}>
+                          <DataTableCell className="font-mono text-xs">{c.nome || "sem nome"}</DataTableCell>
+                          <DataTableCell numeric>{c.vendas}</DataTableCell>
+                          <DataTableCell numeric>{moeda(c.total)}</DataTableCell>
+                        </DataTableRow>
+                      ))}
+                    </DataTableBody>
+                  </DataTable>
+                </SectionCard>
+              )}
+              {avisos.fretesDivergentes.length > 0 && (
+                <SectionCard
+                  title={`Frete diferente entre envio e pagamento (${avisos.fretesDivergentes.length})`}
+                  description="O frete do vendedor vem dos custos do envio. Aqui ficam as vendas em que a cobrança de frete no pagamento deu outro valor."
+                >
+                  <div className="max-h-72 overflow-y-auto">
+                    <DataTable>
+                      <DataTableHeader>
+                        <DataTableRow>
+                          <DataTableHead>Pedido</DataTableHead>
+                          <DataTableHead className="text-right">Frete do vendedor</DataTableHead>
+                          <DataTableHead className="text-right">Diferença no pagamento</DataTableHead>
+                        </DataTableRow>
+                      </DataTableHeader>
+                      <DataTableBody>
+                        {avisos.fretesDivergentes.map((f) => (
+                          <DataTableRow key={f.pedidoExternoId}>
+                            <DataTableCell>
+                              <Link href={`/financeiro/vendas?pedido=${f.pedidoExternoId}`} className="font-mono text-xs text-primary hover:underline">
+                                #{f.pedidoExternoId}
+                              </Link>
+                            </DataTableCell>
+                            <DataTableCell numeric>{f.freteVendedor == null ? "-" : moeda(f.freteVendedor)}</DataTableCell>
+                            <DataTableCell numeric>{moeda(f.diferencaPagamento)}</DataTableCell>
+                          </DataTableRow>
+                        ))}
+                      </DataTableBody>
+                    </DataTable>
+                  </div>
+                </SectionCard>
+              )}
+              {avisos.adsComErro.length > 0 && (
+                <SectionCard title="Leitura de anúncios com falha" description="O gasto com Mercado Ads destes dias não chegou. A margem fica acima do real até a leitura voltar.">
+                  <ul className="space-y-1.5 text-sm">
+                    {avisos.adsComErro.map((a) => (
+                      <li key={a.dia} className="text-muted-foreground">
+                        {new Date(a.dia).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}: {a.erro}
+                      </li>
+                    ))}
+                  </ul>
+                </SectionCard>
+              )}
             </div>
           )}
 

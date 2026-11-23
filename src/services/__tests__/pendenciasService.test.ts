@@ -29,6 +29,11 @@ interface FakeItemVenda {
 let produtos: FakeProduto[] = [];
 let itensDeVenda: FakeItemVenda[] = [];
 
+vi.mock("@/modules/financeiro/margemAnuncios", () => ({
+  calcularMargensDosAnuncios: async () => ({ porProduto: new Map(), porAnuncio: new Map() }),
+  margemNegativaAtiva: () => [],
+}));
+
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     produto: {

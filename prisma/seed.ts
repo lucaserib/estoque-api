@@ -4,10 +4,10 @@ import {
   StatusVendaCanal,
   FreteOrigem,
   ModoFaturamento,
-  RegimeTributario,
-} from "@prisma/client";
+  RegimeTributario, OrigemFreteComprador } from "@prisma/client";
 import { hash } from "bcryptjs";
 import { calcularVenda } from "../src/modules/financeiro/relatorios/motor";
+import { competenciaDe } from "../src/modules/financeiro/dominio/imposto";
 import { mapearCobranca } from "../src/modules/financeiro/canais/mercadoLivre/mapeadorCobrancas";
 
 const prisma = new PrismaClient();
@@ -600,6 +600,9 @@ async function seedE2E() {
       tarifaVenda,
       freteVendedor,
       freteComprador: 0,
+      freteOrigemComprador: OrigemFreteComprador.DESCONHECIDO,
+      subsidioFreteMl: 0,
+      outrasTarifasMl: 0,
       adsAtribuido: 0,
       cmv,
       outrosCustos: 0,
@@ -717,6 +720,7 @@ async function seedE2E() {
   await prepararContaCiclo16(usuario.id, { codigo: "SKU-E2E1", assinatura: "ATIVA" });
   await seedContasCiclo16();
   await seedContasKubo();
+  await seedContasNumeros();
 }
 
 const PREFERENCIAS_ACEITAS = {
@@ -812,6 +816,7 @@ async function criarLojaDoKubo(email: string, nome: string, prefixo: string, cod
   const dono = await usuarioDeTeste(email, nome);
   await prepararContaCiclo16(dono.id, { codigo, assinatura: "ATIVA" });
   await prisma.configuracaoGeral.create({ data: { userId: dono.id, aliquotaImposto: 0.06 } });
+  await respostasDaAbertura(dono.id);
   const adiadoAte = new Date(Date.now() + 30 * DIA_MS);
   await prisma.puloConfiguracao.createMany({
     data: ["conectar-mercado-livre", "conectar-bling"].map((perguntaChave) => ({ contaId: dono.id, perguntaChave, ate: adiadoAte })),
@@ -850,6 +855,148 @@ async function criarLojaDoKubo(email: string, nome: string, prefixo: string, cod
     },
   });
   return dono;
+}
+
+async function respostasDaAbertura(contaId: string) {
+  await prisma.preferenciaLoja.create({ data: { contaId, chave: "notaCompra", valor: { frete: false, ipi: false, st: false } } });
+  await prisma.aliquotaMensal.create({ data: { userId: contaId, competencia: competenciaDe(new Date()), aliquota: 0.06, origem: "CONTADOR" } });
+}
+
+async function criarLojaDosNumeros(email: string, nome: string, prefixo: string, codigo: string) {
+  await apagarContaDeTeste(email);
+  const dono = await usuarioDeTeste(email, nome);
+  await prepararContaCiclo16(dono.id, { codigo, assinatura: "ATIVA" });
+  await prisma.configuracaoGeral.create({
+    data: { userId: dono.id, aliquotaImposto: 0.06, modoFaturamento: ModoFaturamento.PRODUTOS, notaIncluiFrete: true },
+  });
+  await respostasDaAbertura(dono.id);
+  const adiadoAte = new Date(Date.now() + 30 * DIA_MS);
+  await prisma.puloConfiguracao.createMany({
+    data: ["conectar-mercado-livre", "conectar-bling"].map((perguntaChave) => ({ contaId: dono.id, perguntaChave, ate: adiadoAte })),
+  });
+  const conta = await prisma.mercadoLivreAccount.create({
+    data: {
+      userId: dono.id,
+      mlUserId: `${prefixo}-ml`,
+      accessToken: "e2e",
+      refreshToken: "e2e",
+      expiresAt: new Date(Date.now() + 365 * DIA_MS),
+      nickname: `NUMEROS-${prefixo}`,
+      siteId: "MLB",
+      versaoDadosFinanceiros: 11,
+    },
+  });
+  const armazem = await prisma.armazem.create({ data: { nome: "Depósito", userId: dono.id, tipo: "LOCAL" } });
+  const fornecedor = async (nomeFornecedor: string) => prisma.fornecedor.create({ data: { userId: dono.id, nome: nomeFornecedor } });
+  const produto = async (chave: string, dados: { nome: string; custoMedio?: number | null; precoVenda?: number; fornecedorId: string; estoque: number; ean?: bigint }) => {
+    const criado = await prisma.produto.create({
+      data: {
+        id: `${prefixo}-${chave}`,
+        userId: dono.id,
+        nome: dados.nome,
+        sku: `${prefixo.toUpperCase()}-${chave.toUpperCase()}`,
+        custoMedio: dados.custoMedio ?? null,
+        custoOrigem: dados.custoMedio ? "MANUAL" : null,
+        precoVenda: dados.precoVenda ?? null,
+        ean: dados.ean ?? null,
+      },
+    });
+    await prisma.produtoFornecedor.create({ data: { produtoId: criado.id, fornecedorId: dados.fornecedorId, preco: 0, multiplicador: 1, principal: true, prazoEntregaDias: 7 } });
+    await prisma.estoque.create({ data: { produtoId: criado.id, armazemId: armazem.id, quantidade: dados.estoque, estoqueSeguranca: 2 } });
+    return criado;
+  };
+  const anuncio = async (produtoId: string, mlItemId: string, preco: number) =>
+    prisma.produtoMercadoLivre.create({
+      data: {
+        produtoId,
+        mercadoLivreAccountId: conta.id,
+        mlItemId,
+        mlTitle: mlItemId,
+        mlPrice: preco,
+        mlAvailableQuantity: 10,
+        mlStatus: "active",
+        mlTarifaVenda: Math.round(preco * 0.12),
+        mlCustoFrete: 0,
+        mlFreeShipping: false,
+        mlCustosAtualizadosEm: new Date(),
+      },
+    });
+
+  const copo = await produto("copo", { nome: "Copo Barato 300ml", custoMedio: 2500, precoVenda: 4990, fornecedorId: (await fornecedor("Fornecedor do Copo")).id, estoque: 40, ean: BigInt("7890000000017") });
+  await anuncio(copo.id, `MLB${prefixo.replace(/\D/g, "")}01`, 4990);
+  const garrafa = await produto("garrafa", { nome: "Garrafa que vai sair", custoMedio: 1500, precoVenda: 3990, fornecedorId: (await fornecedor("Fornecedor da Garrafa")).id, estoque: 0 });
+  await anuncio(garrafa.id, `MLB${prefixo.replace(/\D/g, "")}02`, 3990);
+  const lote = await fornecedor("Distribuidora Lote");
+  for (const chave of ["lote1", "lote2", "lote3"]) await produto(chave, { nome: `Pote ${chave.slice(-1)} da Lote`, fornecedorId: lote.id, estoque: 5 });
+
+  const agora = new Date();
+  const ontem = new Date(agora.getTime() - DIA_MS);
+  const venda = async (pedido: string, produtoVendido: { id: string; nome: string }, mlItemId: string, preco: number, custo: number, freteComprador: number, quando: Date) =>
+    prisma.vendaCanal.create({
+      data: {
+        userId: dono.id,
+        canal: CanalVenda.MERCADO_LIVRE,
+        contaCanalId: conta.id,
+        pedidoExternoId: pedido,
+        dataVenda: quando,
+        status: StatusVendaCanal.PAGA,
+        logistica: "cross_docking",
+        faturamentoBruto: preco,
+        descontoVendedor: 0,
+        tarifaVenda: Math.round(preco * 0.2453),
+        freteVendedor: 0,
+        freteComprador,
+        freteOrigemComprador: OrigemFreteComprador.CUSTOS_ENVIO,
+        freteOrigem: FreteOrigem.CUSTO_ENVIO_CANAL,
+        freteConfianca: "CONFIRMADO",
+        impostoEstimado: 0,
+        adsAtribuido: 0,
+        cmv: custo,
+        enriquecidoEm: quando,
+        atualizadoNoCanalEm: quando,
+        itens: {
+          create: {
+            produtoId: produtoVendido.id,
+            anuncioExternoId: mlItemId,
+            titulo: produtoVendido.nome,
+            quantidade: 1,
+            precoUnitario: preco,
+            tarifaVenda: Math.round(preco * 0.2453),
+            freteRateado: 0,
+            custoUnitario: custo,
+          },
+        },
+      },
+    });
+  const mlCopo = `MLB${prefixo.replace(/\D/g, "")}01`;
+  const mlGarrafa = `MLB${prefixo.replace(/\D/g, "")}02`;
+  await venda(`${prefixo}-900001`, copo, mlCopo, 4990, 2500, 1995, new Date(agora.getTime() - 60 * 60 * 1000));
+  for (let i = 0; i < 6; i++) await venda(`${prefixo}-9001${i}`, garrafa, mlGarrafa, 3990, 1500, 0, new Date(agora.getTime() - (i + 2) * DIA_MS));
+  await prisma.campanhaAds.create({
+    data: { userId: dono.id, contaCanalId: conta.id, idExterno: `${prefixo}-camp`, nome: "Campanha do copo", status: "active", strategy: "PROFITABILITY", roasAlvo: 2 },
+  });
+  await prisma.gastoAdsCanal.create({
+    data: {
+      userId: dono.id,
+      canal: CanalVenda.MERCADO_LIVRE,
+      contaCanalId: conta.id,
+      dia: new Date(ontem.getFullYear(), ontem.getMonth(), ontem.getDate()),
+      campanhaExternaId: `${prefixo}-camp`,
+      anuncioExternoId: mlCopo,
+      produtoId: copo.id,
+      custo: 900,
+      valorDireto: 3000,
+      vendasDiretas: 1,
+    },
+  });
+  return dono;
+}
+
+async function seedContasNumeros() {
+  for (const [indice, projeto] of PROJETOS_E2E.entries()) {
+    await criarLojaDosNumeros(`e2e-numeros-${projeto}@skubo.test`, `Loja Números ${indice + 1}`, `num${indice + 1}`, `SKU-NUM${indice + 1}`);
+  }
+  console.log("  ✓ Contas do Ciclo 19 (números certos): uma por tamanho de tela");
 }
 
 async function seedContasKubo() {

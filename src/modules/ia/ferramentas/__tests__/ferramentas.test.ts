@@ -112,6 +112,27 @@ const pendencias = {
 };
 vi.mock("@/services/pendenciasService", () => pendencias);
 
+vi.mock("@/modules/financeiro/margemAnuncios", () => ({
+  calcularMargensDosAnuncios: vi.fn(async () => ({
+    porProduto: new Map(),
+    porAnuncio: new Map([
+      [
+        "MLB1",
+        {
+          mlItemId: "MLB1",
+          margemAntesAds: 1500,
+          margemDepoisAds: 1200,
+          margemAntesAdsPercentual: 0.2,
+          faltando: [],
+          tarifa: { confianca: "CONFIRMADO" },
+          frete: { confianca: "CONFIRMADO" },
+          imposto: { confianca: "CONFIRMADO" },
+        },
+      ],
+    ]),
+  })),
+}));
+
 const saude = {
   calcularSaudeAnuncios: vi.fn(async () => ({
     totalAtivos: 3,
@@ -241,7 +262,7 @@ describe("registro por papel", () => {
 
   it("gera JSON Schema válido para a API a partir do zod", () => {
     const defs = definicoesParaApi(TODAS_AS_FERRAMENTAS);
-    expect(defs).toHaveLength(13);
+    expect(defs).toHaveLength(14);
     const reposicaoDef = defs.find((d) => d.name === "sugestao_reposicao")!;
     expect(reposicaoDef.input_schema).toMatchObject({
       type: "object",

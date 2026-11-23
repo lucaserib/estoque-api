@@ -1,5 +1,3 @@
-import { calcularMargemUnitaria } from "./margem";
-
 export type SeveridadePendencia = "critica" | "atencao" | "informativa";
 
 export interface Pendencia {
@@ -29,6 +27,7 @@ export interface ProdutoParaPendencias {
   estoqueDivergente: boolean;
   vendaIncompleta: boolean;
   vendidoEmKit?: boolean;
+  anunciosComMargemNegativa?: number;
 }
 
 const SETE_DIAS_MS = 7 * 24 * 60 * 60 * 1000;
@@ -125,27 +124,15 @@ export function calcularPendencias(
     });
   }
 
-  const custoParaMargem = semCusto
-    ? null
-    : produto.isKit
-    ? produto.componentes.reduce(
-        (sum, c) => sum + (c.produto.custoMedio ?? 0),
-        0
-      )
-    : produto.custoMedio;
-
-  const anuncioParaMargem = anunciosAtivos[0];
-  const margem = calcularMargemUnitaria({
-    precoVenda: anuncioParaMargem?.mlPrice ?? produto.precoVenda,
-    tarifa: anuncioParaMargem ? anuncioParaMargem.mlTarifaVenda : 0,
-    frete: anuncioParaMargem ? anuncioParaMargem.mlCustoFrete : 0,
-    custo: custoParaMargem,
-  });
-  if (margem.completo && margem.margemValor !== null && margem.margemValor < 0) {
+  const comMargemNegativa = produto.anunciosComMargemNegativa ?? 0;
+  if (comMargemNegativa > 0) {
     pendencias.push({
       codigo: "MARGEM_NEGATIVA",
       severidade: "critica",
-      mensagem: "Margem calculada é negativa",
+      mensagem:
+        comMargemNegativa === 1
+          ? "Um anúncio ativo dá prejuízo com o frete, a tarifa e o imposto reais"
+          : `${comMargemNegativa} anúncios ativos dão prejuízo com o frete, a tarifa e o imposto reais`,
       acao: "Revisar preço ou custo",
     });
   }

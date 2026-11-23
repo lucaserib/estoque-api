@@ -108,3 +108,50 @@ export function campo(nome: string, rotulo: string, tipo: CampoFormulario["tipo"
 export function semFornecedor(produto: ProdutoFila): boolean {
   return produto.pendencias.includes("SEM_FORNECEDOR");
 }
+
+export function percentualDoFaturamento(dados: DadosFila, produto: ProdutoFila): number | null {
+  if (dados.faturamento30dTotal <= 0 || produto.faturamento30d <= 0) return null;
+  return produto.faturamento30d / dados.faturamento30dTotal;
+}
+
+function textoPercentual(fracao: number): string {
+  const p = fracao * 100;
+  return `${p < 1 ? p.toFixed(1) : Math.round(p)}`.replace(".", ",");
+}
+
+export function impactoDoCustoFaltando(dados: DadosFila, produto: ProdutoFila, custoEstimado: number | null): string | null {
+  const parte = percentualDoFaturamento(dados, produto);
+  if (parte == null) return null;
+  const inicio = `Nos últimos 30 dias ele foi ${textoPercentual(parte)}% do faturamento (${reais(produto.faturamento30d)}).`;
+  if (custoEstimado && produto.vendas30d > 0) {
+    return `${inicio} Sem o custo, o lucro do período aparece cerca de ${reais(custoEstimado * produto.vendas30d)} acima do real.`;
+  }
+  return `${inicio} Sem o custo, o lucro do período aparece maior do que é.`;
+}
+
+export function impactoDoPrejuizo(produto: ProdutoFila, prejuizoPorVenda: number): string | null {
+  if (produto.vendas30d <= 0) return null;
+  const total = Math.abs(prejuizoPorVenda) * produto.vendas30d;
+  return `Foram ${produto.vendas30d} ${produto.vendas30d === 1 ? "venda" : "vendas"} nos últimos 30 dias: ${reais(total)} de prejuízo.`;
+}
+
+export const MINIMO_PARA_LOTE = 3;
+
+export interface LoteDeCusto {
+  fornecedorId: string;
+  fornecedorNome: string;
+  produtos: ProdutoFila[];
+}
+
+export function lotesDeCustoPorFornecedor(dados: DadosFila): LoteDeCusto[] {
+  const porFornecedor = new Map<string, LoteDeCusto>();
+  for (const produto of dados.produtos) {
+    if (produto.isKit || !produto.pendencias.includes("SEM_CUSTO")) continue;
+    const principal = produto.fornecedores.find((f) => f.principal) ?? produto.fornecedores[0];
+    if (!principal) continue;
+    const lote = porFornecedor.get(principal.fornecedorId) ?? { fornecedorId: principal.fornecedorId, fornecedorNome: principal.nome, produtos: [] };
+    lote.produtos.push(produto);
+    porFornecedor.set(principal.fornecedorId, lote);
+  }
+  return [...porFornecedor.values()].filter((l) => l.produtos.length >= MINIMO_PARA_LOTE);
+}

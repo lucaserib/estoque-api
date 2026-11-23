@@ -1,4 +1,6 @@
 "use client";
+import { OrigemDoValor } from "@/components/ui/OrigemDoValor";
+import type { MemoriaCalculo } from "@/modules/financeiro/dominio/memoria";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ChevronDown, FileText, Loader2, RefreshCw, Truck } from "lucide-react";
@@ -23,6 +25,7 @@ interface Valores {
 }
 
 interface Resposta {
+  memoria?: MemoriaCalculo;
   totais: Valores;
   dias: Array<Valores & { dia: string }>;
   coberturaNotas: number | null;
@@ -36,7 +39,7 @@ const MODOS: Array<{ valor: Modo; rotulo: string; explicacao: string }> = [
   {
     valor: "frete",
     rotulo: "Com frete",
-    explicacao: "Produtos + frete do envio (pago por você e pelo comprador), como o Bling registra o pedido.",
+    explicacao: "Produtos + frete pago pelo comprador: o total da nota fiscal de venda.",
   },
   { valor: "nota", rotulo: "Em nota fiscal", explicacao: "Soma das notas fiscais de saída autorizadas no Bling, pela data de emissão." },
 ];
@@ -182,7 +185,11 @@ export function FaturamentoComFreteCard({ periodo = "mes-atual", desde, ate, rot
             <div className="rounded-2xl bg-gradient-to-br from-primary/10 via-primary/5 to-transparent p-4">
               <p className="text-xs font-medium text-muted-foreground">{rotuloPeriodo ?? "Período"}</p>
               <p className="mt-1 text-[28px] font-semibold leading-tight tracking-tight tabular-nums text-foreground">
-                {formatBRL(valorDoModo(dados.totais, modo))}
+                {modo === "frete" ? (
+                  <OrigemDoValor memoria={dados.memoria}>{formatBRL(valorDoModo(dados.totais, modo))}</OrigemDoValor>
+                ) : (
+                  formatBRL(valorDoModo(dados.totais, modo))
+                )}
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
                 {modo === "nota"
@@ -197,7 +204,7 @@ export function FaturamentoComFreteCard({ periodo = "mes-atual", desde, ate, rot
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
                 {hoje && modo !== "produtos"
-                  ? `${formatBRL(hoje.produtos)} em produtos + ${formatBRL(hoje.freteComprador + hoje.freteVendedor)} de frete`
+                  ? `${formatBRL(hoje.produtos)} em produtos + ${formatBRL(hoje.freteComprador)} de frete do comprador`
                   : `${formatNumberBR(hoje?.pedidos ?? 0)} pedido(s)`}
               </p>
             </div>
@@ -244,7 +251,7 @@ export function FaturamentoComFreteCard({ periodo = "mes-atual", desde, ate, rot
                     <th className="px-5 py-2 text-left font-medium">Dia</th>
                     <th className="px-3 py-2 text-right font-medium">Pedidos</th>
                     <th className="px-3 py-2 text-right font-medium">Produtos</th>
-                    <th className="px-3 py-2 text-right font-medium">Frete</th>
+                    <th className="px-3 py-2 text-right font-medium">Frete do comprador</th>
                     <th className="px-3 py-2 text-right font-medium">Com frete</th>
                     <th className="px-5 py-2 text-right font-medium">Em nota</th>
                   </tr>
@@ -263,7 +270,7 @@ export function FaturamentoComFreteCard({ periodo = "mes-atual", desde, ate, rot
                         <td className="px-3 py-2 text-right">{formatNumberBR(d.pedidos)}</td>
                         <td className="px-3 py-2 text-right">{formatBRL(d.produtos)}</td>
                         <td className="px-3 py-2 text-right text-muted-foreground">
-                          {formatBRL(d.freteComprador + d.freteVendedor)}
+                          {formatBRL(d.freteComprador)}
                         </td>
                         <td className="px-3 py-2 text-right font-medium text-foreground">{formatBRL(d.comFrete)}</td>
                         <td className="px-5 py-2 text-right">

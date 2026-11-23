@@ -1,8 +1,7 @@
 import { z } from "zod";
-import { calcularMargemUnitaria } from "@/lib/margem";
 import { lerDinheiro, lerIntencao } from "../interpretacao/regras";
 import { PAPEIS_CUSTO, type TipoPergunta } from "../tipos";
-import { botoesFinais, campo, centavosSchema, intencaoSemValor, maisRelevantes, perguntaDeProduto, reais } from "./comum";
+import { botoesFinais, campo, centavosSchema, impactoDoPrejuizo, intencaoSemValor, maisRelevantes, perguntaDeProduto, reais } from "./comum";
 import { avisosDeCusto } from "./custo";
 
 export const tipoMargemNegativa: TipoPergunta = {
@@ -15,21 +14,20 @@ export const tipoMargemNegativa: TipoPergunta = {
   variaveisDisponiveis: ["produto", "sku", "n", "x", "c"],
   diasDoPuloAoConfirmar: 30,
   gerar(dados) {
-    const candidatos = dados.produtos.filter((p) => !p.isKit && p.pendencias.includes("MARGEM_NEGATIVA") && p.custoMedio != null && p.anuncio);
+    const candidatos = dados.produtos.filter((p) => !p.isKit && p.margemNegativa != null && p.custoMedio != null);
     return maisRelevantes(dados, candidatos).flatMap((produto) => {
-      const margem = calcularMargemUnitaria({
-        precoVenda: produto.anuncio!.preco,
-        tarifa: produto.anuncio!.tarifa,
-        frete: produto.anuncio!.frete,
-        custo: produto.custoMedio,
-        aliquotaImposto: dados.configuracao.aliquotaImposto,
-      });
-      if (!margem.completo || margem.margemValor === null || margem.margemValor >= 0) return [];
+      const margem = produto.margemNegativa;
+      if (!margem || margem.valor >= 0) return [];
       return [
         perguntaDeProduto("margem-negativa", dados, produto, {
           critica: true,
-          variaveis: { x: reais(Math.abs(margem.margemValor)), c: reais(produto.custoMedio!) },
-          apoio: { custoAtual: produto.custoMedio, precoVenda: produto.anuncio!.preco, ultimoCustoCompra: produto.ultimoCustoCompra },
+          variaveis: { x: reais(Math.abs(margem.valor)), c: reais(produto.custoMedio!) },
+          apoio: {
+            custoAtual: produto.custoMedio,
+            precoVenda: produto.anuncio?.preco ?? null,
+            ultimoCustoCompra: produto.ultimoCustoCompra,
+            impacto: impactoDoPrejuizo(produto, margem.valor),
+          },
         }),
       ];
     });

@@ -1,19 +1,29 @@
-import { CanalVenda, StatusTarefaSincronizacao, TipoTarefaSincronizacao } from "@prisma/client";
+import { CanalVenda, MomentoRetrato, StatusTarefaSincronizacao, TipoTarefaSincronizacao } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { enfileirarPeriodo } from "./fila";
 import { filtroAguardandoDetalhes } from "./enriquecimento";
+import { VERSAO_RECALCULO_CICLO19, gravarRetrato } from "../recalculo/ciclo19";
 
 const DIAS_HISTORICO_AUTOMATICO = 400;
 const HORAS_JANELA_ALERTA_WEBHOOK = 24;
 
-export const VERSAO_DADOS_FINANCEIROS = 10;
+export const VERSAO_DADOS_FINANCEIROS = VERSAO_RECALCULO_CICLO19;
 
 export async function garantirHistoricoAtualizado(accountId: string): Promise<void> {
   const conta = await prisma.mercadoLivreAccount.findUnique({
     where: { id: accountId },
-    select: { versaoDadosFinanceiros: true },
+    select: { versaoDadosFinanceiros: true, userId: true },
   });
   if (!conta || conta.versaoDadosFinanceiros >= VERSAO_DADOS_FINANCEIROS) return;
+
+  if (conta.versaoDadosFinanceiros < VERSAO_RECALCULO_CICLO19) {
+    try {
+      await gravarRetrato(conta.userId, VERSAO_RECALCULO_CICLO19, MomentoRetrato.ANTES);
+    } catch (erro) {
+      console.error("[RECALCULO_CICLO19] Não consegui gravar o retrato de antes; o recálculo fica para a próxima vez:", erro);
+      return;
+    }
+  }
 
   const ate = new Date();
   const desde = new Date(ate.getTime() - DIAS_HISTORICO_AUTOMATICO * 24 * 60 * 60 * 1000);

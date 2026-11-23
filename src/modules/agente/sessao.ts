@@ -13,7 +13,10 @@ import type { ProvedorIa } from "@/modules/ia/cliente";
 import { concederLote, validadeEmDias } from "@/modules/ia/creditos";
 import { EfeitosCadastro, aplicarEfeitos, type ContextoCadastro, type Instantaneo } from "@/modules/cadastro/contexto";
 import { type ConfiguracaoAgente, obterConfiguracaoAgente } from "./configuracao";
-import { type PerguntaApresentada, apresentarPergunta, buscarPergunta, montarFila, pularPergunta } from "./fila";
+import { type PerguntaApresentada, apresentarPergunta, buscarPergunta, montarFila, pularPergunta, textosDoTipo } from "./fila";
+import { FRASES_DE_LIGACAO_PADRAO, escolherSemRepetir } from "./variacoes";
+import { lembrar, lerMemoriaDaLoja, type MemoriaDaLoja } from "./memoriaLoja";
+import { calcularMargensDosAnuncios } from "@/modules/financeiro/margemAnuncios";
 import { interpretarResposta, type RespostaCliente } from "./interpretacao";
 import { type ItemPlano, type LinhaPlano, type OperacaoAgente, aplicarOperacao, desfazerOperacao, mudouDepois, planejarOperacao } from "./operacoes";
 import { tipoDaPergunta } from "./perguntas";
@@ -87,6 +90,10 @@ export interface RespostaAgente {
 
 interface MemoriaSessao {
   ultimoFornecedor?: { id: string; nome: string };
+  variacoesUsadas?: Record<string, number[]>;
+  ligacoesUsadas?: number[];
+  confirmadas?: number;
+  resumo?: Record<string, number>;
 }
 
 function visivel(mensagem: MensagemAgente): MensagemVisivel {
@@ -138,9 +145,15 @@ export async function chavesJaFeitas(sessaoId: string): Promise<Set<string>> {
   return new Set([...mensagens.map((m) => m.perguntaChave!), ...alteracoes.map((a) => a.perguntaChave)]);
 }
 
-function comMemoria(pergunta: PerguntaConfiguracao, sessao: SessaoAgente): PerguntaConfiguracao {
+function comMemoria(pergunta: PerguntaConfiguracao, sessao: SessaoAgente, daLoja: MemoriaDaLoja = {}): PerguntaConfiguracao {
   const memoria = (sessao.memoria as MemoriaSessao | null) ?? {};
-  return memoria.ultimoFornecedor ? { ...pergunta, apoio: { ...pergunta.apoio, ultimoFornecedor: memoria.ultimoFornecedor } } : pergunta;
+  const fornecedor = memoria.ultimoFornecedor ?? daLoja.fornecedorPreferido;
+  return fornecedor ? { ...pergunta, apoio: { ...pergunta.apoio, ultimoFornecedor: fornecedor } } : pergunta;
+}
+
+async function salvarMemoriaSessao(sessao: SessaoAgente, memoria: MemoriaSessao): Promise<void> {
+  sessao.memoria = memoria as Prisma.JsonValue;
+  await prisma.sessaoAgente.update({ where: { id: sessao.id }, data: { memoria: memoria as Prisma.InputJsonValue } });
 }
 
 async function proximaPergunta(
@@ -157,8 +170,29 @@ async function proximaPergunta(
     fila.perguntas[0] ??
     null;
   if (!escolhida) return { pergunta: null, percentual: fila.percentual, pendentes: 0, criticas: 0, mensagem: null };
-  const apresentada = apresentarPergunta(comMemoria(escolhida, sessao), configuracao);
+  const memoria = (sessao.memoria as MemoriaSessao | null) ?? {};
+  const textos = textosDoTipo(escolhida.tipo, configuracao);
+  const usadas = memoria.variacoesUsadas?.[escolhida.tipo] ?? [];
+  const variacao = escolherSemRepetir(textos.length, usadas);
+  const frases = configuracao.frasesDeLigacao?.length ? configuracao.frasesDeLigacao : FRASES_DE_LIGACAO_PADRAO;
+  const ligacoesUsadas = memoria.ligacoesUsadas ?? [];
+  const indiceLigacao = ultimaMensagem?.tipo === "RESULTADO" ? escolherSemRepetir(frases.length, ligacoesUsadas) : null;
+  const daLoja = await lerMemoriaDaLoja(contexto.contaId);
+  const apresentada = apresentarPergunta(comMemoria(escolhida, sessao, daLoja), configuracao, {
+    variacao,
+    ligacao: indiceLigacao == null ? null : frases[indiceLigacao],
+  });
   const repetida = ultimaMensagem?.tipo === "PERGUNTA" && ultimaMensagem.perguntaChave === apresentada.chave;
+  if (!repetida) {
+    const novasVariacoes = usadas.length + 1 >= textos.length ? [] : [...usadas, variacao];
+    const novasLigacoes =
+      indiceLigacao == null ? ligacoesUsadas : ligacoesUsadas.length + 1 >= frases.length ? [] : [...ligacoesUsadas, indiceLigacao];
+    await salvarMemoriaSessao(sessao, {
+      ...memoria,
+      variacoesUsadas: { ...(memoria.variacoesUsadas ?? {}), [escolhida.tipo]: novasVariacoes },
+      ligacoesUsadas: novasLigacoes,
+    });
+  }
   const mensagem = repetida
     ? null
     : await registrar(sessao.id, {
@@ -567,24 +601,98 @@ export async function confirmar(contexto: ContextoAgente, entrada: EntradaConfir
       ? await prisma.fornecedor.findUnique({ where: { id: String(depois.fornecedorId) }, select: { id: true, nome: true } })
       : null;
     if (fornecedor) {
-      sessao.memoria = { ...((sessao.memoria as MemoriaSessao | null) ?? {}), ultimoFornecedor: fornecedor } as Prisma.JsonValue;
-      await prisma.sessaoAgente.update({ where: { id: sessao.id }, data: { memoria: sessao.memoria as Prisma.InputJsonValue } });
+      await salvarMemoriaSessao(sessao, { ...((sessao.memoria as MemoriaSessao | null) ?? {}), ultimoFornecedor: fornecedor });
+      await lembrar(contexto.contaId, "fornecedorPreferido", fornecedor).catch(() => undefined);
+    }
+  }
+
+  for (const a of aplicadas) {
+    const operacao = a.operacao as unknown as OperacaoAgente;
+    if (operacao.tipo === "ALIQUOTA_MES") {
+      await lembrar(contexto.contaId, "aliquota", { competencia: operacao.competencia, aliquota: operacao.aliquota }).catch(() => undefined);
+    }
+    if (operacao.tipo === "VINCULO_FORNECEDOR" && (operacao.multiplicador ?? 1) > 1) {
+      await lembrar(contexto.contaId, "unidadeCompra", { multiplicador: operacao.multiplicador as number }).catch(() => undefined);
     }
   }
 
   const linhas = aplicadas.length === 0 ? "Mantive como estava." : `Salvei ${aplicadas.length === 1 ? "a alteração" : `${aplicadas.length} alterações`}.`;
+  const efeito = aplicadas.length > 0 && falhas.length === 0 ? await efeitoNaMargem(contexto, aplicadas).catch(() => null) : null;
   const resultado = await registrar(sessao.id, {
     autor: "AGENTE",
     tipo: "RESULTADO",
-    conteudo: falhas.length > 0 ? `${linhas} Mas uma parte falhou: ${falhas[0]}` : linhas,
+    conteudo: falhas.length > 0 ? `${linhas} Mas uma parte falhou: ${falhas[0]}` : efeito ? `${linhas} ${efeito}` : linhas,
     dados: { propostaId: entrada.propostaId, alteracoes: aplicadas.map((a) => a.id), tipos: resumoDeItens(aplicadas), podeDesfazer: aplicadas.length > 0 },
     perguntaChave,
   });
   resposta.mensagens.push(resultado);
 
+  if (aplicadas.length > 0) {
+    const memoria = (sessao.memoria as MemoriaSessao | null) ?? {};
+    const resumo = { ...(memoria.resumo ?? {}) };
+    for (const a of aplicadas) {
+      const tipoOperacao = (a.operacao as unknown as OperacaoAgente).tipo;
+      resumo[tipoOperacao] = (resumo[tipoOperacao] ?? 0) + 1;
+    }
+    const confirmadas = (memoria.confirmadas ?? 0) + 1;
+    await salvarMemoriaSessao(sessao, { ...memoria, resumo, confirmadas });
+    if (confirmadas % RESPOSTAS_POR_RESUMO === 0) {
+      const texto = textoDoResumo(resumo);
+      if (texto) resposta.mensagens.push(await registrar(sessao.id, { autor: "AGENTE", tipo: "TEXTO", conteudo: texto }));
+    }
+  }
+
   const continuacao = await comProxima(contexto, sessao, configuracao, resposta);
   if (!continuacao.pergunta && continuacao.percentual >= 100) return concluir(contexto, sessao, configuracao, continuacao);
   return continuacao;
+}
+
+export const RESPOSTAS_POR_RESUMO = 5;
+
+const ROTULO_RESUMO: Record<string, [string, string]> = {
+  CUSTO: ["custo", "custos"],
+  PRECO: ["preço", "preços"],
+  EAN: ["código de barras", "códigos de barras"],
+  VINCULO_FORNECEDOR: ["fornecedor ligado", "fornecedores ligados"],
+  PRINCIPAL: ["fornecedor principal", "fornecedores principais"],
+  PRAZO_FORNECEDOR: ["prazo de entrega", "prazos de entrega"],
+  CONFIGURACAO: ["ajuste da loja", "ajustes da loja"],
+  DESPESA_FIXA: ["despesa fixa", "despesas fixas"],
+  VINCULO_ANUNCIO: ["anúncio ligado", "anúncios ligados"],
+  PRODUTO_NOVO: ["produto cadastrado", "produtos cadastrados"],
+  ALIQUOTA_MES: ["alíquota do mês", "alíquotas do mês"],
+  PREFERENCIA_LOJA: ["preferência da loja", "preferências da loja"],
+};
+
+export function textoDoResumo(resumo: Record<string, number>): string | null {
+  const partes = Object.entries(resumo)
+    .filter(([tipo, n]) => n > 0 && ROTULO_RESUMO[tipo])
+    .map(([tipo, n]) => `${n} ${ROTULO_RESUMO[tipo][n === 1 ? 0 : 1]}`);
+  if (partes.length === 0) return null;
+  const lista = partes.length === 1 ? partes[0] : `${partes.slice(0, -1).join(", ")} e ${partes.at(-1)}`;
+  return `Até aqui nesta conversa: ${lista}. Isso já entrou nos números do Financeiro.`;
+}
+
+async function efeitoNaMargem(contexto: ContextoAgente, aplicadas: AlteracaoAgente[]): Promise<string | null> {
+  const produtoIds = [
+    ...new Set(
+      aplicadas.flatMap((a) => {
+        const operacao = a.operacao as unknown as OperacaoAgente;
+        return (operacao.tipo === "CUSTO" || operacao.tipo === "PRECO") && "produtoId" in operacao ? [operacao.produtoId] : [];
+      })
+    ),
+  ].slice(0, 3);
+  if (produtoIds.length === 0) return null;
+  const [margens, produtos] = await Promise.all([
+    calcularMargensDosAnuncios(contexto.contaId, { produtoIds }),
+    prisma.produto.findMany({ where: { id: { in: produtoIds }, userId: contexto.contaId }, select: { id: true, nome: true } }),
+  ]);
+  const frases = produtos.flatMap((produto) => {
+    const ativa = (margens.porProduto.get(produto.id) ?? []).find((m) => m.mlStatus === "active" && m.margemAntesAdsPercentual != null);
+    if (!ativa) return [];
+    return [`Margem do ${produto.nome}: ${((ativa.margemAntesAdsPercentual ?? 0) * 100).toFixed(1).replace(".", ",")}%.`];
+  });
+  return frases.length > 0 ? `Pronto. ${frases.join(" ")}` : null;
 }
 
 async function concluir(

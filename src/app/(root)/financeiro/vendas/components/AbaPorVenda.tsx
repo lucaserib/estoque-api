@@ -1,4 +1,6 @@
 "use client";
+import { OrigemDoValor } from "@/components/ui/OrigemDoValor";
+import type { MemoriaCalculo } from "@/modules/financeiro/dominio/memoria";
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -48,6 +50,7 @@ interface CalculoVenda {
   semFrete: boolean;
   aguardandoDetalhes: boolean;
   semVinculo: boolean;
+  memoria?: MemoriaCalculo;
 }
 
 interface VendaLista {
@@ -460,7 +463,9 @@ export function AbaPorVenda() {
                         <DataTableCell numeric>{c.semFrete ? "-" : moeda(c.receitaFrete < 0 ? -c.receitaFrete : c.frete)}</DataTableCell>
                         <DataTableCell numeric>{c.semCusto ? "-" : moeda(c.cmv)}</DataTableCell>
                         <DataTableCell numeric emphasis>
-                          <span className={c.margemContribuicao < 0 ? "text-destructive-text" : undefined}>{moeda(c.margemContribuicao)}</span>
+                          <OrigemDoValor memoria={c.memoria}>
+                            <span className={c.margemContribuicao < 0 ? "text-destructive-text" : undefined}>{moeda(c.margemContribuicao)}</span>
+                          </OrigemDoValor>
                           <div className="text-[11px] text-faint">{percentual(c.margemContribuicaoPercentual)}</div>
                         </DataTableCell>
                       </DataTableRow>
@@ -503,7 +508,12 @@ export function AbaPorVenda() {
                     ...(detalhe.calculo.receitaFrete !== 0
                       ? [{ rotulo: detalhe.calculo.receitaFrete < 0 ? "(−) Frete descontado do faturamento" : "(+) Frete pago pelo comprador", valor: detalhe.calculo.receitaFrete }]
                       : []),
-                    { rotulo: "(−) Imposto estimado", valor: -detalhe.calculo.imposto },
+                    {
+                      rotulo: detalhe.calculo.memoria?.parcelas.find((p) => p.rotulo === "imposto")?.fonte
+                        ? `(−) Imposto: ${detalhe.calculo.memoria.parcelas.find((p) => p.rotulo === "imposto")!.fonte}`
+                        : "(−) Imposto estimado",
+                      valor: -detalhe.calculo.imposto,
+                    },
                     { rotulo: "(−) Tarifas", valor: -detalhe.calculo.tarifa },
                     ...(detalhe.calculo.frete !== 0 || detalhe.calculo.receitaFrete === 0 ? [{ rotulo: "(−) Frete", valor: -detalhe.calculo.frete }] : []),
                     ...(detalhe.calculo.ads > 0 ? [{ rotulo: "(−) Publicidade", valor: -detalhe.calculo.ads }] : []),
@@ -517,7 +527,8 @@ export function AbaPorVenda() {
                   <tr className="font-semibold">
                     <td className="py-2">Margem de contribuição</td>
                     <td className={`py-2 text-right tabular-nums ${detalhe.calculo.margemContribuicao < 0 ? "text-destructive-text" : "text-success-text"}`}>
-                      {moeda(detalhe.calculo.margemContribuicao)} · {percentual(detalhe.calculo.margemContribuicaoPercentual)}
+                      <OrigemDoValor memoria={detalhe.calculo.memoria}>{moeda(detalhe.calculo.margemContribuicao)}</OrigemDoValor> ·{" "}
+                      {percentual(detalhe.calculo.margemContribuicaoPercentual)}
                     </td>
                   </tr>
                 </tbody>

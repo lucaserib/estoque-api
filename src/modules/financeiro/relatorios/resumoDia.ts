@@ -8,8 +8,7 @@ import {
   buscarVendasParaCalculo,
   calcularIndicadores,
   obterConfigRelatorio,
-  type Indicadores,
-} from "./motor";
+  type Indicadores, chaveConfigImposto } from "./motor";
 
 const DIA_MS = 24 * 60 * 60 * 1000;
 
@@ -110,7 +109,7 @@ export async function gerarResumoDia(
 ): Promise<ResumoDia> {
   const dia = inicioDoDia(algumInstanteDoDia);
   const config = await obterConfigRelatorio(userId);
-  const chave = `resumo-dia:${dia.toISOString()}:${canal ?? "todos"}:${config.modoFaturamento}:${config.aliquotaImposto}`;
+  const chave = `resumo-dia:${dia.toISOString()}:${canal ?? "todos"}:${config.modoFaturamento}:${chaveConfigImposto(config)}`;
 
   return comCacheFinanceiro(userId, chave, async () => {
     const filtros = { canal };
@@ -197,7 +196,7 @@ export async function gerarResumoPeriodo(
   canal?: CanalVenda
 ): Promise<ResumoPeriodo> {
   const config = await obterConfigRelatorio(userId);
-  const chave = `resumo-periodo:${desde.toISOString()}:${ate.toISOString()}:${canal ?? "todos"}:${config.modoFaturamento}:${config.aliquotaImposto}`;
+  const chave = `resumo-periodo:${desde.toISOString()}:${ate.toISOString()}:${canal ?? "todos"}:${config.modoFaturamento}:${chaveConfigImposto(config)}`;
 
   return comCacheFinanceiro(userId, chave, async () => {
     const filtros = { canal };
@@ -283,7 +282,7 @@ export async function gerarSerieDiaria(
   canal?: CanalVenda
 ): Promise<PontoSerieDiaria[]> {
   const config = await obterConfigRelatorio(userId);
-  const chave = `serie-diaria:${desde.toISOString()}:${ate.toISOString()}:${canal ?? "todos"}:${config.modoFaturamento}:${config.aliquotaImposto}`;
+  const chave = `serie-diaria:${desde.toISOString()}:${ate.toISOString()}:${canal ?? "todos"}:${config.modoFaturamento}:${chaveConfigImposto(config)}`;
 
   return comCacheFinanceiro(userId, chave, async () => {
     const agora = new Date();

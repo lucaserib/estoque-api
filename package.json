@@ -20,6 +20,7 @@
     "setup:https": "node scripts/setup-https.js",
     "sync:ngrok": "node scripts/sync-ngrok.js",
     "test:auth": "node scripts/test-auth-domain.js",
+    "diagnostico:ciclo19": "ts-node -r tsconfig-paths/register --transpile-only --compiler-options '{\"module\":\"CommonJS\"}' scripts/diagnostico-ciclo19.ts",
     "avaliar:agente": "ts-node -r tsconfig-paths/register --transpile-only --compiler-options '{\"module\":\"CommonJS\"}' scripts/avaliar-agente.ts"
   },
   "prisma": {

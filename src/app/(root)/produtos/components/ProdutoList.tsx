@@ -1,11 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Loader2, Search, Truck, X } from "lucide-react";
 import type { Produto } from "../types";
 import type { Pendencia } from "@/lib/pendencias";
+import { ESTADOS_PRODUTO, ROTULO_ESTADO, type EstadoProduto } from "@/modules/catalogo/estadosProduto";
 import { FULL_ARMAZEM_NOME } from "@/lib/estoque";
 import {
   DataTable,
@@ -50,13 +52,17 @@ interface ItemLista {
   componentes: Array<{ produtoId: string; nome: string; sku: string; quantidade: number }>;
   kitsMontaveis: number | null;
   pendencias: Pendencia[];
+  estado: EstadoProduto | null;
+  estadoMotivo: string | null;
+  inativoNoBling: boolean;
+  foraDeLinha: boolean;
 }
 
 interface RespostaLista {
   itens: ItemLista[];
   total: number;
   temMais: boolean;
-  contagens: { produtos: number; kits: number; inativos: number };
+  contagens: { produtos: number; kits: number; inativos: number; porEstado?: Partial<Record<EstadoProduto, number>> };
   fornecedores: Array<{ id: string; nome: string }>;
   pendenciasPorCodigo: Record<string, number>;
 }
@@ -117,6 +123,8 @@ export default function ProdutoList({ aba, versao, onDelete, onContagens }: Prod
   const [estoque, setEstoque] = useState("all");
   const [fornecedorId, setFornecedorId] = useState("all");
   const [ml, setMl] = useState("all");
+  const [estadoCiclo, setEstadoCiclo] = useState<string>("all");
+  const [porEstado, setPorEstado] = useState<Partial<Record<EstadoProduto, number>>>({});
   const [ordem, setOrdem] = useState("relevancia");
 
   const [itens, setItens] = useState<ItemLista[]>([]);
@@ -157,8 +165,30 @@ export default function ProdutoList({ aba, versao, onDelete, onContagens }: Prod
     if (fornecedorId !== "all") p.set("fornecedorId", fornecedorId);
     if (ml !== "all") p.set("ml", ml);
     if (pendencia) p.set("pendencia", pendencia);
+    if (estadoCiclo !== "all") p.set("estado", estadoCiclo);
     return p;
-  }, [aba, buscaAtrasada, estoque, fornecedorId, ml, ordem, pendencia]);
+  }, [aba, buscaAtrasada, estoque, fornecedorId, ml, ordem, pendencia, estadoCiclo]);
+
+  const alternarForaDeLinha = useCallback(async (id: string, foraDeLinha: boolean) => {
+    const resposta = await fetch(`/api/produtos/${id}/fora-de-linha`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ foraDeLinha }),
+    });
+    const corpo = await resposta.json().catch(() => null);
+    if (!resposta.ok) {
+      toast.error(corpo?.error ?? "Não foi possível mudar o produto.");
+      return;
+    }
+    toast.success(foraDeLinha ? "Produto marcado como fora de linha. Sai da reposição, das pendências e do Kubo." : "Produto voltou para a linha.");
+    setItens((atual) =>
+      atual.map((item) =>
+        item.id === id
+          ? { ...item, foraDeLinha, estado: foraDeLinha ? "FORA_DE_LINHA" : null, estadoMotivo: foraDeLinha ? "Você marcou este produto como fora de linha." : null }
+          : item
+      )
+    );
+  }, []);
 
   const buscarPagina = useCallback(
     async (numero: number) => {
@@ -180,6 +210,7 @@ export default function ProdutoList({ aba, versao, onDelete, onContagens }: Prod
         setPendenciasPorCodigo(body.pendenciasPorCodigo);
         setErro(null);
         onContagensRef.current?.(body.contagens);
+        setPorEstado(body.contagens.porEstado ?? {});
       } catch (e) {
         if (id === requisicao.current) setErro(e instanceof Error ? e.message : "Erro ao carregar produtos.");
       } finally {
@@ -301,6 +332,20 @@ export default function ProdutoList({ aba, versao, onDelete, onContagens }: Prod
             onChange={(e) => setBusca(e.target.value)}
           />
         </div>
+        <Select value={estadoCiclo} onValueChange={setEstadoCiclo}>
+          <SelectTrigger className="h-9 w-[170px]" aria-label="Filtrar por estado do produto">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todos os estados</SelectItem>
+            {ESTADOS_PRODUTO.map((e) => (
+              <SelectItem key={e} value={e}>
+                {ROTULO_ESTADO[e]}
+                {porEstado[e] != null ? ` (${porEstado[e]})` : ""}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
         <Select value={estoque} onValueChange={setEstoque}>
           <SelectTrigger className="h-9 w-[150px]">
             <SelectValue />
@@ -507,6 +552,11 @@ export default function ProdutoList({ aba, versao, onDelete, onContagens }: Prod
                     armazens={armazens}
                     selected={selecionados.has(item.id)}
                     pendencias={item.pendencias}
+                    estado={item.estado}
+                    estadoMotivo={item.estadoMotivo}
+                    inativoNoBling={item.inativoNoBling}
+                    foraDeLinha={item.foraDeLinha}
+                    onAlternarForaDeLinha={alternarForaDeLinha}
                     onToggleSelected={alternarSelecao}
                     onDelete={(id) => onDelete({ id, nome: item.nome })}
                     onEdit={(p) => abrir("editar", p)}

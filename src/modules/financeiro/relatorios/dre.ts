@@ -1,7 +1,7 @@
 import { CanalVenda } from "@prisma/client";
 import { inicioDoMes, fimDoMes, type Competencia } from "../dominio/periodo";
 import { comCacheFinanceiro } from "./cache";
-import { calcularIndicadores, obterConfigRelatorio, type Indicadores, type LinhaCategoria } from "./motor";
+import { calcularIndicadores, obterConfigRelatorio, type Indicadores, type LinhaCategoria, chaveConfigImposto } from "./motor";
 
 function instanteDoMes(competencia: Competencia): Date {
   return new Date(Date.UTC(competencia.ano, competencia.mes - 1, 15, 12, 0, 0));
@@ -101,7 +101,7 @@ export async function gerarDre(
 ): Promise<RelatorioDre> {
   const config = await obterConfigRelatorio(userId);
   const quantidade = Math.max(1, Math.min(quantidadeDeMeses, 12));
-  const chave = `dre:${ate.ano}-${ate.mes}:${quantidade}:${filtros.canal ?? "todos"}:${filtros.contaCanalId ?? "todas"}:${config.modoFaturamento}:${config.aliquotaImposto}:${config.regimeTributario}:${config.usarImpostoEstimado}`;
+  const chave = `dre:${ate.ano}-${ate.mes}:${quantidade}:${filtros.canal ?? "todos"}:${filtros.contaCanalId ?? "todas"}:${config.modoFaturamento}:${chaveConfigImposto(config)}:${config.regimeTributario}:${config.usarImpostoEstimado}`;
 
   return comCacheFinanceiro(userId, chave, async () => {
     const competencias: Competencia[] = [];

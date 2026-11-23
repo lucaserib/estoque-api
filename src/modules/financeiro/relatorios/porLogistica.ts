@@ -1,6 +1,6 @@
 import { CanalVenda } from "@prisma/client";
 import { comCacheFinanceiro } from "./cache";
-import { agruparVendas, buscarVendasParaCalculo, obterConfigRelatorio } from "./motor";
+import { agruparVendas, buscarVendasParaCalculo, obterConfigRelatorio, chaveConfigImposto } from "./motor";
 
 export interface ResumoLogistica {
   logistica: string;
@@ -40,7 +40,7 @@ export async function calcularResumoPorLogistica(
   canal?: CanalVenda
 ): Promise<ResumoLogistica[]> {
   const config = await obterConfigRelatorio(userId);
-  const chave = `por-logistica:${desde.toISOString()}:${ate.toISOString()}:${canal ?? "todos"}:${config.modoFaturamento}:${config.aliquotaImposto}`;
+  const chave = `por-logistica:${desde.toISOString()}:${ate.toISOString()}:${canal ?? "todos"}:${config.modoFaturamento}:${chaveConfigImposto(config)}`;
 
   return comCacheFinanceiro(userId, chave, async () => {
     const vendas = await buscarVendasParaCalculo(userId, desde, ate, { canal });

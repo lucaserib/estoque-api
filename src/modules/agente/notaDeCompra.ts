@@ -5,7 +5,17 @@ import { prisma } from "@/lib/prisma";
 import { buscarFornecedoresParecidos, cnpjSomenteDigitos, NOTA_MAXIMA_FORNECEDOR_PARECIDO } from "@/modules/cadastro/fornecedores";
 import { formatarReais } from "./formato";
 import { montarFila } from "./fila";
-import { type CasamentoItem, MAXIMO_ARQUIVOS, NfeInvalidaError, type NotaFiscalCompra, TAMANHO_MAXIMO_XML, casarItens, lerNfe } from "./nfe";
+import {
+  type CasamentoItem,
+  type ItemNfe,
+  MAXIMO_ARQUIVOS,
+  NfeInvalidaError,
+  type NotaFiscalCompra,
+  TAMANHO_MAXIMO_XML,
+  casarItens,
+  lerNfe,
+  temCustosAlemDoProduto,
+} from "./nfe";
 import { type ItemPlano, type OperacaoAgente, planejarOperacao } from "./operacoes";
 import {
   ErroAgente,
@@ -18,6 +28,23 @@ import {
   sessaoDoUsuario,
 } from "./sessao";
 import type { ContextoAgente } from "./tipos";
+
+const MAXIMO_LINHAS_DE_COMPOSICAO = 8;
+
+export function textoDaComposicao(item: ItemNfe): string {
+  const c = item.composicao;
+  const unidades = item.quantidade * item.multiplicador;
+  const partes = [`${formatarReais(c.produtos)} de produto`];
+  if (c.frete) partes.push(`${formatarReais(c.frete)} de frete`);
+  if (c.seguro) partes.push(`${formatarReais(c.seguro)} de seguro`);
+  if (c.outras) partes.push(`${formatarReais(c.outras)} de outras despesas`);
+  if (c.ipi) partes.push(`${formatarReais(c.ipi)} de IPI`);
+  if (c.icmsSt) partes.push(`${formatarReais(c.icmsSt)} de ICMS ST`);
+  const desconto = c.desconto ? `, menos ${formatarReais(c.desconto)} de desconto` : "";
+  return `${item.descricao}: ${partes.join(" + ")}${desconto}, em ${unidades} ${unidades === 1 ? "unidade" : "unidades"}: ${formatarReais(
+    item.custoUnitarioCentavos
+  )} cada.`;
+}
 
 export interface ArquivoXml {
   nome: string;
@@ -120,6 +147,7 @@ export async function processarNotasDeCompra(
   let casados = 0;
   const avisos: string[] = [];
   const chaves: string[] = [];
+  const composicoes: string[] = [];
 
   for (const arquivo of entrada.arquivos) {
     let nota: NotaFiscalCompra;
@@ -134,6 +162,7 @@ export async function processarNotasDeCompra(
     const casamentos = await casarItens(contexto.contaId, nota, fornecedor?.id ?? null);
     totalItens += casamentos.length;
     casados += casamentos.filter((c) => c.produto).length;
+    for (const { item } of casamentos) if (temCustosAlemDoProduto(item.composicao)) composicoes.push(textoDaComposicao(item));
     avisos.push(...(await avisosDosCustos(contexto.contaId, casamentos)));
     const { porProduto, pendencias } = operacoesDaNota(nota, fornecedor, casamentos);
     for (const operacao of [...[...porProduto.values()].flat(), ...pendencias]) {
@@ -148,7 +177,15 @@ export async function processarNotasDeCompra(
       : `Achei ${totalItens} ${totalItens === 1 ? "item" : "itens"}. ${casados} ${casados === 1 ? "casou" : "casaram"} com seus produtos.${
           totalItens > casados ? ` Os outros ${totalItens - casados} eu pergunto depois, um por um.` : ""
         }`;
-  const falas = [resumo, ...recusadas.map((r) => `Não usei ${r}`)].join("\n");
+  const linhasDeComposicao =
+    composicoes.length > 0
+      ? [
+          "O custo de cada unidade leva o que a nota cobrou além do produto:",
+          ...composicoes.slice(0, MAXIMO_LINHAS_DE_COMPOSICAO),
+          ...(composicoes.length > MAXIMO_LINHAS_DE_COMPOSICAO ? [`E mais ${composicoes.length - MAXIMO_LINHAS_DE_COMPOSICAO} itens do mesmo jeito.`] : []),
+        ]
+      : [];
+  const falas = [resumo, ...linhasDeComposicao, ...recusadas.map((r) => `Não usei ${r}`)].join("\n");
   resposta.mensagens.push(
     await registrar(sessao.id, { autor: "CLIENTE", tipo: "TEXTO", conteudo: `Enviei ${entrada.arquivos.length} ${entrada.arquivos.length === 1 ? "nota" : "notas"} de compra.`, canal: "FORMULARIO" })
   );

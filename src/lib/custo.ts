@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { CustoOrigem } from "@prisma/client";
+import { custoUnitarioParaMedia } from "@/modules/compras/custoEfetivo";
 
 const PEDIDOS_CONSIDERADOS = 10;
 
@@ -26,7 +27,7 @@ async function mediaPonderadaPedidosCompra(
       produto: { sku, userId },
       pedido: { userId, status: "confirmado" },
     },
-    select: { custo: true, quantidade: true, multiplicador: true },
+    select: { custo: true, custoUnitarioEfetivo: true, quantidade: true, multiplicador: true },
     orderBy: { pedido: { dataConclusao: "desc" } },
     take: PEDIDOS_CONSIDERADOS,
   });
@@ -35,7 +36,7 @@ async function mediaPonderadaPedidosCompra(
 
   const custoTotal = compras.reduce(
     (soma, compra) =>
-      soma + compra.custo * compra.quantidade * (compra.multiplicador || 1),
+      soma + custoUnitarioParaMedia(compra) * compra.quantidade * (compra.multiplicador || 1),
     0
   );
   const quantidadeTotal = compras.reduce(

@@ -13,6 +13,7 @@ export interface ItemVendaEntrada {
 export interface VendaEntrada {
   freteTotal: number | null;
   adsAtribuido: number;
+  outrasTarifas?: number;
 }
 
 export interface ContextoCalculoVenda {
@@ -26,6 +27,7 @@ export interface ItemVendaResultado {
   descontoVendedor: number;
   imposto: number;
   tarifa: number | null;
+  outrasTarifas: number;
   freteRateado: number | null;
   adsRateado: number;
   cmv: number | null;
@@ -39,6 +41,7 @@ export interface ResultadoVenda {
   descontoVendedor: number;
   imposto: number;
   tarifa: number | null;
+  outrasTarifas: number;
   freteVendedor: number | null;
   adsAtribuido: number;
   cmv: number | null;
@@ -115,12 +118,14 @@ function calcularItem(
   item: ItemVendaEntrada,
   contexto: ContextoCalculoVenda,
   freteRateado: number | null,
-  adsRateado: number
+  adsRateado: number,
+  outrasTarifasRateadas: number
 ): ItemVendaResultado {
   const faturamentoBruto = item.precoUnitario * item.quantidade;
   const descontoVendedor = item.descontoVendedorTotal;
   const imposto = Math.round(faturamentoBruto * contexto.aliquotaImposto);
   const cmv = item.custoUnitario == null ? null : item.custoUnitario * item.quantidade;
+  const tarifa = item.tarifaTotal;
 
   const faltando: string[] = [];
   if (item.tarifaTotal == null) faltando.push("SEM_TARIFA");
@@ -133,7 +138,7 @@ function calcularItem(
         faturamentoBruto,
         descontoVendedor,
         imposto,
-        tarifa: item.tarifaTotal as number,
+        tarifa: (tarifa as number) + outrasTarifasRateadas,
         frete: freteRateado as number,
         ads: adsRateado,
         cmv: cmv as number,
@@ -146,7 +151,8 @@ function calcularItem(
     faturamentoBruto,
     descontoVendedor,
     imposto,
-    tarifa: item.tarifaTotal,
+    tarifa,
+    outrasTarifas: outrasTarifasRateadas,
     freteRateado,
     adsRateado,
     cmv,
@@ -166,9 +172,10 @@ export function calcularResultadoVenda(
       ? itens.map(() => null)
       : ratearCustoVendaPorItem(venda.freteTotal, itens);
   const adsRateadoPorItem = ratearCustoVendaPorItem(venda.adsAtribuido, itens);
+  const outrasTarifasPorItem = ratearCustoVendaPorItem(venda.outrasTarifas ?? 0, itens);
 
   const itensResultado = itens.map((item, i) =>
-    calcularItem(item, contexto, freteRateadoPorItem[i], adsRateadoPorItem[i])
+    calcularItem(item, contexto, freteRateadoPorItem[i], adsRateadoPorItem[i], outrasTarifasPorItem[i])
   );
 
   const completo = itensResultado.every((i) => i.completo);
@@ -184,6 +191,7 @@ export function calcularResultadoVenda(
     tarifa: algumTarifaFaltando
       ? null
       : itensResultado.reduce((s, i) => s + (i.tarifa as number), 0),
+    outrasTarifas: venda.outrasTarifas ?? 0,
     freteVendedor: venda.freteTotal,
     adsAtribuido: venda.adsAtribuido,
     cmv: algumCustoFaltando

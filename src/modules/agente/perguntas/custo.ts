@@ -10,7 +10,9 @@ import {
   centavosSchema,
   diasSchema,
   idSchema,
+  impactoDoCustoFaltando,
   intencaoSemValor,
+  lotesDeCustoPorFornecedor,
   maisRelevantes,
   nomeSchema,
   perguntaDeProduto,
@@ -49,13 +51,15 @@ export const tipoCusto: TipoPergunta = {
   botoesPadrao: { "ultimo-pedido": "{valor} do último pedido", fornecedor: "{valor} do fornecedor", ...ROTULOS_FINAIS },
   variaveisDisponiveis: ["produto", "sku", "n", "vendas"],
   gerar(dados) {
-    const candidatos = dados.produtos.filter((p) => !p.isKit && p.pendencias.includes("SEM_CUSTO"));
+    const emLote = new Set(lotesDeCustoPorFornecedor(dados).flatMap((l) => l.produtos.map((p) => p.id)));
+    const candidatos = dados.produtos.filter((p) => !p.isKit && p.pendencias.includes("SEM_CUSTO") && !emLote.has(p.id));
     return maisRelevantes(dados, candidatos).map((produto) => {
       const principal = produto.fornecedores.find((f) => f.principal) ?? produto.fornecedores[0];
       return perguntaDeProduto("custo", dados, produto, {
         critica: true,
         variaveis: { vendas: textoDeVendas(produto.vendas30d) },
         apoio: {
+          impacto: impactoDoCustoFaltando(dados, produto, produto.ultimoCustoCompra ?? principal?.precoUnitario ?? null),
           ultimoCustoCompra: produto.ultimoCustoCompra,
           precoFornecedor: principal?.precoUnitario ?? null,
           precoVenda: produto.precoVenda ?? produto.anuncio?.preco ?? null,

@@ -125,6 +125,25 @@ enum RegimeTributario {
   REAL
 }
 
+enum AnexoSimples {
+  I
+  II
+  III
+  IV
+  V
+}
+
+enum OpcaoIbsCbs {
+  DENTRO_DAS
+  FORA_DAS
+  NAO_INFORMADO
+}
+
+enum OrigemAliquota {
+  CONTADOR
+  CALCULADA
+}
+
 enum CancelamentoCompetencia {
   VENDA
   CANCELAMENTO
@@ -141,6 +160,14 @@ enum ModoFaturamento {
   PRODUTOS_E_FRETE_COMPRADOR
   PRODUTOS_MENOS_FRETE
   PRODUTOS_E_FRETE_TOTAL
+}
+
+enum OrigemFreteComprador {
+  CUSTOS_ENVIO
+  PEDIDO_FRETE
+  PEDIDO_DIFERENCA
+  PAGAMENTO
+  DESCONHECIDO
 }
 
 enum FreteOrigem {
@@ -191,6 +218,11 @@ model User {
   subscription                   Subscription?
   invitationsSent                Invitation[]                    @relation("InvitationsSent")
   configuracaoGeral              ConfiguracaoGeral?
+  aliquotasMensais               AliquotaMensal[]
+  retratosFinanceiros            RetratoFinanceiroMensal[]
+  conferenciasMensais            ConferenciaMensal[]
+  campanhasAds                   CampanhaAds[]
+  preferenciasLoja               PreferenciaLoja[]
   onboardingProgresso            OnboardingProgresso?
   vendasCanal                    VendaCanal[]
   categoriasFinanceiras          CategoriaFinanceira[]
@@ -309,7 +341,15 @@ model ConfiguracaoGeral {
   prazoPagamentoPadraoDias          Int                     @default(30)
   blingContasAtivo                  Boolean                 @default(false)
   metaFaturamentoMensal             Int?
-  modoFaturamento                   ModoFaturamento         @default(PRODUTOS)
+  diasParaParado                    Int                     @default(90)
+  regrasAnuncios                    Json?
+  modoFaturamento                   ModoFaturamento         @default(PRODUTOS_E_FRETE_COMPRADOR)
+  anexoSimples                      AnexoSimples            @default(I)
+  uf                                String?
+  notaIncluiFrete                   Boolean                 @default(true)
+  opcaoIbsCbs2027                   OpcaoIbsCbs             @default(NAO_INFORMADO)
+  aliquotasPorTributo               Json?
+  aliquotasPorUfDestino             Json?
   nomeLoja                          String?
   logoUrl                           String?
   tema                              TemaPreferencia         @default(SISTEMA)
@@ -519,6 +559,7 @@ model Produto {
   custoAtualizadoEm      DateTime?
   precoVenda             Int?
   precoOrigem            PrecoOrigem?
+  precoBling             Int?
   blingId                String?
   imagemUrl              String?
   imagemThumbUrl         String?
@@ -532,6 +573,10 @@ model Produto {
   custoFreteManual       Int?
   custoEmbalagem         Int?
   ativo                  Boolean                @default(true)
+  inativoNoBling         Boolean                @default(false)
+  foraDeLinha            Boolean                @default(false)
+  foraDeLinhaEm          DateTime?
+  createdAt              DateTime               @default(now())
   componentes            Componente[]           @relation("KitToComponente")
   kitsComponentes        Componente[]           @relation("ProdutoToComponente")
   detalhesSaida          DetalhesSaida[]
@@ -666,6 +711,12 @@ model PedidoCompra {
   dataPrevista           DateTime?
   dataConclusao          DateTime?
   userId                 String
+  freteCompra            Int                    @default(0)
+  ipi                    Int                    @default(0)
+  icmsSt                 Int                    @default(0)
+  seguro                 Int                    @default(0)
+  outrasDespesas         Int                    @default(0)
+  desconto               Int                    @default(0)
   fornecedor             Fornecedor             @relation(fields: [fornecedorId], references: [id])
   user                   User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
   produtos               PedidoProduto[]
@@ -679,9 +730,10 @@ model PedidoProduto {
   pedidoId      Int
   produtoId     String
   quantidade    Int
-  custo         Int
-  multiplicador Int          @default(1)
-  pedido        PedidoCompra @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
+  custo                Int
+  multiplicador        Int          @default(1)
+  custoUnitarioEfetivo Int?
+  pedido               PedidoCompra @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
   produto       Produto      @relation(fields: [produtoId], references: [id], onDelete: Cascade)
 }
 
@@ -817,6 +869,7 @@ enum NotificationType {
   RESUMO_IA
   ASSINATURA
   EQUIPE
+  RECALCULO_FINANCEIRO
   CREDITOS_IA
   INDICACAO
   TAREFA
@@ -908,6 +961,10 @@ model VendaCanal {
   tarifaVenda              Int
   freteVendedor            Int?
   freteComprador           Int
+  freteOrigemComprador     OrigemFreteComprador   @default(DESCONHECIDO)
+  subsidioFreteMl          Int                    @default(0)
+  freteDiferencaPagamento  Int?
+  outrasTarifasMl          Int                    @default(0)
   impostoEstimado          Int
   adsAtribuido             Int
   cmv                      Int?
@@ -1118,6 +1175,103 @@ model FaturaCartao {
   @@map("faturas_cartao")
 }
 
+enum MomentoRetrato {
+  ANTES
+  DEPOIS
+}
+
+model RetratoFinanceiroMensal {
+  id                  String         @id @default(uuid())
+  userId              String
+  versao              Int
+  momento             MomentoRetrato
+  competencia         String
+  faturamento         Int
+  faturamentoComFrete Int
+  frete               Int
+  imposto             Int
+  custo               Int
+  margem              Int
+  lucro               Int
+  createdAt           DateTime       @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, versao, momento, competencia])
+  @@index([versao, momento])
+  @@map("retratos_financeiros_mensais")
+}
+
+model CampanhaAds {
+  id                  String   @id @default(uuid())
+  userId              String
+  contaCanalId        String
+  idExterno           String
+  nome                String
+  status              String
+  strategy            String?
+  roasAlvo            Float?
+  acosAlvo            Float?
+  orcamento           Int?
+  orcamentoAutomatico Boolean  @default(false)
+  atualizadaEm        DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([contaCanalId, idExterno])
+  @@index([userId])
+  @@map("campanhas_ads")
+}
+
+model PreferenciaLoja {
+  id           String   @id @default(uuid())
+  contaId      String
+  chave        String
+  valor        Json
+  origem       String   @default("AGENTE")
+  atualizadaEm DateTime @updatedAt
+
+  conta User @relation(fields: [contaId], references: [id], onDelete: Cascade)
+
+  @@unique([contaId, chave])
+  @@map("preferencias_loja")
+}
+
+model ConferenciaMensal {
+  id              String   @id @default(uuid())
+  userId          String
+  contaCanalId    String
+  competencia     String
+  faturamentoMl   Int
+  faturamentoApp  Int
+  pedidosFaltando Int
+  confere         Boolean
+  conferidaEm     DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([contaCanalId, competencia])
+  @@index([userId, competencia])
+  @@map("conferencias_mensais")
+}
+
+model AliquotaMensal {
+  id                String         @id @default(uuid())
+  userId            String
+  competencia       String
+  aliquota          Float
+  origem            OrigemAliquota @default(CONTADOR)
+  observacao        String?
+  dasPagoCentavos   Int?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, competencia])
+  @@map("aliquotas_mensais")
+}
+
 model GastoAdsCanal {
   id                String     @id @default(uuid())
   userId            String
@@ -1132,6 +1286,11 @@ model GastoAdsCanal {
   impressoes        Int?
   vendasAtribuidas  Int?
   receitaAtribuida  Int?
+  vendasDiretas     Int?
+  vendasIndiretas   Int?
+  valorDireto       Int?
+  valorIndireto     Int?
+  unidadesOrganicas Int?
   createdAt         DateTime   @default(now())
   updatedAt         DateTime   @updatedAt
 
@@ -1220,12 +1379,14 @@ model CobrancaPagamento {
   valor              Int
   estornado          Int      @default(0)
   destino            String?
+  origem             String   @default("")
+  classe             String   @default("")
   metadata           Json?
   createdAt          DateTime @default(now())
 
   venda VendaCanal @relation(fields: [vendaId], references: [id], onDelete: Cascade)
 
-  @@unique([vendaId, pagamentoExternoId, nome])
+  @@unique([vendaId, pagamentoExternoId, nome, origem])
   @@index([vendaId])
   @@map("cobrancas_pagamento")
 }

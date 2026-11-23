@@ -1,4 +1,5 @@
-import { StatusVendaCanal, Confianca } from "@prisma/client";
+import { StatusVendaCanal, Confianca, OrigemFreteComprador } from "@prisma/client";
+import { lerCustosEnvio } from "../../dominio/frete";
 import type { MLOrder } from "@/types/mercadolivre";
 import type {
   CustoEnvioNormalizado,
@@ -23,17 +24,11 @@ interface DescontosBruto {
 interface PagamentoBruto {
   id?: number | string;
   status?: string;
+  installments?: number;
+  shipping_cost?: number;
   transaction_amount?: number;
   transaction_amount_refunded?: number;
   money_release_date?: string | null;
-}
-
-interface CustoEnvioBruto {
-  senders?: Array<{
-    cost?: number;
-    compensation?: number;
-    compensations?: Array<{ amount?: number }>;
-  }>;
 }
 
 interface EnvioBruto {
@@ -170,13 +165,39 @@ function extrairPagamentoExternoId(payments: unknown): string | null {
   return aprovado?.id != null ? String(aprovado.id) : null;
 }
 
-export function extrairFreteComprador(pedido: Pick<MLOrder, "total_amount" | "paid_amount" | "shipping">): number {
-  if (typeof pedido.paid_amount === "number" && typeof pedido.total_amount === "number") {
-    return Math.max(0, Math.round((pedido.paid_amount - pedido.total_amount) * 100));
+export interface FreteCompradorDoPedido {
+  valor: number;
+  origem: OrigemFreteComprador;
+}
+
+export function extrairFreteCompradorComOrigem(
+  pedido: Pick<MLOrder, "total_amount" | "paid_amount" | "shipping" | "payments">
+): FreteCompradorDoPedido {
+  const pagamentos = listaPagamentos(pedido.payments);
+  const relevantes = pagamentos.filter((p) => p.status != null && STATUS_PAGAMENTO_RELEVANTE.has(p.status));
+  const base = relevantes.length > 0 ? relevantes : pagamentos;
+  if (base.some((p) => typeof p.shipping_cost === "number")) {
+    const soma = base.reduce((s, p) => s + (typeof p.shipping_cost === "number" ? p.shipping_cost : 0), 0);
+    return { valor: Math.max(0, Math.round(soma * 100)), origem: OrigemFreteComprador.PEDIDO_FRETE };
+  }
+  const parcelado = base.some((p) => typeof p.installments === "number" && p.installments > 1);
+  if (!parcelado && typeof pedido.paid_amount === "number" && typeof pedido.total_amount === "number") {
+    return {
+      valor: Math.max(0, Math.round((pedido.paid_amount - pedido.total_amount) * 100)),
+      origem: OrigemFreteComprador.PEDIDO_DIFERENCA,
+    };
   }
   const shipping = (pedido.shipping ?? {}) as Record<string, unknown>;
-  const custo = shipping.cost;
-  return typeof custo === "number" ? Math.round(custo * 100) : 0;
+  if (typeof shipping.cost === "number") {
+    return { valor: Math.round(shipping.cost * 100), origem: OrigemFreteComprador.PEDIDO_FRETE };
+  }
+  return { valor: 0, origem: OrigemFreteComprador.DESCONHECIDO };
+}
+
+export function extrairFreteComprador(
+  pedido: Pick<MLOrder, "total_amount" | "paid_amount" | "shipping"> & { payments?: MLOrder["payments"] }
+): number {
+  return extrairFreteCompradorComOrigem({ payments: undefined, ...pedido }).valor;
 }
 
 export function extrairValorEstornado(payments: unknown): number {
@@ -217,7 +238,10 @@ export function mapearPedido(
     logistica,
     envioExternoId,
     pagamentoExternoId: extrairPagamentoExternoId(pedido.payments),
-    freteComprador: extrairFreteComprador(pedido),
+    ...(() => {
+      const frete = extrairFreteCompradorComOrigem(pedido);
+      return { freteComprador: frete.valor, freteCompradorOrigem: frete.origem };
+    })(),
     valorEstornado: status === StatusVendaCanal.DEVOLVIDA_PARCIAL ? extrairValorEstornado(pedido.payments) : 0,
     descontoVendedorTotal: somarDescontoVendedor(descontosBrutos),
     descontoCusteadoPeloMlTotal: somarDescontoCusteadoPeloMl(descontosBrutos),
@@ -228,24 +252,17 @@ export function mapearPedido(
   };
 }
 
-export function mapearCustoEnvio(bruto: CustoEnvioBruto): CustoEnvioNormalizado {
-  const sender = bruto.senders?.[0];
-  if (!sender || typeof sender.cost !== "number") {
-    return { valor: null, confianca: Confianca.ESTIMADO };
+export function mapearCustoEnvio(bruto: unknown, mlUserIdVendedor?: string | null): CustoEnvioNormalizado {
+  const custos = lerCustosEnvio(bruto, mlUserIdVendedor);
+  if (custos.vendedor == null) {
+    return { valor: null, confianca: Confianca.ESTIMADO, bruto: custos.bruto, comprador: custos.comprador, vendedorIdentificado: false };
   }
-
-  const compensacao = Array.isArray(sender.compensations)
-    ? sender.compensations.reduce(
-        (soma, c) => soma + (typeof c.amount === "number" ? c.amount : 0),
-        0
-      )
-    : typeof sender.compensation === "number"
-      ? sender.compensation
-      : 0;
-
   return {
-    valor: Math.round((sender.cost - compensacao) * 100),
+    valor: custos.vendedor,
     confianca: Confianca.CONFIRMADO,
+    bruto: custos.bruto,
+    comprador: custos.comprador,
+    vendedorIdentificado: custos.vendedorIdentificado,
   };
 }
 

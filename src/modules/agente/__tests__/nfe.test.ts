@@ -39,3 +39,43 @@ describe("leitura da NF-e de compra", () => {
     expect(multiplicadorDoItem({ unidade: "UN", quantidade: 5, unidadeTributavel: "UN", quantidadeTributavel: 5, descricao: "COPO C/12" })).toBe(1);
   });
 });
+
+describe("custo da NF-e com frete, seguro, outras, desconto, IPI e ST (Ciclo 19)", () => {
+  it("soma tudo o que a nota cobrou no item e divide pelas unidades", async () => {
+    const { lerNfe } = await import("../nfe");
+    const nota = lerNfe(ler("nfe-com-ipi-st.xml"));
+    const [copo, tampa] = nota.itens;
+    expect(copo.composicao).toEqual({
+      produtos: 12400,
+      frete: 800,
+      seguro: 100,
+      outras: 50,
+      desconto: 400,
+      ipi: 620,
+      icmsSt: 612,
+      total: 12400 + 800 + 100 + 50 - 400 + 620 + 612,
+    });
+    expect(copo.custoUnitarioCentavos).toBe(Math.round(14182 / 10));
+    expect(tampa.multiplicador).toBe(12);
+    expect(tampa.composicao).toMatchObject({ produtos: 12000, frete: 720, ipi: 0, icmsSt: 0, total: 12720 });
+    expect(tampa.custoUnitarioCentavos).toBe(Math.round(12720 / 24));
+  });
+
+  it("nota sem custos extras mantém o custo do produto", async () => {
+    const { lerNfe, temCustosAlemDoProduto } = await import("../nfe");
+    const [item] = lerNfe(ler("nfe-3-itens.xml")).itens;
+    expect(item.custoUnitarioCentavos).toBe(1240);
+    expect(temCustosAlemDoProduto(item.composicao)).toBe(false);
+  });
+
+  it("a prévia mostra a composição do custo", async () => {
+    const { lerNfe } = await import("../nfe");
+    const { textoDaComposicao } = await import("../notaDeCompra");
+    const [copo] = lerNfe(ler("nfe-com-ipi-st.xml")).itens;
+    const texto = textoDaComposicao(copo);
+    expect(texto).toContain("de IPI");
+    expect(texto).toContain("de ICMS ST");
+    expect(texto).toContain("menos");
+    expect(texto).not.toMatch(/[—–]/);
+  });
+});

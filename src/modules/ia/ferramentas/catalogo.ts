@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { listarProdutos } from "@/modules/catalogo/listaProdutos";
 import { gerarDiagnostico } from "@/modules/controle/diagnostico";
 import { gerarLucroPorProduto } from "@/modules/financeiro/relatorios/lucroPorProduto";
+import { calcularMargensDosAnuncios } from "@/modules/financeiro/margemAnuncios";
 import { calcularTodasPendencias } from "@/services/pendenciasService";
 import { calcularReposicaoConta } from "@/services/reposicaoService";
 import { calcularSaudeAnuncios } from "@/services/saudeAnunciosService";
@@ -221,11 +222,12 @@ export async function lerDetalheProduto(
 
   const desde90 = new Date(contexto.agora.getTime() - 90 * DIA_MS);
   const desde30 = new Date(contexto.agora.getTime() - 30 * DIA_MS);
-  const [linhas30, linhas90, reposicao, pendencias] = await Promise.all([
+  const [linhas30, linhas90, reposicao, pendencias, margens] = await Promise.all([
     gerarLucroPorProduto(contexto.contaId, { desde: desde30, ate: contexto.agora }),
     gerarLucroPorProduto(contexto.contaId, { desde: desde90, ate: contexto.agora }),
     calcularReposicaoConta(contexto.contaId),
     calcularTodasPendencias(contexto.contaId),
+    calcularMargensDosAnuncios(contexto.contaId, { produtoIds: [produto.id], agora: contexto.agora }),
   ]);
   const vendas = (linhas: typeof linhas30) => {
     const linha = linhas.find((l) => l.produtoId === produto.id);
@@ -273,6 +275,17 @@ export async function lerDetalheProduto(
       logistica: a.mlLogisticType,
       tarifaVenda: reais(a.mlTarifaVenda),
       custoFrete: reais(a.mlCustoFrete),
+      ...(() => {
+        const m = margens.porAnuncio.get(a.mlItemId);
+        if (!m) return {};
+        return {
+          margemPorVendaAntesDeAds: m.margemAntesAds == null ? null : reais(m.margemAntesAds),
+          margemPorVendaDepoisDeAds: m.margemDepoisAds == null ? null : reais(m.margemDepoisAds),
+          margemPercentualAntesDeAds: percentual(m.margemAntesAdsPercentual),
+          margemFaltando: m.faltando,
+          margemEstimada: m.tarifa.confianca === "ESTIMADO" || m.frete.confianca === "ESTIMADO" || m.imposto.confianca === "ESTIMADO",
+        };
+      })(),
     })),
     vendas: { ultimos30Dias: vendas(linhas30), ultimos90Dias: vendas(linhas90) },
     reposicao: sugestao ? linhaReposicao(sugestao) : null,

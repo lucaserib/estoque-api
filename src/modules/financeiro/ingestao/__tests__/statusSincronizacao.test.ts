@@ -31,6 +31,12 @@ vi.mock("@/lib/prisma", () => ({
     },
   },
 }));
+const gravarRetratoMock = vi.fn(async () => true);
+vi.mock("../../recalculo/ciclo19", () => ({
+  VERSAO_RECALCULO_CICLO19: 11,
+  gravarRetrato: (...a: unknown[]) => gravarRetratoMock(...(a as [])),
+}));
+
 vi.mock("../fila", () => ({ enfileirarPeriodo: (...a: unknown[]) => enfileirarPeriodoMock(...(a as [])) }));
 vi.mock("../enriquecimento", () => ({
   filtroAguardandoDetalhes: (id: string) => ({ contaCanalId: id, enriquecidoEm: null, enriquecimentoTentativas: { lt: 5 } }),
@@ -45,6 +51,7 @@ beforeEach(() => {
   vendaRecente = null;
   webhookRecente = null;
   enfileirarPeriodoMock.mockClear();
+  gravarRetratoMock.mockClear();
 });
 
 describe("obterStatusSincronizacao", () => {
@@ -56,6 +63,15 @@ describe("obterStatusSincronizacao", () => {
     expect(prioridade).toBe(50);
     expect(forcar).toBe(true);
     expect(conta!.versaoDadosFinanceiros).toBe(VERSAO_DADOS_FINANCEIROS);
+    expect(gravarRetratoMock).toHaveBeenCalledTimes(1);
+    expect(gravarRetratoMock.mock.calls[0]).toEqual(expect.arrayContaining([11, "ANTES"]));
+  });
+
+  it("sem o retrato de antes, não reimporta: tenta de novo depois", async () => {
+    gravarRetratoMock.mockRejectedValueOnce(new Error("banco fora"));
+    await obterStatusSincronizacao("user-1");
+    expect(enfileirarPeriodoMock).not.toHaveBeenCalled();
+    expect(conta!.versaoDadosFinanceiros).toBeLessThan(VERSAO_DADOS_FINANCEIROS);
   });
 
   it("fica pendente enquanto houver tarefa ou venda aguardando detalhes, e mostra o mês sendo importado", async () => {
