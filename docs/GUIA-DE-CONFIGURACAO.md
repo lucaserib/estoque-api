@@ -6,12 +6,27 @@ Este guia cobre tudo o que precisa estar ligado para o Skubo funcionar inteiro e
 
 ## 1. Servidor (Vercel)
 
+### Domínio
+
+O endereço oficial é `https://www.skuboapp.com`. O `skuboapp.com` redireciona para ele (308) e o DNS fica no Squarespace. O e-mail da empresa é `contato@skuboapp.com`. Todo endereço cadastrado em painel externo usa o `www`, como nos exemplos deste guia.
+
+Troca do endereço antigo (`estoque-api-4iqj.vercel.app`), começada em 21/11/2026:
+
+- [x] Domínio no projeto da Vercel, com DNS e HTTPS funcionando e `skuboapp.com` redirecionando para `www.skuboapp.com`.
+- [ ] Google Cloud, na credencial OAuth: origem `https://www.skuboapp.com`, URI de redirecionamento `https://www.skuboapp.com/api/auth/callback/google` e `skuboapp.com` nos domínios autorizados da tela de consentimento. Sem isso, o login com Google no domínio novo dá `redirect_uri_mismatch`.
+- [ ] Mercado Livre: adicionar a URI de redirect `https://www.skuboapp.com/configuracoes` no mesmo aplicativo, sem tirar a antiga (seção 2). A conexão termina no domínio em que a pessoa está logada, então sem ela quem conecta pelo `www` não conclui.
+- [ ] Bling: trocar o link de redirecionamento do mesmo aplicativo para `https://www.skuboapp.com/api/bling/auth/callback` (seção 3). O retorno confere a sessão, então precisa ser no domínio em que a pessoa está logada.
+- Decisão de 21/11/2026: os aplicativos do ML, do Bling e do Mercado Pago continuam os mesmos, e as notificações do ML e do Bling seguem no endereço antigo. Contas já conectadas não percebem a troca (renovar o token não usa o endereço de retorno).
+- [ ] Vercel: `NEXT_PUBLIC_APP_URL=https://www.skuboapp.com`; `ML_REDIRECT_URI` e `BLING_REDIRECT_URI` no domínio novo, só depois de trocar nos painéis do ML e do Bling; apagar `NEXT_AUTH_URL` (nome errado, nada lê); novo deploy. `NEXTAUTH_URL` continua sem valor: assim o login vale nos dois domínios durante a troca.
+- [ ] Testar no domínio novo: login com Google, Conectar Mercado Livre e Conectar Bling.
+- [ ] Não redirecionar `estoque-api-4iqj.vercel.app` enquanto as notificações do ML ou do Bling apontarem para ele: o ML e o Bling podem não seguir redirecionamento e as vendas e mudanças de estoque deixariam de chegar. Para aposentar o endereço antigo, primeiro trocar as notificações nos dois painéis para o `www`, depois redirecionar em Vercel → Domains e tirar os endereços antigos do Google e do ML. Cada pessoa entra de novo no domínio novo (a sessão é por domínio), e quem instalou o app no celular reinstala.
+
 ### Variáveis obrigatórias
 
 | Variável | O que é | Como gerar |
 |---|---|---|
 | `DATABASE_URL` | Postgres de produção | String do provedor (Neon, Supabase, RDS…) |
-| `NEXTAUTH_URL` | Endereço público do app | `https://app.skubo.com.br` |
+| `NEXTAUTH_URL` | Endereço público do app | `https://www.skuboapp.com` |
 | `NEXTAUTH_SECRET` | Assina a sessão e o `state` do Bling | `openssl rand -base64 32` |
 | `TOKEN_ENCRYPTION_KEY` | Criptografa tokens do ML/Bling no banco | `openssl rand -base64 32` — **nunca troque depois de ir ao ar** |
 | `CRON_SECRET` | Protege as rotas `/api/cron/*` | `openssl rand -hex 24` |
@@ -75,8 +90,8 @@ Crons a cada 5 minutos e de hora em hora exigem o plano Pro da Vercel (o Hobby s
 ## 2. Mercado Livre
 
 1. developers.mercadolivre.com.br → Minhas aplicações → criar.
-2. **URI de redirect**: `https://app.skubo.com.br/configuracoes` (o mesmo valor em `ML_REDIRECT_URI`).
-3. **Notificações (webhook)**: `https://app.skubo.com.br/api/mercadolivre/webhook`, tópicos `orders_v2`, `items`, `payments`, `shipments`, `fbm_stock_operations`.
+2. **URI de redirect**: `https://www.skuboapp.com/configuracoes` (o mesmo valor em `ML_REDIRECT_URI`).
+3. **Notificações (webhook)**: `https://www.skuboapp.com/api/mercadolivre/webhook`, tópicos `orders_v2`, `items`, `payments`, `shipments`, `fbm_stock_operations`.
 4. Permissões: leitura e escrita de anúncios, vendas, métricas, publicidade (para ads no DRE).
 
 ---
@@ -84,7 +99,7 @@ Crons a cada 5 minutos e de hora em hora exigem o plano Pro da Vercel (o Hobby s
 ## 3. Bling
 
 1. Bling → Central de extensões → Área do integrador → criar aplicativo.
-2. **Link de redirecionamento**: `https://app.skubo.com.br/api/bling/auth/callback`.
+2. **Link de redirecionamento**: `https://www.skuboapp.com/api/bling/auth/callback`.
 3. **Escopos** — marque todos estes, senão a conexão sobe incompleta:
    - Produtos (leitura) e Produtos — fornecedores (leitura)
    - Estoques e depósitos (leitura)
@@ -93,7 +108,7 @@ Crons a cada 5 minutos e de hora em hora exigem o plano Pro da Vercel (o Hobby s
    - Financeiro — contas a pagar/receber (leitura)
    - **Notas fiscais (leitura)** — novo, é o que alimenta "Em nota fiscal"
    - Dados básicos da empresa
-4. **Webhooks**: `https://app.skubo.com.br/api/bling/webhook` para produtos e estoque.
+4. **Webhooks**: `https://www.skuboapp.com/api/bling/webhook` para produtos e estoque.
 5. Marcou ou mudou um escopo depois de conectar? Clique em **Reconectar** em Integrações — o token antigo continua sem a permissão nova. O botão **Verificar permissões** no cartão do Bling mostra na hora o que ainda falta (testa os 6 escopos) e grava o ID da empresa usado pelos webhooks.
 
 O que mudou no Ciclo 14: a conexão não depende mais do cookie de sessão voltar do Bling (o `state` é assinado e carrega o usuário), as credenciais são lidas sem espaços sobrando e, logo depois de conectar, o Skubo testa as permissões e mostra na tela de Integrações exatamente quais faltam. Se tudo estiver certo, já abre a sincronização de produtos e estoque.
@@ -128,10 +143,10 @@ O que mudou no Ciclo 14: a conexão não depende mais do cookie de sessão volta
 ### Só no domínio principal
 
 ```
-PLATFORM_ADMIN_EMAILS=voce@skubo.com.br,socio@skubo.com.br
+PLATFORM_ADMIN_EMAILS=voce@exemplo.com,socio@exemplo.com
 ```
 
-Acesse `https://app.skubo.com.br/admin`. Qualquer outra pessoa recebe 404.
+Acesse `https://www.skuboapp.com/admin`. Qualquer outra pessoa recebe 404.
 
 ### Só a conta da leapstore
 
@@ -143,19 +158,19 @@ PLATFORM_ADMIN_EMAILS=<e-mail de login da leapstore>
 
 Antes de trocar, confira o e-mail em **Admin → Usuários**. Depois do deploy, entre com outra conta e confirme que `/admin` responde 404 e que `/api/admin/agente/visao-geral` responde 403.
 
-### Em subdomínio (`admin.skubo.com.br`)
+### Em subdomínio (`admin.skuboapp.com`)
 
-1. Vercel → Domains → adicione `admin.skubo.com.br` ao mesmo projeto.
+1. Vercel → Domains → adicione `admin.skuboapp.com` ao mesmo projeto.
 2. DNS: `CNAME admin → cname.vercel-dns.com`.
 3. Variáveis:
    ```
-   ADMIN_HOST=admin.skubo.com.br
-   AUTH_COOKIE_DOMAIN=.skubo.com.br
-   NEXT_PUBLIC_APP_URL=https://app.skubo.com.br
+   ADMIN_HOST=admin.skuboapp.com
+   AUTH_COOKIE_DOMAIN=.skuboapp.com
+   NEXT_PUBLIC_APP_URL=https://www.skuboapp.com
    ```
 4. Faça logout e login uma vez (o cookie passa a valer para os dois subdomínios).
 
-No subdomínio, toda página é servida a partir de `/admin` — `admin.skubo.com.br/contas` abre a lista de contas.
+No subdomínio, toda página é servida a partir de `/admin` — `admin.skuboapp.com/contas` abre a lista de contas.
 
 ---
 
@@ -168,7 +183,7 @@ MP_WEBHOOK_SECRET=...
 
 1. Mercado Pago → Suas integrações → crie uma aplicação (produto **Assinaturas** e **Checkout Pro**).
 2. Em **Credenciais de produção**, copie o Access Token para `MP_ACCESS_TOKEN`.
-3. Em **Webhooks**, cadastre `https://app.skubo.com.br/api/mercadopago/webhook` com os eventos **Pagamentos** e **Planos e assinaturas**, copie a assinatura secreta para `MP_WEBHOOK_SECRET`. Em produção, sem esse segredo o webhook responde 503 e nada é processado.
+3. Em **Webhooks**, cadastre `https://www.skuboapp.com/api/mercadopago/webhook` com os eventos **Pagamentos** e **Planos e assinaturas**, copie a assinatura secreta para `MP_WEBHOOK_SECRET`. Em produção, sem esse segredo o webhook responde 503 e nada é processado.
 4. Faça o deploy. A partir daí, quem passou do teste sem assinar é levado para `/assinatura` (e as APIs respondem 402).
 
 O que passa pelo Mercado Pago:
@@ -188,17 +203,17 @@ Para desenvolvimento e e2e existe um Mercado Pago simulado (`MP_PROVEDOR_FALSO=1
 ```
 RESEND_API_KEY=re_...
 RESEND_WEBHOOK_SECRET=whsec_...
-EMAIL_REMETENTE=Skubo <ola@skubo.com.br>
-EMAIL_RESPONDER_PARA=suporte@skubo.com.br
+EMAIL_REMETENTE=Skubo <contato@skuboapp.com>
+EMAIL_RESPONDER_PARA=contato@skuboapp.com
 EMPRESA_ENDERECO_RODAPE=Skubo · CNPJ 00.000.000/0001-00 · Cidade/UF
 DESCADASTRO_SEGREDO=...
 ```
 
-1. resend.com → **Domains** → adicione `skubo.com.br` (ou um subdomínio só para envio, como `mail.skubo.com.br`, que protege a reputação do domínio principal).
-2. No DNS, crie os registros que o Resend mostrar: **SPF** (TXT `v=spf1 include:amazonses.com ~all` no subdomínio de envio), **DKIM** (TXT `resend._domainkey`) e o **MX** de retorno. Espere ficar **Verified**.
-3. Crie o **DMARC** no domínio raiz: TXT `_dmarc` com `v=DMARC1; p=none; rua=mailto:dmarc@skubo.com.br`. Depois de algumas semanas sem falhas, suba para `p=quarantine`.
+1. resend.com → **Domains** → adicione `skuboapp.com`, porque o remetente `contato@skuboapp.com` é do domínio raiz. Um subdomínio só para envio (como `mail.skuboapp.com`) protege a reputação do domínio principal, mas aí o remetente passa a ser um endereço `@mail.skuboapp.com`.
+2. No DNS (hoje no Squarespace), crie os registros que o Resend mostrar: **SPF** (TXT `v=spf1 include:amazonses.com ~all` no subdomínio de envio), **DKIM** (TXT `resend._domainkey`) e o **MX** de retorno. Espere ficar **Verified**.
+3. Crie o **DMARC** no domínio raiz: TXT `_dmarc` com `v=DMARC1; p=none; rua=mailto:contato@skuboapp.com`. Depois de algumas semanas sem falhas, suba para `p=quarantine`.
 4. **API Keys** → crie uma chave com permissão de envio só para esse domínio → `RESEND_API_KEY`.
-5. **Webhooks** → endpoint `https://app.skubo.com.br/api/email/webhook` com os eventos `email.sent`, `email.delivered`, `email.opened`, `email.clicked`, `email.bounced`, `email.complained`, `email.failed` e `email.suppressed` → copie o segredo para `RESEND_WEBHOOK_SECRET`. Devolução permanente e marcação de spam colocam o endereço em supressão sozinhos.
+5. **Webhooks** → endpoint `https://www.skuboapp.com/api/email/webhook` com os eventos `email.sent`, `email.delivered`, `email.opened`, `email.clicked`, `email.bounced`, `email.complained`, `email.failed` e `email.suppressed` → copie o segredo para `RESEND_WEBHOOK_SECRET`. Devolução permanente e marcação de spam colocam o endereço em supressão sozinhos.
 6. `EMAIL_REMETENTE` tem que ser de um domínio verificado. `EMPRESA_ENDERECO_RODAPE` vai no rodapé de todo e-mail (pede-se endereço físico ou CNPJ em e-mail de marketing).
 7. Depois do deploy: **Admin → E-mails e campanhas → qualquer automação → Enviar teste para mim**. Confira a chegada na caixa de entrada (não no spam) no Gmail e no Outlook.
 

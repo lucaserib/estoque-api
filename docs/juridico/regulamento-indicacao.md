@@ -10,7 +10,7 @@ Qualquer loja com conta no Skubo e e-mail confirmado. A participação é gratui
 
 ## 2. Como funciona
 
-1. Em **Indique e ganhe**, você encontra o seu link pessoal (no formato `skubo.com.br/r/SEU-CODIGO`).
+1. Em **Indique e ganhe**, você encontra o seu link pessoal (no formato `www.skuboapp.com/r/SEU-CODIGO`).
 2. Quem criar uma conta pelo seu link (ou digitar o seu código no cadastro) é a sua indicação e ganha um bônus de boas-vindas (perguntas extras para a Skubo IA, conforme as regras vigentes).
 3. Quando a assinatura da indicação for **paga** pela primeira vez, começa um período de carência. Se, ao fim da carência, o pagamento não tiver sido estornado ou contestado, você ganha a recompensa.
 

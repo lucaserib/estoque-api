@@ -70,7 +70,7 @@ Senhas guardadas como hash, tokens de acesso às integrações protegidos, links
 
 ## 9. Encarregado e contato
 
-Para falar com o encarregado de dados (DPO), responda qualquer e-mail do Skubo com o assunto "Privacidade" ou use o suporte dentro do sistema.
+Para falar com o encarregado de dados (DPO), escreva para contato@skuboapp.com com o assunto "Privacidade", responda qualquer e-mail do Skubo ou use o suporte dentro do sistema.
 
 ## 10. Mudanças
 

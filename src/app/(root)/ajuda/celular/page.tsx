@@ -68,7 +68,7 @@ export default function AjudaCelularPage() {
               <li className="flex items-start gap-3">
                 <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">1</span>
                 <span>
-                  Abra <span className="font-mono text-xs">estoque-api-4iqj.vercel.app</span> no Safari (precisa ser o Safari, não outro navegador).
+                  Abra <span className="font-mono text-xs">www.skuboapp.com</span> no Safari (precisa ser o Safari, não outro navegador).
                 </span>
               </li>
               <li className="flex items-start gap-3">
@@ -96,7 +96,7 @@ export default function AjudaCelularPage() {
               <li className="flex items-start gap-3">
                 <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">1</span>
                 <span>
-                  Abra <span className="font-mono text-xs">estoque-api-4iqj.vercel.app</span> no Chrome.
+                  Abra <span className="font-mono text-xs">www.skuboapp.com</span> no Chrome.
                 </span>
               </li>
               <li className="flex items-start gap-3">

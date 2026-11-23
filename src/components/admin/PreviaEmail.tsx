@@ -9,10 +9,10 @@ import { substituirVariaveis } from "@/modules/email/markdown";
 const EXEMPLO = {
   nome: "Ana",
   loja: "loja Ana Store",
-  link_indicacao: "https://skubo.com.br/r/SKU-AB12",
+  link_indicacao: "https://www.skuboapp.com/r/SKU-AB12",
   dias_teste: 7,
   saldo_ia: 5,
-  link_planos: "https://skubo.com.br/planos",
+  link_planos: "https://www.skuboapp.com/planos",
   data_fim_teste: "21/11/2026",
   data_renovacao: "05/12/2026",
   valor: "R$ 389,70",

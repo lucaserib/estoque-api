@@ -13,7 +13,7 @@ export function linkAbsoluto(caminho: string): string {
 }
 
 export function remetenteEmail(): string {
-  return process.env.EMAIL_REMETENTE?.trim() || "Skubo <ola@skubo.com.br>";
+  return process.env.EMAIL_REMETENTE?.trim() || "Skubo <contato@skuboapp.com>";
 }
 
 export function responderParaEmail(): string | undefined {
