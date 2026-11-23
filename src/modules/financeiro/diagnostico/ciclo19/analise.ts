@@ -226,9 +226,7 @@ export function analisarVenda(amostra: AmostraVenda): LinhaVenda {
   const fretePagoPeloCompradorNoPagamento = fretesNoPagamento
     .filter((c) => c.de != null && DE_COMPRADOR.has(c.de))
     .reduce((s, c) => s + c.valor, 0);
-  const descartadas = cobrancas.filter(
-    (c) => classificarComoHoje(c) === "DESCARTADA" && c.de != null && DE_VENDEDOR.has(c.de) && c.valor !== 0
-  );
+  const descartadas = descartadasLiquidasDoVendedor(cobrancas);
 
   const subsidioMl =
     custos.bruto != null && custos.comprador != null && custos.vendedor != null
@@ -370,13 +368,26 @@ export interface CobrancaDescartada {
   somaAbaixoDe79DepoisDeMarco: number;
 }
 
+export function descartadasLiquidasDoVendedor(cobrancas: CobrancaLida[]): CobrancaLida[] {
+  let repasseDoComprador = cobrancas
+    .filter((c) => c.de === "payer" && c.para != null && DE_VENDEDOR.has(c.para))
+    .reduce((soma, c) => soma + Math.max(0, c.valor), 0);
+  const resultado: CobrancaLida[] = [];
+  for (const cobranca of cobrancas) {
+    if (classificarComoHoje(cobranca) !== "DESCARTADA" || cobranca.de == null || !DE_VENDEDOR.has(cobranca.de) || cobranca.valor === 0) continue;
+    const abatido = Math.min(Math.max(0, cobranca.valor), repasseDoComprador);
+    repasseDoComprador -= abatido;
+    if (cobranca.valor - abatido !== 0) resultado.push({ ...cobranca, valor: cobranca.valor - abatido });
+  }
+  return resultado;
+}
+
 export function cobrancasDescartadasDoVendedor(amostras: AmostraVenda[]): CobrancaDescartada[] {
   const mapa = new Map<string, CobrancaDescartada>();
   for (const amostra of amostras) {
     const preco = primeiroPreco(amostra.gravada);
     const depoisDeMarco = new Date(amostra.gravada.dataVenda) >= INICIO_TARIFA_POR_UNIDADE;
-    for (const c of lerCobrancas(amostra.pagamento)) {
-      if (classificarComoHoje(c) !== "DESCARTADA" || c.de == null || !DE_VENDEDOR.has(c.de) || c.valor === 0) continue;
+    for (const c of descartadasLiquidasDoVendedor(lerCobrancas(amostra.pagamento))) {
       const chave = `${c.nome}|${c.tipo}`;
       const atual = mapa.get(chave) ?? {
         nome: c.nome,
@@ -401,11 +412,7 @@ export function cobrancasDescartadasDoVendedor(amostras: AmostraVenda[]): Cobran
 export function hipotese3(amostras: AmostraVenda[]): ResultadoHipotese {
   const comPagamento = amostras.filter((a) => a.pagamento != null);
   const descartadas = cobrancasDescartadasDoVendedor(amostras);
-  const vendasAfetadas = comPagamento.filter((a) =>
-    lerCobrancas(a.pagamento).some(
-      (c) => classificarComoHoje(c) === "DESCARTADA" && c.de != null && DE_VENDEDOR.has(c.de) && c.valor !== 0
-    )
-  ).length;
+  const vendasAfetadas = comPagamento.filter((a) => descartadasLiquidasDoVendedor(lerCobrancas(a.pagamento)).length > 0).length;
   return {
     situacao: comPagamento.length === 0 ? "SEM_DADOS" : vendasAfetadas > 0 ? "CONFIRMADA" : "REFUTADA",
     vendasAfetadas,
@@ -650,13 +657,17 @@ export function impactoPorMes(meses: MesBase[], linhas: LinhaVenda[], amostras: 
   const fracaoDoVendedor = new Map<string, number>();
   const totaisPorChave = new Map<string, { vendedor: number; total: number }>();
   for (const amostra of amostras) {
-    for (const c of lerCobrancas(amostra.pagamento)) {
+    const cobrancas = lerCobrancas(amostra.pagamento);
+    for (const c of cobrancas) {
       if (classificarComoHoje(c) !== "DESCARTADA") continue;
       const chave = `${c.nome}|${c.tipo}`;
       const atual = totaisPorChave.get(chave) ?? { vendedor: 0, total: 0 };
       atual.total += Math.abs(c.valor);
-      if (c.de != null && DE_VENDEDOR.has(c.de)) atual.vendedor += Math.abs(c.valor);
       totaisPorChave.set(chave, atual);
+    }
+    for (const c of descartadasLiquidasDoVendedor(cobrancas)) {
+      const atual = totaisPorChave.get(`${c.nome}|${c.tipo}`);
+      if (atual) atual.vendedor += Math.abs(c.valor);
     }
   }
   for (const [chave, t] of totaisPorChave) fracaoDoVendedor.set(chave, t.total === 0 ? 0 : t.vendedor / t.total);

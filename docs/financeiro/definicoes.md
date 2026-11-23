@@ -27,6 +27,7 @@ Fonte principal: `GET /shipments/{id}/costs` (`dominio/frete.ts`, `decomporFrete
 - Só conta como custo seu a cobrança que sai da sua conta (`accounts.from = collector`). Cobrança paga pelo comprador nunca vira frete do vendedor.
 - Frete do comprador no pedido: `payments[].shipping_cost`; `paid_amount − total_amount` só sem parcelamento (com parcelamento a diferença inclui juros).
 - **Pacote**: os custos do envio (as três partes) são divididos entre os pedidos do mesmo envio pelo valor dos produtos, uma vez só.
+- Provado com a conta real em 22/11/2026: a cobrança de frete do pagamento menos o frete que o comprador pagou é exatamente o custo do vendedor nos custos do envio; a diferença que aparecia era o frete do comprador passando pela sua conta. Detalhes em `fontes-mercado-livre.md`, seção do Ciclo 19.
 
 ## Linhas
 | Linha | Regra |
@@ -38,7 +39,7 @@ Fonte principal: `GET /shipments/{id}/costs` (`dominio/frete.ts`, `decomporFrete
 | Frete no faturamento | depende do modo (abaixo) |
 | Receita bruta | faturamento ± frete no faturamento + outras receitas lançadas |
 | Impostos | alíquota da competência de cada venda × base (abaixo); ou os lançamentos de imposto, se a conta não usa a estimativa |
-| Tarifas | tarifa de venda + processamento do Mercado Pago + parcelamento (`charges_details`), mais **outras cobranças do Mercado Livre** pagas por você que não são tarifa, frete nem retenção (`outrasTarifasMl`). Antes do detalhe chegar, vale o `sale_fee` do pedido. |
+| Tarifas | tarifa de venda + processamento do Mercado Pago + parcelamento (`charges_details`), mais **outras cobranças do Mercado Livre** pagas por você que não são tarifa, frete nem retenção (`outrasTarifasMl`). O que o comprador repassa para você no mesmo pagamento (`financing_transfer`, os juros do parcelamento) abate essas cobranças: a `financing_fee` compensada fica como `REPASSE_COMPRADOR` e não entra. Antes do detalhe chegar, vale o `sale_fee` do pedido. |
 | Frete | só o frete que você pagou (acima) |
 | Publicidade | gasto diário do Mercado Ads quando existir; senão a cobrança PADS da fatura. Nunca os dois. |
 | Fatura do ML | cobranças da fatura sem venda associada (armazenagem e serviços do Full, fretes de devolução, outras) |

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { anonimizarCustosEnvio, anonimizarPagamento, anonimizarPedido, removerChavesSensiveis } from "../anonimizar";
+import { anonimizarCustosEnvio, anonimizarPagamento, anonimizarPedido, removerChavesSensiveis, removerSegredosDoTexto } from "../anonimizar";
 import {
   analisarVenda,
   classificarComoHoje,
@@ -157,6 +157,23 @@ describe("hipóteses", () => {
     expect(descartada.somaAbaixoDe79DepoisDeMarco).toBe(625);
   });
 
+  it("hipótese 3 desconta os juros que o comprador repassa ao vendedor", () => {
+    const a = amostra({
+      pagamento: anonimizarPagamento({
+        id: 98,
+        status: "approved",
+        charges_details: [
+          { name: "financing_transfer", type: "fee", accounts: { from: "payer", to: "collector" }, amounts: { original: 1.77, refunded: 0 } },
+          { name: "financing_fee", type: "fee", accounts: { from: "collector", to: "mp" }, amounts: { original: 1.77, refunded: 0 } },
+        ],
+        transaction_details: { net_received_amount: 1.8, total_paid_amount: 18.17 },
+      }),
+    });
+    expect(hipotese3([a]).situacao).toBe("REFUTADA");
+    expect(cobrancasDescartadasDoVendedor([a])).toEqual([]);
+    expect(analisarVenda(a).descartadasDoVendedor).toBe(0);
+  });
+
   it("hipótese 5 confirma quando o pago menos o total inclui juros do parcelamento", () => {
     const linhas = [analisarVenda(amostra({ pedido: pedido(49.9, 75.3, 3) }))];
     const h = hipotese5(linhas);
@@ -257,6 +274,19 @@ describe("gabarito", () => {
     expect(escolhidas.map((e) => e.indice)).toEqual([1, 3]);
   });
 
+  it("depois de cobrir os casos completa com combinações ainda não escolhidas", () => {
+    const escolhidas = escolherGabarito(
+      [
+        { indice: 0, categorias: ["ABAIXO_19", "FULL"] },
+        { indice: 1, categorias: ["ABAIXO_19", "FULL"] },
+        { indice: 2, categorias: ["FULL", "ABAIXO_19"] },
+        { indice: 3, categorias: ["FULL"] },
+      ],
+      3
+    );
+    expect(escolhidas.map((e) => e.indice)).toEqual([0, 3, 1]);
+  });
+
   it("calcula o esperado só das fontes primárias", () => {
     const esperado = calcularEsperado(
       amostra({
@@ -311,5 +341,18 @@ describe("relatório", () => {
     expect(texto).toContain("**Refutado:** Hipótese 1");
     expect(texto).not.toMatch(/[—–]/);
     expect(montarGabaritoParaConferir([calcularEsperado(a, ["FULL"], 0.06)], new Date())).toContain("2000000000000001");
+  });
+});
+
+describe("segredos no texto", () => {
+  it("tira o token que o Mercado Livre devolve dentro da mensagem de erro", () => {
+    const corpo = {
+      error: "not_found",
+      message: "No static resource for request 'https://api.mercadolibre.com/x?access_token=APP_USR-1234567890123456-112219-abcdef0123456789abcdef0123456789-123456789&advertiser_id=1'.",
+    };
+    const limpo = JSON.stringify(removerChavesSensiveis(corpo));
+    expect(limpo).not.toContain("APP_USR-1234567890123456");
+    expect(limpo).toContain("access_token=[removido]");
+    expect(removerSegredosDoTexto("Authorization: Bearer abc.def-123 e TG-5f2a9c1e0b3d4a0001abc-99")).toBe("Authorization: Bearer [removido] e [token removido]");
   });
 });

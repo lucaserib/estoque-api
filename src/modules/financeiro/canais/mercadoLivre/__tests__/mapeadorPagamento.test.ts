@@ -119,6 +119,40 @@ describe("mapearPagamento no Ciclo 19", () => {
     expect(r.cobrancas).toEqual([expect.objectContaining({ nome: "ml_fixed_fee", valor: 1250, estornado: 625, classe: "OUTRA_TARIFA" })]);
   });
 
+  it("juros do parcelamento que o comprador repassa ao vendedor não viram custo", () => {
+    const r = mapearPagamento({
+      id: 1,
+      transaction_details: { net_received_amount: 3.17 },
+      charges_details: [
+        { name: "financing_transfer", type: "fee", accounts: { from: "payer", to: "collector" }, amounts: { original: 0.31 } },
+        { name: "financing_fee", type: "fee", accounts: { from: "collector", to: "mp" }, amounts: { original: 0.31 } },
+        { name: "mp_financing_1x_fee", type: "fee", accounts: { from: "collector", to: "mp" }, amounts: { original: 0.06 } },
+        { name: "mp_processing_fee", type: "fee", accounts: { from: "collector", to: "mp" }, amounts: { original: 0.53 } },
+        { name: "ml_sale_fee", type: "fee", accounts: { from: "collector", to: "ml" }, amounts: { original: 2.59 } },
+        { name: "shp_fulfillment", type: "shipping", accounts: { from: "collector", to: "1745333938" }, amounts: { original: 12.95 } },
+      ],
+    });
+    expect(r.outrasTarifas).toBe(0);
+    expect(r.desconhecidos).toEqual([]);
+    expect(r.tarifaVenda).toBe(318);
+    expect(r.freteVendedor).toBe(1295);
+    expect(1930 - r.tarifaVenda - r.freteVendedor - r.outrasTarifas).toBe(317);
+    expect(r.cobrancas.find((c) => c.nome === "financing_fee")?.classe).toBe("REPASSE_COMPRADOR");
+    expect(r.cobrancas.find((c) => c.nome === "financing_transfer")?.classe).toBe("COMPRADOR");
+  });
+
+  it("só o que passa do repasse do comprador continua como outras tarifas", () => {
+    const r = mapearPagamento({
+      id: 1,
+      charges_details: [
+        { name: "financing_transfer", type: "fee", accounts: { from: "payer", to: "collector" }, amounts: { original: 1 } },
+        { name: "financing_fee", type: "fee", accounts: { from: "collector", to: "mp" }, amounts: { original: 1.5 } },
+      ],
+    });
+    expect(r.outrasTarifas).toBe(50);
+    expect(r.desconhecidos).toEqual(["financing_fee"]);
+  });
+
   it("cobrança paga por outra parte não entra no custo do vendedor", () => {
     const r = mapearPagamento({
       id: 1,

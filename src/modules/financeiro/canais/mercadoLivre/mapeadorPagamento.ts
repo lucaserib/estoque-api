@@ -65,24 +65,38 @@ export function mapearPagamento(bruto: PagamentoBruto): PagamentoNormalizado {
   const porChave = new Map<string, CobrancaPagamentoNormalizada>();
   const desconhecidos: string[] = [];
 
-  for (const detalhe of bruto.charges_details ?? []) {
-    const nome = detalhe.name ?? "";
-    const tipo = detalhe.type ?? "";
-    const origem = detalhe.accounts?.from ?? "";
+  const detalhes = (bruto.charges_details ?? []).map((detalhe) => {
     const original = typeof detalhe.amounts?.original === "number" ? detalhe.amounts.original : 0;
     const refunded = typeof detalhe.amounts?.refunded === "number" ? detalhe.amounts.refunded : 0;
     const valorOriginal = Math.round(original * 100);
     const valorEstornado = Math.round(refunded * 100);
-    const valorLiquido = valorOriginal - valorEstornado;
-    const classe = classificarCobranca(detalhe);
+    return { detalhe, valorOriginal, valorEstornado, valorLiquido: valorOriginal - valorEstornado, classe: classificarCobranca(detalhe) };
+  });
+  let repasseDoComprador = detalhes
+    .filter((d) => d.classe === "COMPRADOR" && d.detalhe.accounts?.to === ORIGEM_VENDEDOR)
+    .reduce((soma, d) => soma + Math.max(0, d.valorLiquido), 0);
 
-    if (classe === "TARIFA") tarifaVenda += valorLiquido;
-    else if (classe === "RETENCAO") retencaoDividas += valorLiquido;
-    else if (classe === "FRETE") freteVendedor += valorLiquido;
-    else if (classe === "OUTRA_TARIFA") {
+  for (const item of detalhes) {
+    const { detalhe, valorOriginal, valorEstornado, valorLiquido } = item;
+    const nome = detalhe.name ?? "";
+    const tipo = detalhe.type ?? "";
+    const origem = detalhe.accounts?.from ?? "";
+    if (item.classe === "OUTRA_TARIFA" && repasseDoComprador > 0) {
+      const abatido = Math.min(Math.max(0, valorLiquido), repasseDoComprador);
+      repasseDoComprador -= abatido;
+      if (abatido === valorLiquido) item.classe = "REPASSE_COMPRADOR";
+      else {
+        outrasTarifas += valorLiquido - abatido;
+        desconhecidos.push(nome);
+      }
+    } else if (item.classe === "TARIFA") tarifaVenda += valorLiquido;
+    else if (item.classe === "RETENCAO") retencaoDividas += valorLiquido;
+    else if (item.classe === "FRETE") freteVendedor += valorLiquido;
+    else if (item.classe === "OUTRA_TARIFA") {
       outrasTarifas += valorLiquido;
       desconhecidos.push(nome);
     }
+    const classe = item.classe;
 
     const chave = `${nome}|${origem}`;
     const existente = porChave.get(chave);

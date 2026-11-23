@@ -6,6 +6,7 @@ import {
   lerCustosEnvio,
   type AmostraVenda,
   type LinhaVenda,
+  descartadasLiquidasDoVendedor,
 } from "./analise";
 
 export type CategoriaGabarito =
@@ -74,6 +75,10 @@ export interface Candidata {
   categorias: CategoriaGabarito[];
 }
 
+function combinacaoDeCasos(candidata: Candidata): string {
+  return [...candidata.categorias].sort().join("+");
+}
+
 export function escolherGabarito(candidatas: Candidata[], quantidade = 12): Candidata[] {
   const escolhidas: Candidata[] = [];
   const cobertas = new Set<CategoriaGabarito>();
@@ -88,7 +93,11 @@ export function escolherGabarito(candidatas: Candidata[], quantidade = 12): Cand
         melhor = i;
       }
     });
-    if (melhor < 0) break;
+    if (melhor < 0) {
+      const combinacoesUsadas = new Set(escolhidas.map(combinacaoDeCasos));
+      const nova = restantes.findIndex((c) => !combinacoesUsadas.has(combinacaoDeCasos(c)));
+      melhor = nova >= 0 ? nova : 0;
+    }
     const [escolhida] = restantes.splice(melhor, 1);
     escolhida.categorias.forEach((c) => cobertas.add(c));
     escolhidas.push(escolhida);
@@ -154,12 +163,15 @@ export function calcularEsperado(
 
   const tarifas: Record<string, number> = {};
   const cobrancasExtras: Record<string, number> = {};
-  for (const c of lerCobrancas(amostra.pagamento)) {
+  const cobrancasLidas = lerCobrancas(amostra.pagamento);
+  for (const c of cobrancasLidas) {
     if (c.de !== "collector") continue;
     const classe = classificarComoHoje(c);
     if (classe === "RETENCAO" || classe === "FRETE") continue;
     if (ehTarifaDaVenda(c.nome)) tarifas[c.nome] = (tarifas[c.nome] ?? 0) + c.valor;
-    else cobrancasExtras[c.nome] = (cobrancasExtras[c.nome] ?? 0) + c.valor;
+  }
+  for (const c of descartadasLiquidasDoVendedor(cobrancasLidas)) {
+    if (!ehTarifaDaVenda(c.nome)) cobrancasExtras[c.nome] = (cobrancasExtras[c.nome] ?? 0) + c.valor;
   }
   if (!amostra.pagamento) observacoes.push("sem pagamento do Mercado Pago: tarifa pelo sale_fee do pedido");
   const tarifaTotal = amostra.pagamento
@@ -199,7 +211,7 @@ export function calcularEsperado(
     faturamento,
     freteComprador,
     freteVendedor,
-    subsidioMl: parteDoPacote(subsidioDoEnvio, pacote),
+    subsidioMl: valida ? parteDoPacote(subsidioDoEnvio, pacote) : 0,
     tarifas,
     tarifaTotal,
     cobrancasExtras,

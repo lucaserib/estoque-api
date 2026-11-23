@@ -5,7 +5,7 @@ import { Prisma, PrismaClient, type StatusVendaCanal } from "@prisma/client";
 import { decryptToken } from "@/lib/tokenCrypto";
 import { fetchMlWithBackoff } from "@/lib/mlFetch";
 import { calcularVenda, SELECT_VENDA_CALCULO, vendaValida, type ConfigRelatorio } from "@/modules/financeiro/relatorios/motor";
-import { anonimizarCustosEnvio, anonimizarPagamento, anonimizarPedido, removerChavesSensiveis } from "@/modules/financeiro/diagnostico/ciclo19/anonimizar";
+import { anonimizarCustosEnvio, anonimizarPagamento, anonimizarPedido, removerChavesSensiveis, removerSegredosDoTexto } from "@/modules/financeiro/diagnostico/ciclo19/anonimizar";
 import {
   analisarVenda,
   chaveBalde,
@@ -271,7 +271,7 @@ async function sondarAds(token: string, siteId: string): Promise<SondaAds[]> {
   const periodo = `date_from=${dia(inicio)}&date_to=${dia(fim)}`;
   const consulta = `limit=5&offset=0&${periodo}&metrics=${metricas}`;
 
-  await registrar("Endpoint usado hoje pelo Skubo", `/advertising/product_ads/ads?advertiser_id=${advertiserId}&${periodo}`, "2");
+  await registrar("Endpoint antigo (até o Ciclo 18)", `/advertising/product_ads/ads?advertiser_id=${advertiserId}&${periodo}`, "2");
   await registrar("Campanhas (legado)", `/advertising/product_ads/campaigns?advertiser_id=${advertiserId}`, "2");
   await registrar(
     "Campanhas com métricas, caminho com site",
@@ -488,8 +488,8 @@ async function main() {
   });
 
   fs.mkdirSync(PASTA_DADOS, { recursive: true });
-  fs.writeFileSync(path.join(PASTA_DIAGNOSTICO, "2026-11-ciclo19.md"), relatorio);
-  fs.writeFileSync(path.join(PASTA_DADOS, "amostra-ciclo19.json"), JSON.stringify({ geradoEm: new Date(), amostras, linhas }, null, 2));
+  fs.writeFileSync(path.join(PASTA_DIAGNOSTICO, "2026-11-ciclo19.md"), removerSegredosDoTexto(relatorio));
+  fs.writeFileSync(path.join(PASTA_DADOS, "amostra-ciclo19.json"), removerSegredosDoTexto(JSON.stringify({ geradoEm: new Date(), amostras, linhas }, null, 2)));
   console.log("Relatório: docs/diagnosticos/2026-11-ciclo19.md");
 
   if (GERAR_GABARITO) {

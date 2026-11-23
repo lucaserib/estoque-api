@@ -141,7 +141,19 @@ export function anonimizarCustosEnvio(bruto: unknown, mlUserIdVendedor: string):
 
 const CHAVES_SENSIVEIS = /token|access|refresh|secret|password|email|e-mail|cpf|cnpj|doc_number|identification|phone|telefone|address|endereco|street|zip|nickname|first_name|last_name/i;
 
+const SEGREDOS_EM_TEXTO: Array<[RegExp, string]> = [
+  [/access_token=[^&'"\s]+/gi, "access_token=[removido]"],
+  [/refresh_token=[^&'"\s]+/gi, "refresh_token=[removido]"],
+  [/\b(APP_USR|TG)-[A-Za-z0-9-]{10,}/g, "[token removido]"],
+  [/Bearer\s+[A-Za-z0-9._-]+/g, "Bearer [removido]"],
+];
+
+export function removerSegredosDoTexto(texto: string): string {
+  return SEGREDOS_EM_TEXTO.reduce((atual, [padrao, troca]) => atual.replace(padrao, troca), texto);
+}
+
 export function removerChavesSensiveis(valor: unknown, profundidade = 0): unknown {
+  if (typeof valor === "string") return removerSegredosDoTexto(valor);
   if (profundidade > 8) return "[profundo]";
   if (Array.isArray(valor)) return valor.slice(0, 5).map((v) => removerChavesSensiveis(v, profundidade + 1));
   const obj = objeto(valor);

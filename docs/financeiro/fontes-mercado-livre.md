@@ -94,18 +94,20 @@ GET /api/financeiro/diagnostico/mercado-livre?pedido=<id_do_pedido>
 
 Requer sessão ADMIN. Usa a primeira conta ML ativa da conta (ou `?accountId=<id>` para escolher outra). Devolve o pedido, os descontos, o custo do envio e os pagamentos **sem token e sem dado pessoal do comprador** (e-mail, nome, endereço, cartão). Rodar com pelo menos 3 pedidos reais antes de confiar nos mapeadores da Fase 3: um comum, um Full, um com desconto/cupom.
 
-## Ciclo 19 — o que passou a ser usado (ainda sem prova contra a conta real)
+## Ciclo 19: o que passou a ser usado (provado com a conta real em 22/11/2026)
 
-A leitura da produção foi recusada neste ambiente (22/11/2026). Nenhum campo abaixo saiu de "pendente"; o diagnóstico `npm run diagnostico:ciclo19` (só leitura) confirma ou refuta cada um e o relatório vai para `docs/diagnosticos/2026-11-ciclo19.md`. Quando ele rodar, esta tabela ganha a data e o pedido de referência de cada confirmação.
+O diagnóstico `npm run diagnostico:ciclo19` (só leitura) rodou contra a conta principal em 22/11/2026, com uma amostra de 215 vendas dos últimos 120 dias, quase todas Full e abaixo de R$ 79. O relatório completo fica só na máquina de quem rodou (`docs/diagnosticos/`, fora do git, porque tem os números da loja e o repositório é público).
 
 | Campo | Endpoint | Caminho | Uso no Skubo | Status |
 |---|---|---|---|---|
-| Frete que o comprador pagou | `GET /shipments/{id}/costs` | `receiver.cost` | Fonte principal do frete do comprador | Pendente de confirmação real |
-| Frete que o vendedor pagou | `GET /shipments/{id}/costs` | `senders[]` do `user_id` do vendedor, `cost − compensations` | Fonte principal do frete do vendedor (antes era a cobrança de frete do pagamento) | Pendente de confirmação real |
-| Subsídio do ML | `GET /shipments/{id}/costs` | `gross_amount − receiver.cost − remetente` | `VendaCanal.subsidioFreteMl` | Pendente de confirmação real |
-| Quem pagou cada cobrança | `GET /v1/payments/{id}` | `charges_details[].accounts.from` (`collector` = vendedor) | Só o que sai do `collector` vira custo | Pendente de confirmação real (o Ciclo 9 viu o campo, não os valores) |
-| Frete pago pelo comprador no pagamento | `GET /v1/payments/{id}` | `shipping_amount` | Reserva sem custos do envio | Pendente de confirmação real |
-| Frete do comprador no pedido | `GET /orders/{id}` | `payments[].shipping_cost` | Reserva da etapa rápida | Pendente de confirmação real |
-| Cobranças sem classificação | `GET /v1/payments/{id}` | `charges_details[].name` fora de tarifa, frete e retenção | Viram `outrasTarifasMl` e aparecem na Conferência | Pendente: nomes reais (inclusive a tarifa por unidade abaixo de R$ 79) |
-| Product Ads por anúncio | `/advertising/{site}/advertisers/{id}/product_ads/ads/search` e variações | `results[].metrics` | Gasto, vendas diretas e indiretas por dia | Pendente: caminho, header e nomes de métrica |
-| Campanhas | `/advertising/{site}/advertisers/{id}/product_ads/campaigns/search` e variações | `results[]` | `CampanhaAds` | Pendente: caminho e campos (ROAS ou ACOS alvo, orçamento) |
+| Frete que o comprador pagou | `GET /shipments/{id}/costs` | `receiver.cost` | Fonte principal do frete do comprador | Confirmado |
+| Frete que o vendedor pagou | `GET /shipments/{id}/costs` | `senders[]` do `user_id` do vendedor, `cost − compensations` | Fonte principal do frete do vendedor | Confirmado: em 180 das 215 vendas é exatamente a cobrança de frete do pagamento menos o frete que o comprador pagou; o resto é pacote (a cobrança de um pedido leva o frete do envio inteiro) ou pedido antigo com o frete do comprador dentro de `transaction_amount` |
+| Subsídio do ML | `GET /shipments/{id}/costs` | `gross_amount − receiver.cost − remetente` | `VendaCanal.subsidioFreteMl` | Confirmado; venda cancelada fica com subsídio zero |
+| Quem pagou cada cobrança | `GET /v1/payments/{id}` | `charges_details[].accounts.from` (`collector` = vendedor) | Só o que sai do `collector` vira custo | Confirmado: `net_received_amount` = `transaction_amount` + `shipping_amount` + repasses do comprador − cobranças do `collector` em 201 das 215 vendas (as outras são pacote ou devolução) |
+| Juros do parcelamento | `GET /v1/payments/{id}` | `financing_transfer` (do `payer` para o `collector`) e `financing_fee` (do `collector` para o `mp`) | A `financing_fee` compensada pelo repasse vira `REPASSE_COMPRADOR` e não entra na margem | Confirmado: nas 24 vendas parceladas as duas cobranças têm o mesmo valor |
+| Frete pago pelo comprador no pagamento | `GET /v1/payments/{id}` | `shipping_amount` | Reserva sem custos do envio | Confirmado |
+| `paid_amount − total_amount` em venda parcelada | `GET /orders/{id}` | | Não é usado com parcelamento | Refutado que inclua juros (0 de 13 vendas parceladas); a proteção não muda nenhum número |
+| Cobranças sem classificação | `GET /v1/payments/{id}` | `charges_details[].name` fora de tarifa, frete e retenção | Viram `outrasTarifasMl` e aparecem na Conferência | Nenhuma na amostra depois do repasse do comprador; `fee_spl` continua retenção de dívida, `coupon_code` e `cashback-crypto` são pagos pelo ML ou pelo MP |
+| Anunciante | `GET /advertising/advertisers?product_id=PADS`, `Api-Version: 1` | `advertisers[0].advertiser_id`, `site_id` | Primeiro passo do Mercado Ads | Confirmado |
+| Product Ads por anúncio | `GET /advertising/{site}/advertisers/{id}/product_ads/ads/search`, `Api-Version: 2` | `results[].item_id`, `campaign_id`, `metrics.cost` e demais métricas | Gasto, vendas diretas e indiretas por dia (`date_from` = `date_to`) | Confirmado, aceita `limit=100`. O caminho com `/marketplace` na frente também responde; o sem site e o antigo `/advertising/product_ads/ads` dão 404 |
+| Campanhas | `GET /advertising/{site}/advertisers/{id}/product_ads/campaigns/search`, `Api-Version: 2` | `results[]` com `name`, `status`, `strategy`, `budget`, `acos_target`, `roas_target`, `metrics` | `CampanhaAds` | Confirmado, aceita `limit=100`; `aggregation_type=DAILY` devolve o total por dia |

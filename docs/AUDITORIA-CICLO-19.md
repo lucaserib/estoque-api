@@ -180,9 +180,9 @@ npm run diagnostico:ciclo19 -- --gabarito
 
 ## Checklist antes de ir ao ar
 
-- [ ] Rodar `npx vercel env pull .env.producao --environment production` e `npm run diagnostico:ciclo19 -- --gabarito`; ler `docs/diagnosticos/2026-11-ciclo19.md` (hipóteses e o caminho de ads que funcionou).
-- [ ] Conferir `docs/diagnosticos/gabarito-para-conferir.md` contra o painel do Mercado Livre; com as 12 vendas no repositório, `npm test` passa a exigir o gabarito.
-- [ ] Ajustar o cliente de ads para o caminho confirmado e os nomes de métrica reais.
+- [x] Rodar `npx vercel env pull .env.producao --environment production` e `npm run diagnostico:ciclo19 -- --gabarito` (22/11/2026, seção abaixo).
+- [ ] Conferir `docs/diagnosticos/gabarito-para-conferir.md` contra o painel do Mercado Livre. As 12 vendas ficam só na máquina que rodou o diagnóstico (repositório público); lá o `npm test` já passa com elas.
+- [x] Cliente de ads: o primeiro caminho candidato é o que responde, com os nomes de métrica reais e `limit=100`; nada a mudar.
 - [ ] Rodar `npm run avaliar:agente` com a chave de produção (frases da abertura incluídas).
 - [ ] Alíquota de novembro/2026 do contador em Financeiro → Impostos.
 - [ ] Backup do banco e ensaio da reimportação numa cópia restaurada, com o antes e depois revisado em Admin → Financeiro.
@@ -207,3 +207,33 @@ npm run diagnostico:ciclo19 -- --gabarito
 - O diagnóstico da Fase 0 foi bloqueado de novo pela trava de permissões deste ambiente (ler as variáveis de produção). Fica com você: `npx vercel env pull .env.producao --environment production` e `npm run diagnostico:ciclo19 -- --gabarito`.
 - As variáveis da Vercel também foram bloqueadas aqui. Ficam com você, em Settings → Environment Variables (produção): `NEXT_PUBLIC_APP_URL=https://www.skuboapp.com`, `DESCADASTRO_SEGREDO` (gerar com `openssl rand -hex 32`), apagar `NEXT_AUTH_URL`; `ML_REDIRECT_URI` e `BLING_REDIRECT_URI` só depois de cadastrar o endereço novo nos painéis do ML e do Bling. Variável nova só vale a partir do próximo deploy (Redeploy na Vercel).
 - Sem backup manual do banco: a leitura da produção é bloqueada aqui. O Neon guarda histórico para restaurar um ponto no tempo; vale conferir a retenção do plano antes do primeiro acesso das contas (é quando o recálculo começa).
+
+## Ida a produção (22/11/2026, 22:32 de Brasília)
+
+- Push único com dois commits: `6c1fb94` (domínio) e `cf12634` (Ciclo 19). Deploy `dpl_2aRUMbAQXThRKjYYnGGNi3BwNGY1`, pronto em cerca de 3 min.
+- As 8 migrações `20261122*_ciclo19_*` foram aplicadas no build sem erro.
+- Teste rápido em www.skuboapp.com: `/login` 200; `/anuncios` e `/financeiro/impostos` levam ao login; `/api/anuncios/desempenho`, `/api/financeiro/impostos` e `/api/financeiro/conferencia/selo` respondem 401 sem sessão.
+- Um erro na janela da troca: às 01:35:16 UTC o deploy antigo (`dpl_ZeLy4…`) recebeu um aviso de envio do ML e tentou gravar a cobrança com a chave única antiga, que a migração da Fase 2 já tinha trocado (`42P10`). O código novo usa a chave nova. A venda desse envio volta na reimportação de 400 dias da versão 11.
+- Lição: migração que troca chave única quebra o deploy antigo durante os ~2 min entre a migração (início do build) e o deploy novo no ar. Na próxima troca de chave, criar a chave nova primeiro e apagar a antiga num deploy seguinte.
+
+## Fase 0 com dado real (22/11/2026, 23:09 de Brasília)
+
+Com a autorização do dono para mexer nas variáveis da Vercel, o `.env.producao` foi baixado (só `DATABASE_URL` legível entre as que o diagnóstico usa) e o diagnóstico rodou: uma transação `READ ONLY`, só GET no ML e no Mercado Pago, sem renovar token. Amostra de 215 vendas dos últimos 120 dias da conta principal, quase todas Full e abaixo de R$ 79. O relatório e o gabarito ficam só na máquina que rodou (`.gitignore`), porque têm faturamento, custos e campanhas da loja e o repositório é público.
+
+| Hipótese | Resultado |
+|---|---|
+| 1. Frete do comprador contado como custo do vendedor | **Confirmada** em 29% das vendas da amostra. Nos 6 meses analisados o Skubo antigo mostrava lucro menor que o real. A regra da Fase 2 (custos do envio) corrige. |
+| 3. Cobranças do vendedor descartadas | **Refutada** depois de uma correção. A única cobrança fora das classes conhecidas era `financing_fee` (do vendedor para o MP), sempre igual à `financing_transfer` que o comprador paga ao vendedor. O líquido do Mercado Pago prova que o efeito é zero. |
+| 5. `paid_amount − total_amount` inclui juros | **Refutada** (0 de 13 parceladas). A proteção (não usar a diferença com parcelamento) não muda número; a fonte principal é `shipping_cost`. |
+
+Correções feitas a partir da prova, sem mudar a direção do plano:
+
+- **Repasse do comprador** (`mapeadorPagamento.ts`): o que vem do `payer` para o `collector` no mesmo pagamento abate as cobranças sem classe; a compensada fica `REPASSE_COMPRADOR` (texto, sem migração) e não entra em `outrasTarifasMl` nem nos avisos da Conferência. Sem isso a regra nova da Fase 2 tiraria da margem os juros que o comprador pagou. O diagnóstico e o gabarito usam a mesma compensação (`descartadasLiquidasDoVendedor`).
+- **Token no relatório**: o ML devolve o `access_token` dentro da mensagem de erro dos endpoints que não existem. O primeiro relatório saiu com ele; o arquivo foi limpo antes de qualquer commit e o script passou a passar todo texto por `removerSegredosDoTexto` (teste em `analise.test.ts`). O token do ML vale 6 horas.
+- **Gabarito com 12 vendas**: a escolha parava quando os casos da amostra já estavam cobertos (3 vendas); agora completa com combinações ainda não escolhidas. Venda cancelada fica com subsídio zero, como no motor. As 12 batem em centavos do pedido ao motor (pacote, parcelada, devolução parcial, cancelada, Flex).
+- **Frete conferido com o dinheiro**: em 180 das 215 vendas, a cobrança de frete do pagamento menos o frete do comprador é exatamente o custo do vendedor nos custos do envio; o restante é pacote ou pedido antigo com o frete do comprador dentro do valor da transação. Os custos do envio ficam como fonte principal.
+- **Mercado Ads**: `/advertising/MLB/advertisers/{id}/product_ads/ads/search` e `.../campaigns/search` respondem com `Api-Version: 2` e `limit=100`; o caminho antigo dá 404. O cliente do Ciclo 19 já tenta o certo primeiro.
+- **Margem negativa**: nenhum produto apareceu com `MARGEM_NEGATIVA` na amostra.
+- **Fora do Ciclo 19, para olhar**: numa devolução parcial do gabarito, o CMV continua com todas as unidades, mesmo a devolvida, e a venda fica negativa. Essa regra é do Ciclo 8 e não foi mexida.
+
+Variáveis da Vercel configuradas no mesmo dia: `TOKEN_ENCRYPTION_KEY` (produção e prévia), `DESCADASTRO_SEGREDO`, `NEXT_PUBLIC_APP_URL`, `EMPRESA_ENDERECO_RODAPE` (sem CNPJ: o número informado não bate com a cidade no cadastro público) e `BLING_REDIRECT_URI` no `www`; `NEXT_AUTH_URL` apagada. `ML_REDIRECT_URI` ficou como estava (a página de autorização do ML não deixa conferir de fora se a URI nova está cadastrada). O login com Google no `www` ainda dá `redirect_uri_mismatch`.

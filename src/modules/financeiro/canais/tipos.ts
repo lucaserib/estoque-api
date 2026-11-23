@@ -109,7 +109,7 @@ export interface LiberacaoNormalizada {
   dataLiberacao: Date;
 }
 
-export type ClasseCobrancaPagamento = "TARIFA" | "FRETE" | "RETENCAO" | "OUTRA_TARIFA" | "COMPRADOR" | "OUTRA_PARTE";
+export type ClasseCobrancaPagamento = "TARIFA" | "FRETE" | "RETENCAO" | "OUTRA_TARIFA" | "REPASSE_COMPRADOR" | "COMPRADOR" | "OUTRA_PARTE";
 
 export interface CobrancaPagamentoNormalizada {
   nome: string;
