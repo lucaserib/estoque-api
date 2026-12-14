@@ -739,3 +739,12 @@ Não há SDK do MCP no projeto, então o servidor é sem estado, em JSON-RPC sob
 **Conclusões:**
 - O banco não foi gargalo. Não foi preciso passar os caches para o Redis nem trocar o cron por um processador dedicado.
 - O limite que manda é o da conta na Anthropic. Antes de abrir para muitas lojas, suba o nível da conta e ponha o limite dela em Admin, Equipe IA, Prontidão, "Limites de vazão". Com 50 por minuto, a equipe faz cerca de 50 trabalhos de modelo por minuto somando todas as lojas.
+
+## Ida ao ar (13/12/2026)
+
+- Commits `fff5ba4` (QA de 08/12: jornadas com banco real, e2e sem rolagem lateral, correção da Central no celular) e `5f65fdb` (Ciclos 21 e 22), enviados ao `master`. A integração da Vercel com o GitHub publicou na produção (`estoque-api-pstock-eivvxu4x4`).
+- Antes do envio: tipos e lint limpos, Vitest com banco 315 arquivos e 2.054 testes passando, build de produção local passando, varredura de segredos sem achado (só dados falsos de teste).
+- As 17 migrações dos Ciclos 21 e 22 rodaram sem erro, incluindo `unaccent`, `pg_trgm` e a conversão de perguntas em créditos (1 pergunta = 5 créditos).
+- Conferido depois: `/login`, `/planos`, `/planos/equipe-ia`, `/termos` e `/privacidade` respondem 200; `/.well-known/oauth-*` e `POST /api/mcp` respondem 404 (conector desligado); `/equipe-ia` e `/conector` pedem login; nenhum erro nem resposta 5xx nos primeiros 15 minutos; o cron `equipe-ia-fila` roda a cada minuto e responde 200 sem tocar no banco.
+- Nenhuma variável da Vercel foi mudada. `EQUIPE_IA`, `EQUIPE_IA_ESCRITA` e `CONECTOR_MCP` seguem vazias: a Equipe IA, a escrita no Mercado Livre e o conector estão desligados para todos.
+- Continua pendente: a Entrega 4 (prova da Fase 17 com `.env.producao`) e a lista "Pendências para a ida ao ar" de `docs/AUDITORIA-CICLO-21.md`, que vale para quando a Equipe for ligada.
