@@ -12,6 +12,7 @@ import {
 import { zodParaJsonSchema } from "./esquema";
 import { capitalParado, sugestaoReposicao } from "./estoque";
 import { tarefasDaEquipe } from "./operacao";
+import { buscarConhecimento, quadroDaLoja } from "./equipe";
 import { desempenhoAnuncios } from "./anuncios";
 import {
   compararPeriodos,
@@ -37,6 +38,8 @@ export const TODAS_AS_FERRAMENTAS: DefinicaoFerramenta[] = [
   buscarProdutos,
   detalheProduto,
   tarefasDaEquipe,
+  buscarConhecimento,
+  quadroDaLoja,
 ];
 
 export function ferramentasDoPapel(papel: UserRole): DefinicaoFerramenta[] {

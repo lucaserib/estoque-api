@@ -1,7 +1,7 @@
 export const EVENTO_ABRIR_KUBO = "skubo:abrir-kubo";
 export const EVENTO_KUBO_ATUALIZOU = "skubo:kubo-atualizou";
 
-export type AbaKubo = "configurar" | "ajuda" | "loja";
+export type AbaKubo = "configurar" | "ajuda" | "loja" | "equipe";
 
 export interface DetalheAbrirKubo {
   aba?: AbaKubo;

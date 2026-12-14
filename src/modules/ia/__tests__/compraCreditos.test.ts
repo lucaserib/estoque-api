@@ -40,9 +40,9 @@ const compra = {
   id: "compra-1",
   contaId: "conta-1",
   autorId: "user-1",
-  pacoteId: "pacote-25",
-  pacoteNome: "25 perguntas",
-  perguntas: 25,
+  pacoteId: "pacote-250",
+  pacoteNome: "250 créditos",
+  perguntas: 250,
   precoCentavos: 2970,
   status: "PENDENTE",
   mpPaymentId: null,
@@ -61,7 +61,7 @@ beforeEach(() => {
 
 describe("criar compra de perguntas", () => {
   it("abre o Checkout Pro com Pix e cartão, referência credito-ia e volta para /ia", async () => {
-    const { checkoutUrl } = await criarCompraCreditos({ usuario, pacoteId: "pacote-25" });
+    const { checkoutUrl } = await criarCompraCreditos({ usuario, pacoteId: "pacote-250" });
     expect(checkoutUrl).toBe("https://mp/checkout/pref-1");
     const preferencia = (mp.criarPreferencia.mock.calls[0] as unknown as [Record<string, unknown>])[0];
     expect(preferencia).toMatchObject({
@@ -76,18 +76,18 @@ describe("criar compra de perguntas", () => {
   });
 
   it("exige e-mail verificado, conta ativa e pacote existente", async () => {
-    await expect(criarCompraCreditos({ usuario: { ...usuario, emailVerificadoEm: null }, pacoteId: "pacote-25" })).rejects.toMatchObject({
+    await expect(criarCompraCreditos({ usuario: { ...usuario, emailVerificadoEm: null }, pacoteId: "pacote-250" })).rejects.toMatchObject({
       codigo: "EMAIL_NAO_VERIFICADO",
     });
     situacao.obterSituacaoConta.mockResolvedValueOnce({ podeUsar: false, status: "VENCIDA" });
-    await expect(criarCompraCreditos({ usuario, pacoteId: "pacote-25" })).rejects.toMatchObject({ status: 402 });
+    await expect(criarCompraCreditos({ usuario, pacoteId: "pacote-250" })).rejects.toMatchObject({ status: 402 });
     await expect(criarCompraCreditos({ usuario, pacoteId: "nao-existe" })).rejects.toMatchObject({ status: 404 });
     expect(mp.criarPreferencia).not.toHaveBeenCalled();
   });
 
   it("sem Mercado Pago, avisa a equipe e responde 503", async () => {
     mpConfig.configurado = false;
-    const erro = await criarCompraCreditos({ usuario, pacoteId: "pacote-25" }).catch((e: unknown) => e);
+    const erro = await criarCompraCreditos({ usuario, pacoteId: "pacote-250" }).catch((e: unknown) => e);
     expect(erro).toBeInstanceOf(CompraCreditosError);
     expect((erro as CompraCreditosError).status).toBe(503);
     expect(prismaMock.notification.createMany).toHaveBeenCalled();
@@ -101,7 +101,7 @@ describe("pagamento da compra", () => {
       expect.objectContaining({ where: { id: "compra-1", status: { in: ["PENDENTE", "RECUSADA", "EXPIRADA"] } } })
     );
     expect(creditos.concederLote).toHaveBeenCalledWith(
-      expect.objectContaining({ contaId: "conta-1", origem: "COMPRA", quantidade: 25, chaveIdempotencia: "compra:compra-1", compraId: "compra-1" }),
+      expect.objectContaining({ contaId: "conta-1", origem: "COMPRA", quantidade: 250, chaveIdempotencia: "compra:compra-1", compraId: "compra-1" }),
       expect.any(Date)
     );
     expect(email.enviarEmailSemFalhar).toHaveBeenCalledWith(expect.objectContaining({ modelo: "recibo-creditos", chaveIdempotencia: "recibo-creditos:compra-1" }));

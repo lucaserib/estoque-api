@@ -54,7 +54,7 @@ export async function aoCriarConta(
       quantidade: configuracao.iaPerguntasTeste,
       validoAte: validadeEmDias(configuracao.iaValidadeDiasTeste),
       chaveIdempotencia: `teste:${userId}`,
-      descricao: "Perguntas grátis do teste",
+      descricao: "Créditos grátis do teste",
     });
   });
   if (opcoes.codigoIndicacao) {

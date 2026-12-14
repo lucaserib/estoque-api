@@ -346,7 +346,7 @@ export default function EditorCampanhaPage() {
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <SimNao rotulo="Mercado Livre conectado" valor={campanha.segmento.mlConectado} aoMudar={(v) => mudarSegmento({ mlConectado: v })} />
                 <SimNao rotulo="Bling conectado" valor={campanha.segmento.blingConectado} aoMudar={(v) => mudarSegmento({ blingConectado: v })} />
-                <SimNao rotulo="Já comprou perguntas" valor={campanha.segmento.comprouCreditos} aoMudar={(v) => mudarSegmento({ comprouCreditos: v })} />
+                <SimNao rotulo="Já comprou créditos" valor={campanha.segmento.comprouCreditos} aoMudar={(v) => mudarSegmento({ comprouCreditos: v })} />
                 <label className="text-xs text-muted-foreground">
                   utm_source
                   <Input value={campanha.segmento.utmSource ?? ""} onChange={(e) => mudarSegmento({ utmSource: e.target.value || undefined })} />

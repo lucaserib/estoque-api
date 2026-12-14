@@ -27,6 +27,7 @@ import { ReplenishmentTableRow } from "./components/ReplenishmentTableRow";
 import { ReplenishmentDetailModal } from "./components/ReplenishmentDetailModal";
 import { CapitalParadoCard } from "./components/CapitalParadoCard";
 import { BotaoResolverComKubo } from "@/components/agente/BotaoResolverComKubo";
+import { PedirAEquipe } from "@/components/kubo/PedirAEquipe";
 
 interface BatchAnalysisResult {
   produtoId: string;
@@ -191,6 +192,7 @@ const ReposicaoPage = () => {
         subtitle="Produtos que precisam de reposição urgente"
         actions={
           <div className="flex flex-wrap justify-end gap-2">
+            <PedirAEquipe contexto="Sobre a reposição" />
             <SincronizacaoCatalogo compacto onConcluido={() => fetchData()} />
             <Button
               variant="outline"

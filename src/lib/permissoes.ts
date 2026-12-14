@@ -14,7 +14,12 @@ export type AcaoPermissao =
   | "FINANCEIRO_VER"
   | "FINANCEIRO_EDITAR"
   | "TAREFAS_EDITAR"
-  | "TAREFAS_ADMINISTRAR";
+  | "TAREFAS_ADMINISTRAR"
+  | "EQUIPE_IA_VER"
+  | "EQUIPE_IA_APROVAR_ATENDIMENTO"
+  | "EQUIPE_IA_APROVAR_PRECO"
+  | "EQUIPE_IA_APROVAR_COMPRA"
+  | "EQUIPE_IA_CONFIGURAR";
 
 type NivelAcesso = "SIM" | "VER" | "NAO";
 
@@ -97,6 +102,41 @@ const MATRIZ: Record<AcaoPermissao, Record<UserRole, NivelAcesso>> = {
     LEITURA: "VER",
   },
   TAREFAS_ADMINISTRAR: {
+    ADMIN: "SIM",
+    COMPRAS: "NAO",
+    ESTOQUE: "NAO",
+    VENDAS: "NAO",
+    LEITURA: "NAO",
+  },
+  EQUIPE_IA_VER: {
+    ADMIN: "SIM",
+    COMPRAS: "SIM",
+    ESTOQUE: "SIM",
+    VENDAS: "SIM",
+    LEITURA: "VER",
+  },
+  EQUIPE_IA_APROVAR_ATENDIMENTO: {
+    ADMIN: "SIM",
+    COMPRAS: "NAO",
+    ESTOQUE: "NAO",
+    VENDAS: "SIM",
+    LEITURA: "NAO",
+  },
+  EQUIPE_IA_APROVAR_PRECO: {
+    ADMIN: "SIM",
+    COMPRAS: "NAO",
+    ESTOQUE: "NAO",
+    VENDAS: "NAO",
+    LEITURA: "NAO",
+  },
+  EQUIPE_IA_APROVAR_COMPRA: {
+    ADMIN: "SIM",
+    COMPRAS: "SIM",
+    ESTOQUE: "NAO",
+    VENDAS: "NAO",
+    LEITURA: "NAO",
+  },
+  EQUIPE_IA_CONFIGURAR: {
     ADMIN: "SIM",
     COMPRAS: "NAO",
     ESTOQUE: "NAO",

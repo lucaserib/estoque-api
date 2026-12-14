@@ -34,6 +34,7 @@ import {
   type ComparacaoApi,
   type IndicadoresApi,
 } from "./components/tipos";
+import { PedirAEquipe } from "@/components/kubo/PedirAEquipe";
 
 interface ResumoPeriodoResponse {
   indicadores: IndicadoresApi;
@@ -300,6 +301,7 @@ export default function FinanceiroPage() {
         actions={
           <>
             <SeletorPeriodo valor={periodo} onChange={setPeriodo} />
+            <PedirAEquipe contexto="Sobre o financeiro do período escolhido" />
             {PERIODO_VARIACAO[periodo.preset] && (
               <BotaoExplicarIa
                 pedido={{ tipo: "variacao", periodo: PERIODO_VARIACAO[periodo.preset]! }}

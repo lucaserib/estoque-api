@@ -51,9 +51,23 @@ interface Props {
   aoOuvindo: (ouvindo: boolean) => void;
   transcrever: (audio: Blob, segundos: number) => Promise<string>;
   aoErro: (mensagem: string) => void;
+  limiteSegundos?: number;
+  antesDeOuvir?: (modo: "navegador" | "servidor") => Promise<boolean>;
+  rotulo?: string;
 }
 
-export function Microfone({ transcricaoServidor, desabilitado, aoParcial, aoFinal, aoOuvindo, transcrever, aoErro }: Props) {
+export function Microfone({
+  transcricaoServidor,
+  desabilitado,
+  aoParcial,
+  aoFinal,
+  aoOuvindo,
+  transcrever,
+  aoErro,
+  limiteSegundos = LIMITE_SEGUNDOS,
+  antesDeOuvir,
+  rotulo = "Responder por áudio",
+}: Props) {
   const [modo, setModo] = useState<"navegador" | "servidor" | null>(null);
   const [ativo, setAtivo] = useState(false);
   const [segundos, setSegundos] = useState(0);
@@ -145,7 +159,7 @@ export function Microfone({ transcricaoServidor, desabilitado, aoParcial, aoFina
       relogio.current = setInterval(() => {
         const passados = Math.round((Date.now() - inicio.current) / 1000);
         setSegundos(passados);
-        if (passados >= LIMITE_SEGUNDOS) parar();
+        if (passados >= limiteSegundos) parar();
       }, 500);
       setAtivo(true);
       instancia.start();
@@ -159,18 +173,23 @@ export function Microfone({ transcricaoServidor, desabilitado, aoParcial, aoFina
   return (
     <button
       type="button"
-      onClick={() => (ativo ? parar() : modo === "navegador" ? iniciarNavegador() : iniciarServidor())}
+      onClick={async () => {
+        if (ativo) return parar();
+        if (antesDeOuvir && !(await antesDeOuvir(modo))) return;
+        if (modo === "navegador") iniciarNavegador();
+        else await iniciarServidor();
+      }}
       disabled={desabilitado || enviando}
       aria-pressed={ativo}
-      aria-label={ativo ? "Parar de gravar" : "Responder por áudio"}
-      title={ativo ? "Parar de gravar" : "Responder por áudio"}
+      aria-label={ativo ? "Parar de gravar" : rotulo}
+      title={ativo ? "Parar de gravar" : rotulo}
       className={cn(
         "flex h-10 min-w-10 shrink-0 items-center justify-center gap-1 rounded-full px-2.5 text-sm transition-colors disabled:opacity-50",
         ativo ? "bg-destructive text-destructive-foreground" : "bg-muted text-fg2 hover:bg-muted/80"
       )}
     >
       {ativo ? <Square className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-      {ativo && modo === "servidor" && <span className="tabular-nums">{LIMITE_SEGUNDOS - segundos}s</span>}
+      {ativo && modo === "servidor" && <span className="tabular-nums">{limiteSegundos - segundos}s</span>}
       {enviando && <span className="text-xs">ouvindo…</span>}
     </button>
   );

@@ -17,6 +17,8 @@ interface LayoutContextProps {
   toggleDarkMode: () => void;
 }
 
+const BRANDING_STORAGE_KEY = "skubo:branding";
+
 const LayoutContext = createContext<LayoutContextProps | undefined>(undefined);
 
 const THEME_STORAGE_KEY = "skubo-theme";
@@ -72,20 +74,27 @@ export const LayoutProvider = ({ children }: { children: React.ReactNode }) => {
   useEffect(() => {
     if (status !== "authenticated") return;
 
-    fetch("/api/configuracoes-gerais")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((dados) => {
-        if (!dados) return;
-        const temaServidor = temaValido(dados.tema);
-        if (temaServidor) {
-          setTemaState(temaServidor);
-          gravarStorage(THEME_STORAGE_KEY, temaServidor);
-        }
-        setNomeLoja(dados.nomeLoja ?? null);
-        setLogoUrl(dados.logoUrl ?? null);
-      })
-      .catch(() => {
-      });
+    const lerConfiguracao = () =>
+      fetch("/api/configuracoes-gerais")
+        .then((res) => (res.ok ? res.json() : null))
+        .then((dados) => {
+          if (!dados) return;
+          const temaServidor = temaValido(dados.tema);
+          if (temaServidor) {
+            setTemaState(temaServidor);
+            gravarStorage(THEME_STORAGE_KEY, temaServidor);
+          }
+          setNomeLoja(dados.nomeLoja ?? null);
+          setLogoUrl(dados.logoUrl ?? null);
+        })
+        .catch(() => {
+        });
+    lerConfiguracao();
+    const aoMudarEmOutraAba = (evento: StorageEvent) => {
+      if (evento.key === BRANDING_STORAGE_KEY) lerConfiguracao();
+    };
+    window.addEventListener("storage", aoMudarEmOutraAba);
+    return () => window.removeEventListener("storage", aoMudarEmOutraAba);
   }, [status]);
 
   const toggleSidebar = useCallback(() => {
@@ -123,6 +132,7 @@ export const LayoutProvider = ({ children }: { children: React.ReactNode }) => {
     (dados: { nomeLoja?: string | null; logoUrl?: string | null }) => {
       if (dados.nomeLoja !== undefined) setNomeLoja(dados.nomeLoja);
       if (dados.logoUrl !== undefined) setLogoUrl(dados.logoUrl);
+      gravarStorage(BRANDING_STORAGE_KEY, String(Date.now()));
     },
     []
   );

@@ -21,11 +21,18 @@ export type ResultadoFerramentaParam = Anthropic.Beta.Messages.BetaToolResultBlo
 export type BlocoConteudoParam = Anthropic.Beta.Messages.BetaContentBlockParam;
 type CorpoRequisicao = Anthropic.Beta.Messages.MessageCreateParamsNonStreaming;
 
+export interface BlocoSistema {
+  texto: string;
+  cache: "5m" | "1h" | null;
+}
+
 export interface ParametrosIa {
   recurso: RecursoIa;
   modelo: string;
   sistemaFixo: string;
   sistemaVariavel?: string;
+  blocosSistema?: BlocoSistema[];
+  cacheNaConversa?: boolean;
   mensagens: MensagemParam[];
   ferramentas?: FerramentaIa[];
   semFerramentas?: boolean;
@@ -43,6 +50,8 @@ export interface ProvedorIa {
   transmitirMensagem(parametros: ParametrosIa, aoTexto: (delta: string) => void): Promise<RespostaIa>;
 }
 
+const MAXIMO_DE_PONTOS_DE_CACHE = 4;
+
 const MODELOS_COM_FALLBACK = new Set(["claude-sonnet-5-5", "claude-opus-5-5", "claude-opus-5", "claude-fable-5-1"]);
 
 export function montarRequisicao(parametros: ParametrosIa, transmitindo: boolean): CorpoRequisicao {
@@ -52,15 +61,26 @@ export function montarRequisicao(parametros: ParametrosIa, transmitindo: boolean
     ...(indice === lista.length - 1 ? { cache_control: { type: "ephemeral" as const } } : {}),
   }));
 
+  const cacheNaConversa = parametros.cacheNaConversa !== false;
+  let pontosLivres = MAXIMO_DE_PONTOS_DE_CACHE - (ferramentas.length > 0 ? 1 : 0) - (cacheNaConversa ? 1 : 0);
+  const blocos: BlocoSistema[] = parametros.blocosSistema ?? [
+    { texto: parametros.sistemaFixo, cache: "5m" },
+    ...(parametros.sistemaVariavel ? [{ texto: parametros.sistemaVariavel, cache: null }] : []),
+  ];
+  const sistema = blocos
+    .filter((bloco) => bloco.texto)
+    .map((bloco) => {
+      if (!bloco.cache || pontosLivres <= 0) return { type: "text" as const, text: bloco.texto };
+      pontosLivres -= 1;
+      return { type: "text" as const, text: bloco.texto, cache_control: bloco.cache === "1h" ? { type: "ephemeral" as const, ttl: "1h" as const } : { type: "ephemeral" as const } };
+    });
+
   const corpo: CorpoRequisicao = {
     model: parametros.modelo,
     max_tokens: parametros.maxTokens,
-    system: [
-      { type: "text", text: parametros.sistemaFixo, cache_control: { type: "ephemeral" } },
-      ...(parametros.sistemaVariavel ? [{ type: "text" as const, text: parametros.sistemaVariavel }] : []),
-    ],
+    system: sistema,
     messages: parametros.mensagens,
-    cache_control: { type: "ephemeral" },
+    ...(cacheNaConversa ? { cache_control: { type: "ephemeral" as const } } : {}),
     output_config: {
       ...(parametros.esforco ? { effort: parametros.esforco } : {}),
       ...(parametros.formato ? { format: { type: "json_schema" as const, schema: parametros.formato } } : {}),
@@ -133,34 +153,44 @@ function obterCliente(): Anthropic {
   return clienteUnico;
 }
 
-const provedorAnthropic: ProvedorIa = {
-  async criarMensagem(parametros) {
-    try {
-      return await obterCliente().beta.messages.create(montarRequisicao(parametros, false), {
-        signal: parametros.sinal,
-        ...(parametros.timeoutMs ? { timeout: parametros.timeoutMs } : {}),
-        ...(parametros.tentativas !== undefined ? { maxRetries: parametros.tentativas } : {}),
-      });
-    } catch (error) {
-      throw traduzirErroProvedor(error);
-    }
-  },
+function provedorCom(obter: () => Anthropic): ProvedorIa {
+  return {
+    async criarMensagem(parametros) {
+      try {
+        return await obter().beta.messages.create(montarRequisicao(parametros, false), {
+          signal: parametros.sinal,
+          ...(parametros.timeoutMs ? { timeout: parametros.timeoutMs } : {}),
+          ...(parametros.tentativas !== undefined ? { maxRetries: parametros.tentativas } : {}),
+        });
+      } catch (error) {
+        throw traduzirErroProvedor(error);
+      }
+    },
 
-  async transmitirMensagem(parametros, aoTexto) {
-    try {
-      const fluxo = obterCliente().beta.messages.stream(montarRequisicao(parametros, true), {
-        signal: parametros.sinal,
-      });
-      fluxo.on("text", (delta) => aoTexto(delta));
-      return await fluxo.finalMessage();
-    } catch (error) {
-      throw traduzirErroProvedor(error);
-    }
-  },
-};
+    async transmitirMensagem(parametros, aoTexto) {
+      try {
+        const fluxo = obter().beta.messages.stream(montarRequisicao(parametros, true), {
+          signal: parametros.sinal,
+        });
+        fluxo.on("text", (delta) => aoTexto(delta));
+        return await fluxo.finalMessage();
+      } catch (error) {
+        throw traduzirErroProvedor(error);
+      }
+    },
+  };
+}
+
+const provedorAnthropic = provedorCom(obterCliente);
 
 export function obterProvedorIa(): ProvedorIa {
   return usarProvedorFalso() ? criarProvedorFalso() : provedorAnthropic;
+}
+
+export function criarProvedorComChave(apiKey: string): ProvedorIa {
+  if (usarProvedorFalso()) return criarProvedorFalso();
+  const cliente = new Anthropic({ apiKey, timeout: 60_000, maxRetries: 2 });
+  return provedorCom(() => cliente);
 }
 
 export function textoDaResposta(resposta: Pick<RespostaIa, "content">): string {

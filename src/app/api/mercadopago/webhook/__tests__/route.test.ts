@@ -2,8 +2,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
 const prismaMock = vi.hoisted(() => ({
+  assinaturaEquipeIa: { findUnique: vi.fn(async () => null), update: vi.fn(async () => ({})) },
   subscription: { findUnique: vi.fn(), update: vi.fn(async () => ({})) },
-  pagamentoPlataforma: { findUnique: vi.fn(), upsert: vi.fn(async () => ({})) },
+  pagamentoPlataforma: { findUnique: vi.fn(), upsert: vi.fn(async () => ({})), updateMany: vi.fn(async () => ({ count: 1 })) },
   compraCreditoIa: { findUnique: vi.fn() },
   user: { findUnique: vi.fn(async () => ({ id: "conta-1", name: "Ana", email: "ana@loja.com" })) },
 }));
@@ -150,7 +151,7 @@ describe("pagamento da assinatura", () => {
   it("o mesmo pagamento aprovado de novo não conta dois ciclos", async () => {
     mp.getPayment.mockResolvedValue({ id: 10, status: "approved", external_reference: "conta-1" });
     prismaMock.subscription.findUnique.mockResolvedValue({ ...assinaturaBase, status: "ACTIVE", billingCyclesCompleted: 1 });
-    prismaMock.pagamentoPlataforma.findUnique.mockResolvedValue({ status: "approved" });
+    prismaMock.pagamentoPlataforma.findUnique.mockResolvedValue({ status: "approved", processadoEm: new Date("2026-11-08T12:00:00.000Z") });
     const resposta = await POST(notificacao("payment", "10"));
     expect(await resposta.json()).toMatchObject({ resultado: "REPETIDO" });
     expect(prismaMock.subscription.update).not.toHaveBeenCalled();

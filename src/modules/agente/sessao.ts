@@ -720,7 +720,7 @@ async function concluir(
     tipo: "TEXTO",
     conteudo:
       bonus > 0
-        ? `Pronto, a loja está 100% configurada. Ganhou ${bonus} perguntas extras para usar em "Perguntar sobre a loja".`
+        ? `Pronto, a loja está 100% configurada. Ganhou ${bonus} créditos extras para usar em "Perguntar sobre a loja".`
         : "Pronto, a loja está 100% configurada.",
   });
   return { ...resposta, mensagens: [...resposta.mensagens, mensagem], concluido: { bonus } };

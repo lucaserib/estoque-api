@@ -262,7 +262,7 @@ describe("registro por papel", () => {
 
   it("gera JSON Schema válido para a API a partir do zod", () => {
     const defs = definicoesParaApi(TODAS_AS_FERRAMENTAS);
-    expect(defs).toHaveLength(14);
+    expect(defs).toHaveLength(16);
     const reposicaoDef = defs.find((d) => d.name === "sugestao_reposicao")!;
     expect(reposicaoDef.input_schema).toMatchObject({
       type: "object",

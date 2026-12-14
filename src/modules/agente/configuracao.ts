@@ -26,7 +26,7 @@ export const configuracaoAgenteSchema = z.object({
   }),
   limiteDiarioPorConta: z.number().int().min(0).max(5000),
   limiteAjudaPorDia: z.number().int().min(0).max(500),
-  bonusPerguntasAoConcluir: z.number().int().min(0).max(100),
+  bonusPerguntasAoConcluir: z.number().int().min(0).max(500),
   frasesDeLigacao: z.array(z.string().trim().min(1).max(60)).max(12).optional(),
   perguntas: z.record(z.string(), perguntaConfiguravelSchema),
 });
@@ -51,7 +51,7 @@ export const CONFIGURACAO_AGENTE_BASE: Omit<DadosConfiguracaoAgente, "perguntas"
   aberturaAutomatica: { ligada: true, maximoPorDia: 1, atrasoSegundos: 8 },
   limiteDiarioPorConta: LIMITE_DIARIO_PADRAO,
   limiteAjudaPorDia: 30,
-  bonusPerguntasAoConcluir: 5,
+  bonusPerguntasAoConcluir: 25,
   frasesDeLigacao: FRASES_DE_LIGACAO_PADRAO,
 };
 

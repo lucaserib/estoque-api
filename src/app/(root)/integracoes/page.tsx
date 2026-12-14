@@ -5,6 +5,7 @@ import Link from "next/link";
 import { MercadoLivreIcon } from "@/components/ui/mercado-livre-icon";
 import { PageHeader } from "@/components/ui/page-header";
 import { SectionCard } from "@/components/ui/section-card";
+import { CartaoConectorClaude } from "@/components/conector/CartaoConectorClaude";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Button } from "@/components/ui/button";
 import {
@@ -691,6 +692,8 @@ export default function IntegracoesPage() {
           )}
         </SectionCard>
       </div>
+
+      <CartaoConectorClaude />
 
       <SectionCard title="Histórico de sincronização" contentClassName="p-0">
         <DataTable>

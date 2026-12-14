@@ -5,7 +5,7 @@ import { MercadoPagoService, isMercadoPagoConfigured } from "@/services/mercadoP
 import type { ResultadoAcao } from "./acoesConta";
 
 export interface FiltrosPagamentos {
-  tipo?: "ASSINATURA" | "CREDITO_IA" | null;
+  tipo?: "ASSINATURA" | "CREDITO_IA" | "EQUIPE_IA" | null;
   status?: string | null;
   de?: Date | null;
   ate?: Date | null;
@@ -87,7 +87,7 @@ export async function assinaturasPorStatus() {
 export async function estornarPagamentoDeCreditos(pagamentoId: string): Promise<ResultadoAcao> {
   const pagamento = await prisma.pagamentoPlataforma.findUnique({ where: { id: pagamentoId } });
   if (!pagamento) throw new ErroAdmin("Pagamento não encontrado", 404);
-  if (pagamento.tipo !== "CREDITO_IA" || !pagamento.compraId) throw new ErroAdmin("Só compras de perguntas da IA podem ser estornadas por aqui.");
+  if (pagamento.tipo !== "CREDITO_IA" || !pagamento.compraId) throw new ErroAdmin("Só compras de créditos de IA podem ser estornadas por aqui.");
   if (pagamento.status !== "approved") throw new ErroAdmin("Só pagamentos aprovados podem ser estornados.");
   if (!isMercadoPagoConfigured()) throw new ErroAdmin("Mercado Pago não configurado.", 503);
 

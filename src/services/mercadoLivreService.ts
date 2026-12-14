@@ -750,12 +750,32 @@ export class MercadoLivreService {
           );
           break;
 
-        case "claims":
+        case "claims": {
           await this.processClaimWebhookFinanceiro(
             evento.mercadoLivreAccountId,
             evento.resource
           );
+          const caio = await import("@/modules/equipeIa/caio/entrada");
+          if (await caio.receberAvisoDeReclamacao(evento.mercadoLivreAccountId, evento.resource).catch(() => false)) {
+            const { rodarFilaDepoisDoAviso } = await import("@/modules/equipeIa/rodarFila");
+            await rodarFilaDepoisDoAviso();
+          }
           break;
+        }
+
+        case "questions":
+        case "messages": {
+          const entrada = await import("@/modules/equipeIa/nina/entrada");
+          const recebido =
+            evento.topic === "questions"
+              ? await entrada.receberAvisoDePergunta(evento.mercadoLivreAccountId, evento.resource)
+              : await entrada.receberAvisoDeMensagem(evento.mercadoLivreAccountId, evento.resource);
+          if (recebido) {
+            const { rodarFilaDepoisDoAviso } = await import("@/modules/equipeIa/rodarFila");
+            await rodarFilaDepoisDoAviso();
+          }
+          break;
+        }
 
         default:
       }

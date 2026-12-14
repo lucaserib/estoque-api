@@ -1,4 +1,4 @@
-import { PapelMensagemIa, RecursoIa } from "@prisma/client";
+import { type OrigemChaveIa, PapelMensagemIa, RecursoIa } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { fimDoMes, inicioDoMes } from "@/modules/financeiro/dominio/periodo";
 import {
@@ -12,6 +12,7 @@ import {
   testeOrcamentoCentavos,
 } from "./config";
 import { IaIndisponivelError } from "./erros";
+import { MICRO_POR_CENTAVO, custoEmMicroCentavos, obterTabelaPrecos, somarCustoMicroCentavos } from "./precos";
 
 const DIA_MS = 24 * 60 * 60 * 1000;
 const RECURSOS_QUE_CONTAM_COMO_MENSAGEM = [RecursoIa.ANALISE_CONTROLE, RecursoIa.EXPLICACAO, RecursoIa.RESUMO_SEMANAL];
@@ -47,9 +48,30 @@ export interface RegistroUsoIa {
   codigoErro?: string | null;
   versaoPrompt?: string | null;
   custoCentavos?: number | null;
+  custoMicroCentavos?: number | null;
+  agente?: string | null;
+  trabalhoId?: string | null;
+  origemChave?: OrigemChaveIa;
 }
 
-export async function registrarUsoIa(registro: RegistroUsoIa): Promise<void> {
+async function calcularCustos(registro: RegistroUsoIa): Promise<{ centavos: number | null; micro: number | null }> {
+  if (registro.custoMicroCentavos !== undefined && registro.custoMicroCentavos !== null) {
+    return { centavos: Math.round(registro.custoMicroCentavos / MICRO_POR_CENTAVO), micro: registro.custoMicroCentavos };
+  }
+  if (registro.custoCentavos !== undefined) {
+    return { centavos: registro.custoCentavos, micro: registro.custoCentavos === null ? null : registro.custoCentavos * MICRO_POR_CENTAVO };
+  }
+  if (!registro.uso) return { centavos: null, micro: null };
+  const tabela = await obterTabelaPrecos();
+  const micro = custoEmMicroCentavos(tabela, registro.modelo, registro.uso);
+  if (micro === null) {
+    const antigo = estimarCustoCentavos(registro.modelo, registro.uso);
+    return { centavos: antigo, micro: antigo === null ? null : antigo * MICRO_POR_CENTAVO };
+  }
+  return { centavos: Math.round(micro / MICRO_POR_CENTAVO), micro };
+}
+
+export async function registrarUsoIa(registro: RegistroUsoIa): Promise<string | null> {
   const uso = registro.uso;
   if (process.env.NODE_ENV !== "test") {
     console.info("[IA_USO]", {
@@ -66,7 +88,8 @@ export async function registrarUsoIa(registro: RegistroUsoIa): Promise<void> {
     });
   }
   try {
-    await prisma.usoIa.create({
+    const custos = await calcularCustos(registro);
+    const criado = await prisma.usoIa.create({
       data: {
         userId: registro.contaId,
         autorId: registro.autorId,
@@ -76,19 +99,26 @@ export async function registrarUsoIa(registro: RegistroUsoIa): Promise<void> {
         tokensSaida: uso?.output_tokens ?? 0,
         tokensCacheLeitura: uso?.cache_read_input_tokens ?? 0,
         tokensCacheEscrita: uso?.cache_creation_input_tokens ?? 0,
-        custoCentavos: registro.custoCentavos !== undefined ? registro.custoCentavos : uso ? estimarCustoCentavos(registro.modelo, uso) : null,
+        custoCentavos: custos.centavos,
+        custoMicroCentavos: custos.micro === null ? null : BigInt(Math.round(custos.micro)),
+        agente: registro.agente ?? null,
+        trabalhoId: registro.trabalhoId ?? null,
+        origemChave: registro.origemChave ?? "PLATAFORMA",
         duracaoMs: Math.max(0, Math.round(registro.duracaoMs)),
         sucesso: registro.sucesso,
         codigoErro: registro.codigoErro ?? null,
         versaoPrompt: registro.versaoPrompt ?? null,
       },
+      select: { id: true },
     });
+    return criado.id;
   } catch (error) {
     console.error("[IA_USO] Falha ao registrar uso", {
       conta: registro.contaId,
       recurso: registro.recurso,
       erro: error instanceof Error ? error.name : "desconhecido",
     });
+    return null;
   }
 }
 
@@ -118,11 +148,8 @@ export async function obterConsumoDoMes(contaId: string, opcoes: OpcoesConsumo =
     ? new Date(opcoes.testeIniciadoEm!.getTime() + DIAS_TESTE * DIA_MS)
     : new Date(fimDoMes(agora).getTime() + 1);
 
-  const [custo, perguntas, outrosUsos] = await Promise.all([
-    prisma.usoIa.aggregate({
-      where: { userId: contaId, createdAt: { gte: desde }, recurso: { notIn: RECURSOS_DO_AGENTE } },
-      _sum: { custoCentavos: true },
-    }),
+  const [custoMicro, perguntas, outrosUsos] = await Promise.all([
+    somarCustoMicroCentavos({ userId: contaId, createdAt: { gte: desde }, recurso: { notIn: RECURSOS_DO_AGENTE }, agente: null }),
     prisma.mensagemIa.count({
       where: { papel: PapelMensagemIa.USUARIO, createdAt: { gte: desde }, conversa: { userId: contaId } },
     }),
@@ -139,10 +166,10 @@ export async function obterConsumoDoMes(contaId: string, opcoes: OpcoesConsumo =
   const base = precosConfigurados() ? "CUSTO" : "MENSAGENS";
   const orcamentoCentavos = emTeste ? testeOrcamentoCentavos() : opcoes.orcamentoCentavos ?? orcamentoMensalCentavos();
   const limiteMensagens = emTeste ? TESTE_MENSAGENS_SEM_PRECO : mensagensMensais();
-  const custoCentavos = custo._sum.custoCentavos ?? (base === "CUSTO" ? 0 : null);
+  const custoExato = custoMicro / MICRO_POR_CENTAVO;
+  const custoCentavos = base === "CUSTO" || custoMicro > 0 ? Math.round(custoExato) : null;
   const mensagens = perguntas + outrosUsos;
-  const fracao =
-    base === "CUSTO" ? (custoCentavos ?? 0) / Math.max(1, orcamentoCentavos) : mensagens / Math.max(1, limiteMensagens);
+  const fracao = base === "CUSTO" ? custoExato / Math.max(1, orcamentoCentavos) : mensagens / Math.max(1, limiteMensagens);
 
   return {
     base,

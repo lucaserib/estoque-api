@@ -170,7 +170,65 @@ function ajudaFalsa(parametros: ParametrosIa): Record<string, unknown> {
   return { encontrado: true, artigoId: melhor.id, resposta: melhor.texto.split("\n")[0].slice(0, 300), tela: melhor.tela, sobreDadosDaLoja: false };
 }
 
+function rascunhoFalsoDaNina(parametros: ParametrosIa): Record<string, unknown> {
+  const dados = dadosDaLoja(textoDaMensagem(ultimaMensagem(parametros.mensagens)));
+  const pergunta = semAcento(String(dados.pergunta_do_comprador ?? ""));
+  const fatos = (Array.isArray(dados.fatos) ? dados.fatos : []) as Array<{ id: string; rotulo: string; valor: string }>;
+  const atributo = fatos.filter((f) => f.id.startsWith("atributo:")).find((f) => semAcento(f.rotulo).split(/\s+/).some((p) => p.length > 2 && pergunta.includes(p)));
+  if (atributo) {
+    return { classe: "OUTRO", resposta: `Olá! ${atributo.rotulo}: ${atributo.valor}.`, fatosCitados: [atributo.id], faltaInformacao: false, precisaPessoa: false, motivo: "" };
+  }
+  const titulo = fatos.find((f) => f.id === "anuncio:titulo")?.valor ?? "produto";
+  const estoque = Number(/\d+/.exec(fatos.find((f) => f.id === "anuncio:estoque")?.valor ?? "")?.[0] ?? 0);
+  return {
+    classe: "OUTRO",
+    resposta: estoque > 0 ? `Olá! Temos o ${titulo} disponível para envio, com ${estoque} unidades.` : `Olá! O ${titulo} está sem estoque agora.`,
+    fatosCitados: ["anuncio:titulo", "anuncio:estoque"],
+    faltaInformacao: false,
+    precisaPessoa: false,
+    motivo: "",
+  };
+}
+
+function ordemFalsaDoKubo(parametros: ParametrosIa): { content: Bloco[]; stop: RespostaIa["stop_reason"] } {
+  const ultima = ultimaMensagem(parametros.mensagens);
+  if (resultadosDeFerramenta(ultima).length > 0 || parametros.semFerramentas) {
+    return { content: [blocoTexto("Pronto. Passei para a equipe e aviso aqui quando terminar.")], stop: "end_turn" };
+  }
+  const pedido = semAcento(textoDaMensagem(ultima));
+  if (/reembols|devolu|mediac/.test(pedido)) {
+    return { content: [blocoTexto("A equipe não faz reembolso nem devolução. Deixo a conta pronta para você fazer no Mercado Livre.")], stop: "end_turn" };
+  }
+  const usos: Bloco[] = [];
+  if (/pergunt|respond/.test(pedido)) {
+    usos.push({ type: "tool_use", id: "toolu_falso_nina", name: "criar_trabalho", input: { agente: "nina", tipo: "responder_perguntas_em_aberto", instrucao: pedido.slice(0, 120) } } as unknown as Bloco);
+  }
+  if (/resumo|hoje|dia\b/.test(pedido)) {
+    usos.push({ type: "tool_use", id: "toolu_falso_resumo", name: "criar_trabalho", input: { agente: "kubo", tipo: "resumo_do_dia", instrucao: "resumo do dia" } } as unknown as Bloco);
+  }
+  if (usos.length === 0) {
+    usos.push({
+      type: "tool_use",
+      id: "toolu_falso_opcoes",
+      name: "pedir_esclarecimento",
+      input: { pergunta: "O que você quer que a equipe faça?", opcoes: ["Responder as perguntas em aberto", "Montar o resumo do dia"] },
+    } as unknown as Bloco);
+  }
+  return { content: [blocoTexto("Vou dividir entre a equipe.\n\n"), ...usos], stop: "tool_use" };
+}
+
 function responder(parametros: ParametrosIa): { content: Bloco[]; stop: RespostaIa["stop_reason"] } {
+  if (parametros.recurso === "EQUIPE_ORDEM") return ordemFalsaDoKubo(parametros);
+  if (parametros.recurso === "EQUIPE_RESUMO") {
+    const dados = dadosDaLoja(textoDaMensagem(ultimaMensagem(parametros.mensagens)));
+    return { content: [blocoTexto(`Bom dia! ${String(dados.resumo_por_codigo ?? "A equipe está pronta.")}`)], stop: "end_turn" };
+  }
+  if (parametros.formato && parametros.recurso === "EQUIPE_RESPOSTA") {
+    return { content: [blocoTexto(JSON.stringify(rascunhoFalsoDaNina(parametros)))], stop: "end_turn" };
+  }
+  if (parametros.formato && parametros.recurso === "EQUIPE_CONFERENCIA") {
+    return { content: [blocoTexto(JSON.stringify({ ok: true, problemas: [] }))], stop: "end_turn" };
+  }
   if (parametros.formato && parametros.recurso === "AGENTE_SUPORTE") {
     return { content: [blocoTexto(JSON.stringify(ajudaFalsa(parametros)))], stop: "end_turn" };
   }

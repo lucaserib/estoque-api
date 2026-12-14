@@ -45,3 +45,8 @@ next-env.d.ts
 # dados crus do diagnóstico do Ciclo 19 (anonimizados, só locais)
 docs/diagnosticos/
 src/modules/financeiro/__tests__/gabarito/vendas/pedido-*
+
+.claude/settings.local.json
+PROMPT-CICLO-20-FECHAR-AS-PONTAS.md
+PROMPT-CICLO-21-EQUIPE-IA.md
+docs/design/

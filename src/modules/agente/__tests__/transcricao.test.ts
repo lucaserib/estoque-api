@@ -77,7 +77,7 @@ describe("transcreverAudio", () => {
     process.env.STT_PROVEDOR = "falso";
     await expect(transcreverAudio(contexto, audio(), { nomeArquivo: "a.webm", duracaoSegundos: 4 })).resolves.toBe("doze reais");
     expect(registrarUsoIa).toHaveBeenCalledWith(
-      expect.objectContaining({ contaId: "conta-stt", recurso: "AGENTE_TRANSCRICAO", sucesso: true, custoCentavos: 0, modelo: "falso:falso" })
+      expect.objectContaining({ contaId: "conta-stt", recurso: "AGENTE_TRANSCRICAO", sucesso: true, custoMicroCentavos: 0, modelo: "falso:falso" })
     );
   });
 
@@ -109,7 +109,7 @@ describe("transcreverAudio", () => {
     const corpo = init.body as FormData;
     expect(corpo.get("model_id")).toBe("scribe_v2");
     expect(corpo.get("language_code")).toBe("por");
-    expect(registrarUsoIa).toHaveBeenCalledWith(expect.objectContaining({ custoCentavos: 3, modelo: "elevenlabs:scribe_v2", sucesso: true }));
+    expect(registrarUsoIa).toHaveBeenCalledWith(expect.objectContaining({ custoMicroCentavos: 3_000_000, modelo: "elevenlabs:scribe_v2", sucesso: true }));
   });
 
   it("OpenAI usa o gpt-transcribe com a lista de idiomas; erro HTTP vira falha registrada", async () => {

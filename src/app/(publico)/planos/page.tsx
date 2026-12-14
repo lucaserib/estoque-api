@@ -4,6 +4,9 @@ import { CheckCircle2, Gift, Sparkles } from "lucide-react";
 import { obterConfiguracaoComercial, pacotesAtivos } from "@/modules/comercial/configuracao";
 import { formatBRL } from "@/lib/format";
 import { consultarConvite } from "@/modules/indicacao/convite";
+import { equipeIaLigadaNoServidor } from "@/modules/equipeIa/config";
+import { obterConfiguracaoPlataforma } from "@/modules/equipeIa/configuracao";
+import { destinoDoCadastro } from "./destino";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -11,20 +14,15 @@ export const metadata: Metadata = {
   description: "Estoque, reposição e lucro do Mercado Livre e do Bling num lugar só. Teste grátis, sem cartão.",
 };
 
-const PARAMETROS_REPASSADOS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "ref"];
-
 export default async function PlanosPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const [configuracao, parametros] = await Promise.all([obterConfiguracaoComercial(), searchParams]);
   const convite = typeof parametros.ref === "string" ? await consultarConvite(parametros.ref) : null;
-  const repassar = new URLSearchParams();
-  for (const chave of PARAMETROS_REPASSADOS) {
-    const valor = parametros[chave];
-    if (typeof valor === "string" && valor.trim()) repassar.set(chave, valor.trim().slice(0, 120));
-  }
-  const destino = `/register${repassar.size ? `?${repassar.toString()}` : ""}`;
+  const destino = destinoDoCadastro(parametros);
   const textos = configuracao.textosOferta;
   const primeiroMes = configuracao.precoPrimeiroMesCentavos;
   const pacotes = pacotesAtivos(configuracao);
+  const equipeAberta = equipeIaLigadaNoServidor() && (await obterConfiguracaoPlataforma().then((p) => p.ligada && p.liberarTodas).catch(() => false));
+  const planosDaEquipe = configuracao.equipeIa.planos.filter((p) => p.ativo && !p.incluido);
 
   return (
     <div className="space-y-10">
@@ -36,7 +34,7 @@ export default async function PlanosPage({ searchParams }: { searchParams: Promi
             <Gift className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
             <span>
               {convite.convidadoPor ? <strong>{convite.convidadoPor}</strong> : "Uma loja parceira"} convidou você.
-              {convite.bonusPerguntasIa > 0 ? ` Criando a conta, você ganha ${convite.bonusPerguntasIa} perguntas extras para a IA.` : ""}
+              {convite.bonusPerguntasIa > 0 ? ` Criando a conta, você ganha ${convite.bonusPerguntasIa} créditos extras de IA.` : ""}
             </span>
           </p>
         )}
@@ -100,7 +98,7 @@ export default async function PlanosPage({ searchParams }: { searchParams: Promi
             Skubo IA
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Pergunte o que quiser sobre estoque, vendas e lucro da sua loja. {configuracao.iaPerguntasTeste} perguntas grátis no teste; depois,
+            Pergunte o que quiser sobre estoque, vendas e lucro da sua loja. {configuracao.iaPerguntasTeste} créditos grátis no teste (cada pergunta usa 5); depois,
             pacotes avulsos, sem mensalidade.
           </p>
           <ul className="mt-4 flex flex-wrap gap-3">
@@ -110,6 +108,31 @@ export default async function PlanosPage({ searchParams }: { searchParams: Promi
               </li>
             ))}
           </ul>
+        </section>
+      )}
+
+      {equipeAberta && planosDaEquipe.length > 0 && (
+        <section className="mx-auto max-w-3xl rounded-card border border-border bg-card p-6" aria-labelledby="equipe-ia">
+          <h2 id="equipe-ia" className="text-lg font-semibold">
+            Equipe IA
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Agentes que respondem perguntas e organizam o trabalho da loja no Mercado Livre, dentro dos limites que você define. {configuracao.equipeIa.textos.subtitulo}
+          </p>
+          <ul className="mt-4 grid gap-3 sm:grid-cols-3">
+            {planosDaEquipe.map((plano) => (
+              <li key={plano.id} className="rounded-lg border border-border px-4 py-3 text-sm">
+                <span className="font-semibold">{plano.nome}</span> · {formatBRL(plano.precoCentavos)} por mês
+                <span className="block text-muted-foreground">{plano.creditosMes.toLocaleString("pt-BR")} créditos por mês</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 text-xs text-muted-foreground">
+            Teste grátis de {configuracao.equipeIa.teste.dias} dias com {configuracao.equipeIa.teste.creditos} créditos. Contratação dentro do Skubo, além da assinatura.
+          </p>
+          <Link href="/planos/equipe-ia" className="mt-4 inline-flex min-h-[44px] items-center rounded-lg border border-primary/40 px-4 text-sm font-semibold text-primary hover:bg-primary/[0.06]">
+            Conhecer a equipe
+          </Link>
         </section>
       )}
     </div>

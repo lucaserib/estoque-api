@@ -11,7 +11,7 @@ const ACESSO_SEM_IA = {
   origem: null,
   saldo: 0,
   proximoVencimento: null,
-  pacotes: [{ id: "pacote-25", nome: "25 perguntas", perguntas: 25, precoCentavos: 2970, destaque: true }],
+  pacotes: [{ id: "pacote-250", nome: "250 créditos", perguntas: 250, precoCentavos: 2970, destaque: true }],
   consumo: {
     base: "MENSAGENS",
     custoCentavos: null,
@@ -90,14 +90,14 @@ test("assistente no celular abre em tela cheia com campo e botões acessíveis",
   await expect(painel).toBeHidden();
 });
 
-test("conta sem perguntas vê os pacotes à venda", async ({ page }, testInfo) => {
+test("conta sem créditos vê os pacotes à venda", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop-1366x680", "Um viewport basta");
   await page.route("**/api/ia/acesso", (rota) => rota.fulfill({ json: ACESSO_SEM_IA }));
   await page.goto("/controle");
 
   const painel = await abrirAssistente(page);
   await expect(painel.getByTestId("sem-perguntas-ia")).toBeVisible();
-  await expect(painel.getByTestId("pacote-ia").first()).toContainText(/25 perguntas/);
+  await expect(painel.getByTestId("pacote-ia").first()).toContainText(/250 créditos/);
   await expect(painel.getByRole("button", { name: "Comprar" }).first()).toBeEnabled();
   await expect(painel.getByRole("textbox", { name: "Pergunta para o Skubo IA" })).toHaveCount(0);
 });

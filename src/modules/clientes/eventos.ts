@@ -16,6 +16,11 @@ export const EVENTOS_PRODUTO = [
   "COMPROU_CREDITOS",
   "INDICOU",
   "TESTE_TERMINOU",
+  "EQUIPE_LIGADA",
+  "EQUIPE_PRIMEIRA_APROVACAO",
+  "EQUIPE_ASSINOU",
+  "EQUIPE_IMPLANTACAO_PAGA",
+  "EQUIPE_ROTINA_CRIADA",
 ] as const;
 
 export type NomeEventoProduto = (typeof EVENTOS_PRODUTO)[number];
@@ -27,6 +32,8 @@ const UNICOS: ReadonlySet<NomeEventoProduto> = new Set([
   "PRIMEIRA_REPOSICAO_VISTA",
   "PRIMEIRA_PERGUNTA_IA",
   "TESTE_TERMINOU",
+  "EQUIPE_LIGADA",
+  "EQUIPE_PRIMEIRA_APROVACAO",
 ]);
 
 export async function registrarEvento(

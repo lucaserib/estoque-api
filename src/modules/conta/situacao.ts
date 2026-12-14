@@ -1,4 +1,4 @@
-import type { Subscription } from "@prisma/client";
+import { Prisma, type Subscription } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { isMercadoPagoConfigured } from "@/services/mercadoPagoService";
 import { obterConfiguracaoComercial } from "@/modules/comercial/configuracao";
@@ -98,11 +98,18 @@ export async function diasTesteVigentes(): Promise<number> {
 
 export async function criarAssinaturaDaConta(contaId: string, agora: Date = new Date()): Promise<Subscription> {
   const dias = await diasTesteVigentes();
-  return prisma.subscription.upsert({
-    where: { userId: contaId },
-    update: {},
-    create: { userId: contaId, status: "TRIALING", trialEndsAt: somarDias(agora, dias) },
-  });
+  try {
+    return await prisma.subscription.upsert({
+      where: { userId: contaId },
+      update: {},
+      create: { userId: contaId, status: "TRIALING", trialEndsAt: somarDias(agora, dias) },
+    });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      return prisma.subscription.findUniqueOrThrow({ where: { userId: contaId } });
+    }
+    throw error;
+  }
 }
 
 export async function obterSituacaoConta(contaId: string, agora: Date = new Date()): Promise<SituacaoConta> {

@@ -139,7 +139,7 @@ export interface ResultadoCriacao {
 export async function criarTarefa(
   contexto: ContextoOperacao,
   entrada: EntradaCriarTarefa,
-  opcoes: { origem?: OrigemTarefa } = {}
+  opcoes: { origem?: OrigemTarefa; agenteEquipe?: string } = {}
 ): Promise<ResultadoCriacao> {
   exigirEdicao(contexto);
   const { contaId } = contexto;
@@ -191,6 +191,7 @@ export async function criarTarefa(
           concluidaPorId: concluida ? contexto.userId : null,
           origem,
           chaveOrigem: entrada.chaveOrigem ?? null,
+          agenteEquipe: opcoes.agenteEquipe ?? null,
           vinculoTipo: entrada.vinculo?.tipo ?? null,
           vinculoId: entrada.vinculo?.id ?? null,
           vinculoRotulo: entrada.vinculo?.rotulo ?? null,

@@ -8,7 +8,7 @@ export class SemCreditosIaError extends Error {
     readonly saldo: number,
     readonly necessario: number
   ) {
-    super("As perguntas da Skubo IA da sua loja acabaram. Compre um pacote para continuar.");
+    super("Os créditos de IA da sua loja acabaram. Compre um pacote para continuar.");
     this.name = "SemCreditosIaError";
   }
 }
@@ -81,7 +81,7 @@ export interface PedidoLote {
 }
 
 export async function concederLote(pedido: PedidoLote, agora: Date = new Date()): Promise<{ lote: LoteCreditoIa; novo: boolean }> {
-  if (!Number.isInteger(pedido.quantidade) || pedido.quantidade <= 0) throw new Error("Quantidade de perguntas inválida");
+  if (!Number.isInteger(pedido.quantidade) || pedido.quantidade <= 0) throw new Error("Quantidade de créditos inválida");
   const existente = await prisma.loteCreditoIa.findUnique({ where: { chaveIdempotencia: pedido.chaveIdempotencia } });
   if (existente) return { lote: existente, novo: false };
 
@@ -281,7 +281,7 @@ export async function expirarLotesVencidos(agora: Date = new Date(), limite = 50
             tipo: "EXPIRACAO",
             quantidade: -lote.quantidadeRestante,
             saldoApos: await saldoNoCliente(tx, lote.contaId, agora),
-            descricao: "Perguntas vencidas",
+            descricao: "Créditos vencidos",
             chaveIdempotencia: `expiracao:${lote.id}`,
           },
         });

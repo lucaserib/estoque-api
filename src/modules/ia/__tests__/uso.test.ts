@@ -7,6 +7,7 @@ const prismaMock = {
 vi.mock("@/lib/prisma", () => ({ prisma: prismaMock }));
 
 const { estimarCustoCentavos, obterConsumoDoMes, verificarOrcamento, registrarUsoIa } = await import("../uso");
+const { invalidarTabelaPrecos } = await import("../precos");
 const { IaIndisponivelError } = await import("../erros");
 
 const PRECOS = {
@@ -24,6 +25,7 @@ function definirPrecos() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  invalidarTabelaPrecos();
   for (const chave of Object.keys(process.env)) if (chave.startsWith("IA_")) delete process.env[chave];
 });
 
@@ -78,9 +80,33 @@ describe("registrarUsoIa", () => {
         duracaoMs: 120,
         sucesso: true,
       })
-    ).resolves.toBeUndefined();
+    ).resolves.toBeNull();
     expect(JSON.stringify(erro.mock.calls)).not.toContain("db fora");
     erro.mockRestore();
+  });
+});
+
+describe("registrarUsoIa em micro centavos", () => {
+  it("grava a fração de centavo e o agente, sem arredondar a soma", async () => {
+    definirPrecos();
+    prismaMock.usoIa.create.mockResolvedValueOnce({ id: "u-1" });
+    const id = await registrarUsoIa({
+      contaId: "c1",
+      autorId: null,
+      recurso: "CHAT",
+      modelo: "claude-sonnet-5-5",
+      uso: { input_tokens: 100, output_tokens: 50 },
+      duracaoMs: 10,
+      sucesso: true,
+      agente: "nina",
+      trabalhoId: "t-1",
+    });
+    expect(id).toBe("u-1");
+    const dados = prismaMock.usoIa.create.mock.calls[0][0].data;
+    expect(dados.custoMicroCentavos).toBe(BigInt(Math.round(((100 * 2 + 50 * 10) / 1_000_000) * 5 * 100 * 1_000_000)));
+    expect(dados.custoCentavos).toBe(0);
+    expect(dados.agente).toBe("nina");
+    expect(dados.origemChave).toBe("PLATAFORMA");
   });
 });
 
@@ -94,7 +120,7 @@ describe("obterConsumoDoMes", () => {
     prismaMock.usoIa.count.mockResolvedValue(3);
 
     const padrao = await obterConsumoDoMes("c1", { agora });
-    expect(padrao).toMatchObject({ base: "CUSTO", custoCentavos: 750, orcamentoCentavos: 5000, percentual: 15, esgotado: false, mensagens: 15 });
+    expect(padrao).toMatchObject({ base: "CUSTO", custoCentavos: 750, orcamentoCentavos: 1000, percentual: 75, esgotado: false, mensagens: 15 });
 
     const sobrescrito = await obterConsumoDoMes("c1", { agora, orcamentoCentavos: 500 });
     expect(sobrescrito).toMatchObject({ orcamentoCentavos: 500, percentual: 100, esgotado: true });
@@ -119,7 +145,7 @@ describe("obterConsumoDoMes", () => {
     expect(consumo).toMatchObject({ orcamentoCentavos: 200, percentual: 75 });
     expect(consumo.desde).toBe(inicioTeste.toISOString());
     expect(consumo.renovaEm).toBe("2026-11-25T10:00:00.000Z");
-    expect(prismaMock.usoIa.aggregate.mock.calls[0][0].where.createdAt.gte).toEqual(inicioTeste);
+    expect(prismaMock.usoIa.aggregate.mock.calls[0][0].where.AND[0].createdAt.gte).toEqual(inicioTeste);
   });
 });
 

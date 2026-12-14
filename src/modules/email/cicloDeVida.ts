@@ -183,6 +183,65 @@ const SELETORES: Record<string, Seletor> = {
   },
 };
 
+SELETORES["equipe-sem-aprovacao"] = async (automacao, agora) => {
+  const configs = await prisma.configuracaoEquipeIa.findMany({ where: { ligada: true, primeiraVisitaEm: janela(agora, automacao.atrasoHoras * HORA_MS) }, select: { contaId: true }, take: 500 });
+  const contas = configs.map((c) => c.contaId);
+  if (contas.length === 0) return [];
+  const decidiram = await prisma.propostaEquipeIa.findMany({ where: { contaId: { in: contas }, decididaEm: { not: null } }, select: { contaId: true }, distinct: ["contaId"] });
+  const com = new Set(decidiram.map((d) => d.contaId));
+  return contas.filter((c) => !com.has(c)).map((contaId) => ({ contaId }));
+};
+
+SELETORES["equipe-primeira-semana"] = async (automacao, agora) => {
+  const configs = await prisma.configuracaoEquipeIa.findMany({ where: { primeiraVisitaEm: janela(agora, automacao.atrasoHoras * HORA_MS) }, select: { contaId: true, primeiraVisitaEm: true }, take: 500 });
+  const candidatos: Candidato[] = [];
+  for (const config of configs) {
+    const desde = config.primeiraVisitaEm!;
+    const [feitos, aprovadas] = await Promise.all([
+      prisma.trabalhoEquipeIa.count({ where: { contaId: config.contaId, status: { in: ["CONCLUIDO", "ESPERANDO_PESSOA"] }, createdAt: { gte: desde } } }),
+      prisma.propostaEquipeIa.count({ where: { contaId: config.contaId, status: { in: ["EXECUTADA", "SIMULADA", "APROVADA", "AJUSTADA"] }, decididaEm: { gte: desde } } }),
+    ]);
+    candidatos.push({ contaId: config.contaId, variaveis: { feitos: String(feitos), aprovadas: String(aprovadas) } });
+  }
+  return candidatos;
+};
+
+SELETORES["equipe-creditos-80"] = async (_automacao, agora) => {
+  const lotes = await prisma.$queryRaw<Array<{ id: string; contaId: string; quantidadeRestante: number; validoAte: Date }>>`
+    SELECT "id", "contaId", "quantidadeRestante", "validoAte" FROM "lotes_credito_ia"
+    WHERE "origem" IN ('PLANO', 'TESTE') AND "validoAte" > ${agora} AND "quantidadeInicial" > 0
+      AND "quantidadeRestante" > 0 AND "quantidadeRestante" * 5 <= "quantidadeInicial"
+    LIMIT 500`;
+  return lotes.map((lote) => ({
+    contaId: lote.contaId,
+    sufixo: lote.id,
+    variaveis: { restantes: String(lote.quantidadeRestante), data: dataBR(lote.validoAte) },
+    notificacao: { tipo: "EQUIPE", titulo: "A equipe usou 80% dos créditos", corpo: `Restam ${lote.quantidadeRestante} créditos até ${dataBR(lote.validoAte)}.`, link: "/equipe-ia/planos" },
+  }));
+};
+
+SELETORES["equipe-faz-com-limite"] = async () => {
+  const { AGENTES, ehAgente } = await import("@/modules/equipeIa/agentes");
+  const { ofereceFazComLimite } = await import("@/modules/equipeIa/politica");
+  const { nivelMaximoPermitido } = await import("@/modules/equipeIa/prontidao");
+  const linhas = await prisma.agenteLoja.findMany({ where: { ligado: true, nivel: "SUGERE", aprovadosTotal: { gte: 20 } }, take: 500 });
+  return linhas
+    .filter((l) => ehAgente(l.agente) && nivelMaximoPermitido(l.agente) === "FAZ_COM_LIMITE")
+    .filter((l) => ofereceFazComLimite({ nivel: l.nivel, aprovadosTotal: l.aprovadosTotal, aprovadosSemMudanca: l.aprovadosSemMudanca, aprovadosSeguidos: l.aprovadosSeguidos, recusadosSeguidos: l.recusadosSeguidos, correcoesDeFato: l.correcoesDeFato }))
+    .map((l) => ({ contaId: l.contaId, sufixo: l.agente, variaveis: { agente: AGENTES[l.agente as keyof typeof AGENTES].nome, aprovadas: String(l.aprovadosTotal) } }));
+};
+
+SELETORES["equipe-teste-acabando"] = async (_automacao, agora) => {
+  const lotes = await prisma.loteCreditoIa.findMany({
+    where: { origem: "TESTE", chaveIdempotencia: { startsWith: "equipe-teste:" }, validoAte: { gt: new Date(agora.getTime() + 12 * HORA_MS), lte: new Date(agora.getTime() + 36 * HORA_MS) } },
+    select: { contaId: true, validoAte: true },
+    take: 500,
+  });
+  if (lotes.length === 0) return [];
+  const assinantes = new Set((await prisma.assinaturaEquipeIa.findMany({ where: { contaId: { in: lotes.map((l) => l.contaId) }, status: "ATIVA" }, select: { contaId: true } })).map((a) => a.contaId));
+  return lotes.filter((l) => !assinantes.has(l.contaId)).map((l) => ({ contaId: l.contaId, sufixo: l.validoAte.toISOString().slice(0, 10), variaveis: { data: dataBR(l.validoAte) } }));
+};
+
 export const AUTOMACOES_POR_TEMPO = Object.keys(SELETORES);
 
 export interface ResultadoCicloDeVida {

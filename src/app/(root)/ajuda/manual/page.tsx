@@ -83,8 +83,8 @@ const SECOES = [
             para onde você estava.
           </li>
           <li>
-            <strong>Perguntar sobre a loja</strong> é o Skubo IA, que analisa os números e usa as suas perguntas da IA.
-            Configurar e tirar dúvidas com o Kubo não gasta perguntas.
+            <strong>Perguntar sobre a loja</strong> é o Skubo IA, que analisa os números e usa os créditos de IA da loja.
+            Configurar e tirar dúvidas com o Kubo não gasta créditos.
           </li>
           <li>
             Na Central de controle, em Produtos e na Reposição, os botões <strong>Resolver com o Kubo</strong> abrem direto
@@ -174,16 +174,19 @@ const SECOES = [
     ),
   },
   {
-    titulo: "Assistente IA (Skubo IA)",
+    titulo: "Kubo, a conversa com a sua loja (Skubo IA)",
     conteudo: (
       <div className="space-y-3">
         <p>
-          Um analista de e-commerce que conversa com os números da sua loja. Abra pelo botão de brilho no canto da
+          Um analista de e-commerce que conversa com os números da sua loja. Abra pelo Kubo no canto da
           tela, pelo atalho <strong>Ctrl + J</strong> (Cmd + J no Mac) ou em{" "}
           <Link href="/ia" className="text-primary hover:underline">
-            Assistente IA
+            Kubo
           </Link>
-          .
+          . Você não precisa escolher a aba: pergunta de número vai para Perguntar sobre a loja, pedido para a equipe vai
+          para a aba Equipe e dúvida de uso vai para a Ajuda, e o Kubo avisa para onde mandou. Nas telas de Reposição,
+          Produtos, Financeiro e Mercado Ads, o botão <strong>Pedir à equipe</strong> abre o pedido já com o assunto da
+          tela.
         </p>
         <p>
           <strong>O que perguntar:</strong> estoque, reposição, Full, anúncios, vendas, margem, faturamento com frete,
@@ -208,17 +211,17 @@ const SECOES = [
           comerciais da Anthropic, esses dados não são usados para treinar modelos.
         </p>
         <p>
-          <strong>Quanto custa:</strong> a IA funciona com perguntas, sem mensalidade. Veja Perguntas da IA logo abaixo.
+          <strong>Quanto custa:</strong> a IA funciona com créditos, sem mensalidade. Veja Créditos de IA logo abaixo.
         </p>
       </div>
     ),
   },
   {
-    titulo: "Perguntas da IA",
+    titulo: "Créditos de IA",
     conteudo: (
       <div className="space-y-3">
         <p>
-          Cada loja tem um saldo de perguntas, mostrado no topo do assistente e em{" "}
+          Cada loja tem um saldo de créditos, mostrado no topo do assistente e em{" "}
           <Link href="/ajustes#ia" className="text-primary hover:underline">
             Ajustes → Skubo IA
           </Link>
@@ -226,27 +229,93 @@ const SECOES = [
         </p>
         <ul className="list-disc space-y-1.5 pl-5">
           <li>
-            <strong>Grátis para começar:</strong> toda loja nova ganha perguntas para testar (válidas por 14 dias). Quem
-            entrou pelo link de indicação de outra loja ganha perguntas extras.
+            <strong>Grátis para começar:</strong> toda loja nova ganha créditos para testar (válidos por 14 dias). Quem
+            entrou pelo link de indicação de outra loja ganha créditos extras.
           </li>
           <li>
-            <strong>O que gasta:</strong> cada pergunta no assistente gasta 1, e cada análise da Central de controle
-            também. As explicações dentro das telas são grátis até um limite por dia, e o resumo semanal é grátis para
-            quem assina o Skubo. Se a resposta falhar, a pergunta volta para o saldo.
+            <strong>O que gasta:</strong> cada pergunta no assistente gasta 5 créditos, e cada análise da Central de
+            controle também. As explicações dentro das telas são grátis até um limite por dia, e o resumo semanal é grátis para
+            quem assina o Skubo. Se a resposta falhar, os créditos voltam para o saldo.
           </li>
           <li>
             <strong>Comprar mais:</strong> no assistente, em Ajustes → Skubo IA ou em{" "}
             <Link href="/assinatura" className="text-primary hover:underline">
               Assinatura
             </Link>
-            . Escolha um pacote e pague por Pix ou cartão no Mercado Pago (abre em outra aba); as perguntas entram
-            sozinhas quando o pagamento é aprovado. Pacote não é mensalidade: não renova sozinho.
+            . Escolha um pacote e pague por Pix ou cartão no Mercado Pago (abre em outra aba); os créditos entram
+            sozinhos quando o pagamento é aprovado. Pacote não é mensalidade: não renova sozinho.
           </li>
           <li>
-            <strong>Validade:</strong> perguntas compradas valem 1 ano, e o saldo usa primeiro as que vencem antes.
-            Quando sobrarem 3 ou menos, o assistente avisa e você recebe um e-mail.
+            <strong>Validade:</strong> créditos comprados valem 1 ano, e o saldo usa primeiro os que vencem antes.
+            Quando sobrarem 15 ou menos, o assistente avisa e você recebe um e-mail.
           </li>
           <li>O saldo é da loja, não da pessoa: toda a equipe que usa a IA gasta do mesmo saldo.</li>
+        </ul>
+      </div>
+    ),
+  },
+  {
+    titulo: "Equipe IA",
+    conteudo: (
+      <div className="space-y-3">
+        <p>
+          Agentes que trabalham na sua loja dentro dos limites que você define, numa tela que mostra o trabalho acontecendo. Nesta versão estão o{" "}
+          <strong>Kubo</strong>, que recebe os seus pedidos e divide o trabalho, e a <strong>Nina</strong>, que responde as perguntas dos compradores e as
+          mensagens de pós-venda do Mercado Livre. Abra pela{" "}
+          <Link href="/equipe-ia" className="text-primary hover:underline">
+            Sala de comando
+          </Link>
+          . A Equipe IA está chegando às lojas aos poucos: se o menu não aparece, ela ainda não foi liberada para a sua.
+        </p>
+        <ul className="list-disc space-y-1.5 pl-5">
+          <li>
+            <strong>Primeiros passos:</strong> com o Mercado Livre conectado, aceite os termos e toque em Ligar a Nina. Ela liga no nível Sugere, busca as
+            perguntas sem resposta dos últimos 7 dias e a loja ganha créditos de teste por 7 dias.
+          </li>
+          <li>
+            <strong>Como a Nina responde:</strong> lê a ficha do anúncio, as respostas que você já deu e as regras da loja, escreve e confere os fatos antes de
+            mostrar. Pergunta repetida sai pela regra da loja, sem gastar crédito. Desconto, reclamação, Procon, saúde e contato por fora vão sempre para você.
+          </li>
+          <li>
+            <strong>Níveis:</strong> Observa só mostra o que faria; Sugere (o padrão) deixa pronto e espera o seu ok; Faz com limite responde sozinha dentro do
+            limite e só aparece depois de 20 aprovações com 90% sem mudança.
+          </li>
+          <li>
+            <strong>Aprovações:</strong> em{" "}
+            <Link href="/equipe-ia/aprovacoes" className="text-primary hover:underline">
+              Aprovações
+            </Link>{" "}
+            você aprova, edita, recusa com motivo ou pergunta à Nina por que ela respondeu assim. Resposta publicada no Mercado Livre não tem desfazer. Pedido
+            que só você pode fazer chega ali com os botões Feito e Dispensar.
+          </li>
+          <li>
+            <strong>A sala:</strong> o dia da loja mostra um ponto por trabalho feito e um anel para o que espera você, por agente e por hora. Toque num
+            agente para ligar, mudar o nível ou abrir a página dele, com 30 dias de trabalho, limites, regras e decisões.
+          </li>
+          <li>
+            <strong>Pedir ao Kubo:</strong> na barra no alto da sala, escreva ou fale, por exemplo &quot;Nina, responde as perguntas em aberto de hoje&quot;. Às
+            8h ele deixa o resumo de ontem na sala.
+          </li>
+          <li>
+            <strong>Personalizar e pausar:</strong> nomes, tom, silêncio, regras e modelos de texto. A logo de Ajustes aparece no dia da loja na hora.
+            Pausar para a equipe inteira, e as perguntas vão direto para você.
+          </li>
+          <li>
+            <strong>Créditos e planos:</strong> em{" "}
+            <Link href="/equipe-ia/planos" className="text-primary hover:underline">
+              Planos e conexão
+            </Link>
+            : resposta e explicação gastam 1 crédito, pedido ao Kubo gasta 5, resumo do dia e contas por código não gastam. Todo Skubo traz créditos todo mês
+            para conhecer a equipe; os planos mensais trazem mais. Quando os créditos acabam, a equipe avisa e para, e nada é cobrado a mais.
+          </li>
+          <li>
+            <strong>Quem vê o quê:</strong> vendas aprova respostas; quem não vê custo não vê custo nem margem na sala. Só o administrador liga agentes, muda
+            níveis, personaliza e assina planos.
+          </li>
+          <li>
+            <strong>Privacidade:</strong> a pergunta e a ficha do anúncio vão para a Anthropic sem nome, telefone nem e-mail do comprador; o texto das perguntas
+            fica guardado por 90 dias; o áudio não fica guardado.
+          </li>
         </ul>
       </div>
     ),
@@ -326,7 +395,7 @@ const SECOES = [
           estão o seu link e o seu código (SKU-…). Mande para outros vendedores pelo WhatsApp ou copie.
         </p>
         <ul className="list-disc space-y-1.5 pl-5">
-          <li>Quem entra pelo seu link (ou digita o código no cadastro) ganha perguntas extras da IA.</li>
+          <li>Quem entra pelo seu link (ou digita o código no cadastro) ganha créditos extras de IA.</li>
           <li>
             Quando a loja indicada paga a assinatura e passa a carência, você ganha <strong>dias grátis de Skubo</strong>.
             As regras atuais aparecem na própria tela e no regulamento.

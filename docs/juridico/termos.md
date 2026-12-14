@@ -30,13 +30,24 @@ Ao criar uma conta ou usar o Skubo, você concorda com estes Termos e com a [Pol
 
 Você pode cancelar a assinatura a qualquer momento em Assinatura. O acesso continua até o fim do período já pago e não há novas cobranças. Não há devolução proporcional do período em curso, salvo quando a lei exigir.
 
-## 5. Skubo IA e pacotes de perguntas
+## 5. Skubo IA e créditos de IA
 
 - A Skubo IA responde perguntas com base nos dados da sua loja. As respostas são geradas por um modelo de inteligência artificial e podem conter erros: confira antes de tomar decisões importantes. A IA não é assessoria financeira, contábil ou jurídica.
-- O uso da IA é medido em perguntas. Contas em teste recebem algumas perguntas grátis, com validade limitada. Perguntas adicionais são vendidas em pacotes, pagos uma única vez pelo Mercado Pago, com a validade informada na compra.
-- Perguntas não usadas no prazo expiram. Pacotes não são reembolsáveis depois de usados, exceto quando a lei exigir; compras estornadas retiram as perguntas restantes daquele pacote.
+- O uso da IA é medido em créditos. Uma pergunta à Skubo IA usa 5 créditos; cada trabalho da Equipe IA usa o número de créditos mostrado na tela de Planos. Contas em teste recebem alguns créditos grátis, com validade limitada. Créditos adicionais são vendidos em pacotes, pagos uma única vez pelo Mercado Pago, com a validade informada na compra.
+- Créditos não usados no prazo expiram. Pacotes não são reembolsáveis depois de usados, exceto quando a lei exigir; compras estornadas retiram os créditos restantes daquele pacote. Quem tinha saldo em perguntas recebeu o mesmo valor em créditos (1 pergunta = 5 créditos).
 - Para responder, enviamos ao provedor de IA (Anthropic) apenas os dados necessários da loja, sem dados de pagamento. Veja a [Política de Privacidade](/privacidade).
 - Podemos limitar o uso em casos de abuso ou para proteger a estabilidade do serviço.
+
+## 5A. Equipe IA (rascunho para revisão do advogado)
+
+- A Equipe IA é um conjunto de agentes de inteligência artificial que trabalham na sua conta do Mercado Livre dentro dos limites que você define. Cada agente tem três níveis: Observa (só mostra o que faria), Sugere (deixa pronto e espera o seu ok) e Faz com limite (executa sozinho apenas o que passa em todas as conferências e está dentro do limite que você liberou).
+- Nenhum agente faz, em nenhum nível: reembolso, devolução, mediação, pausar, encerrar ou criar anúncio, preço abaixo da margem mínima, aumento de orçamento de anúncios, criação de campanha, envio de pedido ao fornecedor ou compra de créditos. Essas ações ficam prontas para você fazer.
+- Você continua responsável pelo que é publicado em seu nome, inclusive respostas a compradores e preços. As respostas são conferidas por regras antes de sair (sem contato externo, sem número que não esteja no anúncio, dentro do limite do Mercado Livre), mas podem conter erros. Resposta publicada no Mercado Livre não pode ser desfeita.
+- Para trabalhar, a equipe envia à Anthropic o texto que o comprador escreveu (perguntas e mensagens) e os dados do anúncio necessários, sem nome, documento, endereço ou telefone do comprador. O texto do comprador fica guardado por 90 dias e depois é apagado.
+- Pedidos por áudio viram texto por um serviço de transcrição; o áudio não é guardado. O ditado do navegador, quando usado, pode enviar o áudio ao fabricante do navegador.
+- Os planos da Equipe IA são mensais e separados da assinatura do Skubo. Sem assinatura ativa do Skubo, a equipe para e os dados ficam guardados. Quando os créditos acabam, a equipe avisa e para: nunca cobramos excedente automático. Subir de plano vale na hora, com créditos proporcionais; descer vale no ciclo seguinte; cancelar mantém o plano até o fim do período pago.
+- Se a sua loja usar a própria chave da API da Anthropic, quando esse recurso estiver disponível, o uso de IA é cobrado pela Anthropic diretamente na sua conta, e a chave fica guardada cifrada.
+- Para ligar a equipe, você aceita esta seção. Guardamos a versão aceita, quem aceitou e quando.
 
 ## 6. Indique e ganhe
 

@@ -16,6 +16,7 @@ const ROTAS_PUBLICAS = [
   "/indique/regulamento",
   "/r/",
   "/pesquisa/",
+  "/.well-known/",
 ];
 
 function hostDoAdmin(host: string | null): boolean {

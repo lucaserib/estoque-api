@@ -38,6 +38,56 @@ describe("montarRequisicao", () => {
     expect(corpo.fallbacks).toBe("default");
   });
 
+  it("com blocos de sistema, cada bloco marcado leva o próprio cache e a chamada de uma vez não grava a conversa", () => {
+    const corpo = montarRequisicao(
+      {
+        recurso: "EQUIPE_RESPOSTA",
+        modelo: "claude-haiku-5-5",
+        sistemaFixo: "",
+        blocosSistema: [
+          { texto: "fixo do agente", cache: "5m" },
+          { texto: "da loja", cache: "1h" },
+          { texto: "pedido do dono", cache: null },
+        ],
+        cacheNaConversa: false,
+        mensagens: [{ role: "user", content: "pergunta" }],
+        maxTokens: 100,
+      },
+      false
+    );
+    expect(corpo.system).toEqual([
+      { type: "text", text: "fixo do agente", cache_control: { type: "ephemeral" } },
+      { type: "text", text: "da loja", cache_control: { type: "ephemeral", ttl: "1h" } },
+      { type: "text", text: "pedido do dono" },
+    ]);
+    expect(corpo).not.toHaveProperty("cache_control");
+  });
+
+  it("nunca passa de 4 pontos de cache", () => {
+    const corpo = montarRequisicao(
+      {
+        recurso: "CHAT",
+        modelo: "claude-haiku-5-5",
+        sistemaFixo: "",
+        blocosSistema: [
+          { texto: "a", cache: "5m" },
+          { texto: "b", cache: "5m" },
+          { texto: "c", cache: "5m" },
+          { texto: "d", cache: "5m" },
+        ],
+        ferramentas: [{ name: "x", description: "x", input_schema: { type: "object", properties: {} } }],
+        mensagens: [{ role: "user", content: "oi" }],
+        maxTokens: 100,
+      },
+      false
+    );
+    const pontos =
+      (corpo.system as Array<{ cache_control?: unknown }>).filter((b) => b.cache_control).length +
+      (corpo.tools ?? []).filter((t) => "cache_control" in t).length +
+      (corpo.cache_control ? 1 : 0);
+    expect(pontos).toBeLessThanOrEqual(4);
+  });
+
   it("usa tool_choice none para pedir resposta sem ferramentas e formato json_schema", () => {
     const corpo = montarRequisicao(
       {

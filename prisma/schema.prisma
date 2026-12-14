@@ -726,15 +726,15 @@ model PedidoCompra {
 }
 
 model PedidoProduto {
-  id            Int          @id @default(autoincrement())
-  pedidoId      Int
-  produtoId     String
-  quantidade    Int
+  id                   Int          @id @default(autoincrement())
+  pedidoId             Int
+  produtoId            String
+  quantidade           Int
   custo                Int
   multiplicador        Int          @default(1)
   custoUnitarioEfetivo Int?
   pedido               PedidoCompra @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
-  produto       Produto      @relation(fields: [produtoId], references: [id], onDelete: Cascade)
+  produto              Produto      @relation(fields: [produtoId], references: [id], onDelete: Cascade)
 }
 
 model ProdutoFornecedor {
@@ -874,6 +874,7 @@ enum NotificationType {
   INDICACAO
   TAREFA
   SUPORTE
+  EQUIPE_IA
 }
 
 model Notification {
@@ -1256,15 +1257,15 @@ model ConferenciaMensal {
 }
 
 model AliquotaMensal {
-  id                String         @id @default(uuid())
-  userId            String
-  competencia       String
-  aliquota          Float
-  origem            OrigemAliquota @default(CONTADOR)
-  observacao        String?
-  dasPagoCentavos   Int?
-  createdAt         DateTime       @default(now())
-  updatedAt         DateTime       @updatedAt
+  id              String         @id @default(uuid())
+  userId          String
+  competencia     String
+  aliquota        Float
+  origem          OrigemAliquota @default(CONTADOR)
+  observacao      String?
+  dasPagoCentavos Int?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -1546,6 +1547,11 @@ enum RecursoIa {
   AGENTE_INTERPRETACAO
   AGENTE_SUPORTE
   AGENTE_TRANSCRICAO
+  EQUIPE_RESPOSTA
+  EQUIPE_CONFERENCIA
+  EQUIPE_ORDEM
+  EQUIPE_RESUMO
+  EQUIPE_EXPLICACAO
 }
 
 enum PapelMensagemIa {
@@ -1587,27 +1593,84 @@ model MensagemIa {
 }
 
 model UsoIa {
-  id                 String    @id @default(uuid())
+  id                 String        @id @default(uuid())
   userId             String
   autorId            String?
   recurso            RecursoIa
   modelo             String
-  tokensEntrada      Int       @default(0)
-  tokensSaida        Int       @default(0)
-  tokensCacheLeitura Int       @default(0)
-  tokensCacheEscrita Int       @default(0)
+  tokensEntrada      Int           @default(0)
+  tokensSaida        Int           @default(0)
+  tokensCacheLeitura Int           @default(0)
+  tokensCacheEscrita Int           @default(0)
   custoCentavos      Int?
   duracaoMs          Int
   sucesso            Boolean
   codigoErro         String?
   versaoPrompt       String?
-  createdAt          DateTime  @default(now())
-  conta              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  custoMicroCentavos BigInt?
+  agente             String?
+  trabalhoId         String?
+  origemChave        OrigemChaveIa @default(PLATAFORMA)
+  createdAt          DateTime      @default(now())
+  conta              User          @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
   @@index([createdAt])
   @@index([recurso, createdAt])
+  @@index([agente, createdAt])
   @@map("usos_ia")
+}
+
+enum OrigemChaveIa {
+  PLATAFORMA
+  CLIENTE
+}
+
+model TabelaPrecosIa {
+  id                        String   @id @default(uuid())
+  versao                    Int      @unique
+  vigenteDesde              DateTime @default(now())
+  criadaPor                 String
+  observacao                String?
+  modelos                   Json
+  cotacaoDolar              Float
+  transcricaoDolarPorMinuto Float?
+  createdAt                 DateTime @default(now())
+
+  @@map("tabelas_precos_ia")
+}
+
+model OrcamentoIaConta {
+  id                     String    @id @default(uuid())
+  contaId                String
+  ciclo                  String
+  inicio                 DateTime
+  fim                    DateTime
+  tetoMicroCentavos      BigInt
+  reservadoMicroCentavos BigInt    @default(0)
+  gastoMicroCentavos     BigInt    @default(0)
+  folgaAvisadaEm         DateTime?
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+
+  @@unique([contaId, ciclo])
+  @@index([ciclo])
+  @@map("orcamentos_ia_conta")
+}
+
+model ReservaOrcamentoIa {
+  id                 String    @id @default(uuid())
+  contaId            String
+  orcamentoId        String
+  chave              String    @unique
+  valorMicroCentavos BigInt
+  gastoMicroCentavos BigInt?
+  acertadaEm         DateTime?
+  createdAt          DateTime  @default(now())
+
+  @@index([acertadaEm, createdAt])
+  @@index([orcamentoId])
+  @@map("reservas_orcamento_ia")
 }
 
 model ConfiguracaoComercial {
@@ -1630,6 +1693,7 @@ model ConfiguracaoComercial {
   indicacao                   Json
   limiteUsuariosPorConta      Int?
   textosOferta                Json
+  equipeIa                    Json?
   createdAt                   DateTime @default(now())
 
   @@map("configuracoes_comerciais")
@@ -1862,6 +1926,7 @@ enum OrigemLoteCreditoIa {
   INDICACAO
   BONUS_ADMIN
   MIGRACAO
+  PLANO
 }
 
 model LoteCreditoIa {
@@ -2066,6 +2131,9 @@ model AuditoriaAdmin {
 enum TipoPagamentoPlataforma {
   ASSINATURA
   CREDITO_IA
+  EQUIPE_IA
+  IMPLANTACAO
+  CHAVE_PROPRIA
 }
 
 model PagamentoPlataforma {
@@ -2073,8 +2141,10 @@ model PagamentoPlataforma {
   mpPaymentId   String                  @unique
   contaId       String
   tipo          TipoPagamentoPlataforma
+  linha         String?
   valorCentavos Int
   status        String
+  processadoEm  DateTime?
   metodo        String?
   aprovadoEm    DateTime?
   referencia    String?
@@ -2086,7 +2156,101 @@ model PagamentoPlataforma {
 
   @@index([contaId, createdAt])
   @@index([tipo, status, aprovadoEm])
+  @@index([linha, status, aprovadoEm])
   @@map("pagamentos_plataforma")
+}
+
+model AlertaCobranca {
+  id           String    @id @default(uuid())
+  chave        String    @unique
+  tipo         String
+  mpPaymentId  String?
+  referencia   String?
+  contaId      String?
+  detalhe      Json      @default("{}")
+  resolvidoEm  DateTime?
+  resolvidoPor String?
+  motivo       String?
+  createdAt    DateTime  @default(now())
+
+  @@index([resolvidoEm, createdAt])
+  @@map("alertas_cobranca")
+}
+
+model DivergenciaPagamento {
+  id           String    @id @default(uuid())
+  chave        String    @unique
+  tipo         String
+  mpPaymentId  String
+  contaId      String?
+  linha        String?
+  noMp         Json?
+  noSkubo      Json?
+  situacao     String    @default("ABERTA")
+  resolvidaEm  DateTime?
+  resolvidaPor String?
+  motivo       String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([situacao, createdAt])
+  @@map("divergencias_pagamento")
+}
+
+model LancamentoPlataforma {
+  id            String   @id @default(uuid())
+  origem        String   @unique
+  linha         String
+  contaId       String?
+  tipo          String
+  valorCentavos Int
+  competencia   String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([linha, competencia])
+  @@index([competencia, tipo])
+  @@map("lancamentos_plataforma")
+}
+
+model NotaServico {
+  id               String    @id @default(uuid())
+  mpPaymentId      String    @unique
+  contaId          String
+  linha            String
+  valorCentavos    Int
+  provedor         String
+  referencia       String    @unique
+  situacao         String    @default("PENDENTE")
+  numero           String?
+  url              String?
+  tentativas       Int       @default(0)
+  proximaTentativa DateTime  @default(now())
+  ultimoErro       String?
+  emitidaEm        DateTime?
+  canceladaEm      DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@index([situacao, proximaTentativa])
+  @@index([contaId, createdAt])
+  @@map("notas_servico")
+}
+
+model AvisoPagamentoPendente {
+  id          String    @id @default(uuid())
+  topico      String
+  recursoId   String
+  tentativas  Int       @default(0)
+  proximaEm   DateTime  @default(now())
+  ultimoErro  String?
+  resolvidoEm DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([topico, recursoId])
+  @@index([resolvidoEm, proximaEm])
+  @@map("avisos_pagamento_pendentes")
 }
 
 enum StatusCampanha {
@@ -2146,6 +2310,7 @@ enum OrigemTarefa {
   SAUDE_ANUNCIOS
   PRODUTO
   PEDIDO_COMPRA
+  EQUIPE_IA
 }
 
 enum TipoVinculoTarefa {
@@ -2238,6 +2403,7 @@ model Tarefa {
   arquivadaEm    DateTime?
   origem         OrigemTarefa          @default(MANUAL)
   chaveOrigem    String?
+  agenteEquipe   String?
   vinculoTipo    TipoVinculoTarefa?
   vinculoId      String?
   vinculoRotulo  String?
@@ -2481,34 +2647,34 @@ model MensagemAgente {
 }
 
 model AlteracaoAgente {
-  id                  String                @id @default(uuid())
-  sessaoId            String
-  contaId             String
-  userId              String
-  propostaId          String
-  perguntaChave       String
-  tipoPergunta        String
-  operacao            Json
-  campos              Json
-  alvoTipo            String
-  alvoId              String?
-  antes               Json
-  depois              Json
-  substitui           Boolean               @default(false)
-  avisos              Json?
-  interpretadoPor     InterpretacaoAgente
-  confianca           Float
-  versaoPrompt        String?
-  textoCliente        String?
-  status              StatusAlteracaoAgente @default(PROPOSTA)
-  erro                String?
-  createdAt           DateTime              @default(now())
-  aplicadaEm          DateTime?
-  desfeitaEm          DateTime?
-  desfeitaPor         String?
-  corrigidaEm         DateTime?
-  sessao              SessaoAgente          @relation(fields: [sessaoId], references: [id], onDelete: Cascade)
-  conta               User                  @relation(fields: [contaId], references: [id], onDelete: Cascade)
+  id              String                @id @default(uuid())
+  sessaoId        String
+  contaId         String
+  userId          String
+  propostaId      String
+  perguntaChave   String
+  tipoPergunta    String
+  operacao        Json
+  campos          Json
+  alvoTipo        String
+  alvoId          String?
+  antes           Json
+  depois          Json
+  substitui       Boolean               @default(false)
+  avisos          Json?
+  interpretadoPor InterpretacaoAgente
+  confianca       Float
+  versaoPrompt    String?
+  textoCliente    String?
+  status          StatusAlteracaoAgente @default(PROPOSTA)
+  erro            String?
+  createdAt       DateTime              @default(now())
+  aplicadaEm      DateTime?
+  desfeitaEm      DateTime?
+  desfeitaPor     String?
+  corrigidaEm     DateTime?
+  sessao          SessaoAgente          @relation(fields: [sessaoId], references: [id], onDelete: Cascade)
+  conta           User                  @relation(fields: [contaId], references: [id], onDelete: Cascade)
 
   @@index([contaId, status])
   @@index([propostaId])
@@ -2604,4 +2770,668 @@ model DuvidaAjuda {
 
   @@index([status, createdAt])
   @@map("duvidas_ajuda")
+}
+
+enum NivelAgente {
+  OBSERVA
+  SUGERE
+  FAZ_COM_LIMITE
+}
+
+enum OrigemTrabalhoEquipe {
+  AVISO_ML
+  ROTINA
+  ORDEM
+  SISTEMA
+}
+
+enum StatusTrabalhoEquipe {
+  NA_FILA
+  EM_ANDAMENTO
+  ESPERANDO_PESSOA
+  CONCLUIDO
+  FALHOU
+  CANCELADO
+}
+
+enum StatusPropostaEquipe {
+  ABERTA
+  APROVADA
+  AJUSTADA
+  RECUSADA
+  EXPIRADA
+  EXECUTADA
+  SIMULADA
+  DESFEITA
+  FALHOU
+  SUBSTITUIDA
+}
+
+model ConfiguracaoPlataformaEquipeIa {
+  id              String   @id @default("global")
+  ligada          Boolean  @default(true)
+  liberarTodas    Boolean  @default(false)
+  contasLiberadas String[] @default([])
+  agentes         Json     @default("{}")
+  vazao           Json     @default("{}")
+  atualizadaPor   String?
+  updatedAt       DateTime @updatedAt
+
+  @@map("configuracao_plataforma_equipe_ia")
+}
+
+model ConfiguracaoEquipeIa {
+  id                     String    @id @default(uuid())
+  contaId                String    @unique
+  ligada                 Boolean   @default(false)
+  pausada                Boolean   @default(false)
+  ambiente               String    @default("DIA")
+  nomes                  Json      @default("{}")
+  tom                    String    @default("ACOLHEDOR")
+  margemMinima           Float?
+  silencioInicioMin      Int?
+  silencioFimMin         Int?
+  avisarUsuarioIds       String[]  @default([])
+  regrasLoja             String?
+  modelosResposta        Json      @default("[]")
+  enviarAudioDireto      Boolean   @default(false)
+  avisoDitadoVistoEm     DateTime?
+  termosVersao           String?
+  termosAceitosPor       String?
+  termosAceitosEm        DateTime?
+  primeiraVisitaEm       DateTime?
+  tetoMicroManual        BigInt?
+  pausadaPeloAdminEm     DateTime?
+  pausadaPeloAdminMotivo String?
+  ultimoResumoEm         DateTime?
+  resumoPorEmail         Boolean   @default(false)
+  corLoja                String?
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+
+  @@map("configuracoes_equipe_ia")
+}
+
+model AgenteLoja {
+  id                  String      @id @default(uuid())
+  contaId             String
+  agente              String
+  ligado              Boolean     @default(false)
+  nivel               NivelAgente @default(SUGERE)
+  limites             Json        @default("{}")
+  nivelMaximoLiberado NivelAgente @default(SUGERE)
+  aprovadosTotal      Int         @default(0)
+  aprovadosSemMudanca Int         @default(0)
+  aprovadosSeguidos   Int         @default(0)
+  recusadosSeguidos   Int         @default(0)
+  correcoesDeFato     DateTime[]  @default([])
+  ofertaNivelEm       DateTime?
+  ligadoEm            DateTime?
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
+
+  @@unique([contaId, agente])
+  @@map("agentes_loja")
+}
+
+model TrabalhoEquipeIa {
+  id                 String               @id @default(uuid())
+  contaId            String
+  agente             String
+  tipo               String
+  origem             OrigemTrabalhoEquipe
+  chaveIdempotencia  String
+  referenciaTipo     String?
+  referenciaId       String?
+  titulo             String
+  instrucao          String?
+  status             StatusTrabalhoEquipe @default(NA_FILA)
+  prioridade         Int                  @default(0)
+  faixa              FaixaTrabalhoEquipe  @default(NORMAL)
+  prazoEm            DateTime?
+  tentativas         Int                  @default(0)
+  travadoAte         DateTime?
+  proximaTentativaEm DateTime?
+  creditosReservados Int                  @default(0)
+  creditosGastos     Int                  @default(0)
+  erro               String?
+  autorId            String?
+  ordemId            String?
+  iniciadoEm         DateTime?
+  concluidoEm        DateTime?
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+
+  @@unique([contaId, chaveIdempotencia])
+  @@index([status, proximaTentativaEm])
+  @@index([contaId, status])
+  @@index([contaId, createdAt])
+  @@index([status, faixa, proximaTentativaEm])
+  @@map("trabalhos_equipe_ia")
+}
+
+model PropostaEquipeIa {
+  id             String               @id @default(uuid())
+  contaId        String
+  trabalhoId     String
+  agente         String
+  tipoAcao       String
+  titulo         String
+  antes          Json?
+  depois         Json
+  memoria        Json?
+  motivo         String
+  risco          String?
+  referenciaTipo String?
+  referenciaId   String?
+  expiraEm       DateTime?
+  status         StatusPropostaEquipe @default(ABERTA)
+  decididaPorId  String?
+  decididaEm     DateTime?
+  motivoRecusa   String?
+  valorAjustado  Json?
+  versaoPrompt   String?
+  modelo         String?
+  grupoId        String?
+  executadaEm    DateTime?
+  desfazerAte    DateTime?
+  desfeitaEm     DateTime?
+  erro           String?
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+
+  @@index([contaId, status, expiraEm])
+  @@index([trabalhoId])
+  @@index([contaId, grupoId])
+  @@map("propostas_equipe_ia")
+}
+
+model EventoEquipeIa {
+  id         BigInt   @id @default(autoincrement())
+  contaId    String
+  agente     String
+  tipo       String
+  texto      String
+  trabalhoId String?
+  propostaId String?
+  dados      Json?
+  createdAt  DateTime @default(now())
+
+  @@index([contaId, id])
+  @@index([createdAt])
+  @@map("eventos_equipe_ia")
+}
+
+model AprendizadoLoja {
+  id               String   @id @default(uuid())
+  contaId          String
+  agente           String
+  regra            String
+  ativa            Boolean  @default(true)
+  autorId          String?
+  origemPropostaId String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([contaId, agente, ativa])
+  @@map("aprendizados_loja")
+}
+
+model PerguntaMl {
+  id                    String    @id @default(uuid())
+  contaId               String
+  mercadoLivreAccountId String
+  mlQuestionId          String
+  mlItemId              String
+  compradorId           String?
+  texto                 String?
+  status                String
+  criadaNoMlEm          DateTime
+  respondidaEm          DateTime?
+  resposta              String?
+  respondidaPeloSkubo   Boolean   @default(false)
+  textoApagarEm         DateTime
+  trabalhoId            String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@unique([mercadoLivreAccountId, mlQuestionId])
+  @@index([contaId, status])
+  @@index([contaId, mlItemId])
+  @@index([textoApagarEm])
+  @@map("perguntas_ml")
+}
+
+model ConversaMl {
+  id                    String    @id @default(uuid())
+  contaId               String
+  mercadoLivreAccountId String
+  packId                String
+  pedidoId              String?
+  compradorId           String?
+  ultimaMensagem        String?
+  ultimaMensagemEm      DateTime?
+  ultimaDoComprador     Boolean   @default(false)
+  ultimaMensagemId      String?
+  bloqueada             Boolean   @default(false)
+  motivoBloqueio        String?
+  textoApagarEm         DateTime
+  trabalhoId            String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@unique([mercadoLivreAccountId, packId])
+  @@index([contaId, ultimaMensagemEm])
+  @@index([textoApagarEm])
+  @@map("conversas_ml")
+}
+
+model ReclamacaoMl {
+  id                    String    @id @default(uuid())
+  contaId               String
+  mercadoLivreAccountId String
+  claimId               String
+  pedidoId              String?
+  status                String
+  motivo                String?
+  prazoEm               DateTime?
+  dados                 Json?
+  textoApagarEm         DateTime
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@unique([mercadoLivreAccountId, claimId])
+  @@index([contaId, prazoEm])
+  @@map("reclamacoes_ml")
+}
+
+model ExecucaoMl {
+  id                String    @id @default(uuid())
+  contaId           String
+  propostaId        String
+  metodo            String
+  recurso           String
+  corpo             Json
+  respostaResumo    Json?
+  status            String
+  httpStatus        Int?
+  erro              String?
+  tentativas        Int       @default(0)
+  conferidoEm       DateTime?
+  chaveIdempotencia String    @unique
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@index([contaId, createdAt])
+  @@index([status, createdAt])
+  @@index([propostaId])
+  @@map("execucoes_ml")
+}
+
+model OrdemEquipeIa {
+  id        String   @id @default(uuid())
+  contaId   String
+  autorId   String
+  texto     String
+  origem    String   @default("TEXTO")
+  pagina    String?
+  resposta  String?
+  trabalhos Int      @default(0)
+  status    String   @default("RECEBIDA")
+  creditos  Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([contaId, createdAt])
+  @@map("ordens_equipe_ia")
+}
+
+enum StatusAssinaturaEquipe {
+  PENDENTE
+  ATIVA
+  INADIMPLENTE
+  CANCELADA
+}
+
+model AssinaturaEquipeIa {
+  id                      String                 @id @default(uuid())
+  contaId                 String                 @unique
+  plano                   String
+  status                  StatusAssinaturaEquipe @default(PENDENTE)
+  precoContratadoCentavos Int
+  creditosMes             Int
+  configuracaoVersao      Int?
+  mpPreapprovalId         String?                @unique
+  periodoInicio           DateTime?
+  periodoFim              DateTime?
+  planoProximoCiclo       String?
+  canceladaEm             DateTime?
+  createdAt               DateTime               @default(now())
+  updatedAt               DateTime               @updatedAt
+
+  @@index([status])
+  @@map("assinaturas_equipe_ia")
+}
+
+model PedidoImplantacao {
+  id            String    @id @default(uuid())
+  contaId       String
+  autorId       String
+  contato       String
+  melhorHorario String?
+  observacao    String?
+  situacao      String    @default("NOVO")
+  responsavel   String?
+  agendadoPara  DateTime?
+  tarefas       Json      @default("[]")
+  valorCentavos Int?
+  mpPaymentId   String?
+  pagoEm        DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([situacao, createdAt])
+  @@index([contaId])
+  @@map("pedidos_implantacao")
+}
+
+enum StatusPedidoEntreAgentes {
+  ABERTO
+  ACEITO
+  RESOLVIDO
+  PARA_PESSOA
+  RECUSADO
+}
+
+enum FaixaTrabalhoEquipe {
+  URGENTE
+  NORMAL
+  LOTE
+}
+
+enum OrigemRotinaAgente {
+  PADRAO
+  LOJA
+}
+
+model SinalLoja {
+  id        String   @id @default(uuid())
+  contaId   String
+  tipo      String
+  origem    String
+  chave     String
+  dados     Json     @default("{}")
+  validoAte DateTime
+  createdAt DateTime @default(now())
+
+  @@unique([contaId, chave])
+  @@index([contaId, tipo, validoAte])
+  @@map("sinais_loja")
+}
+
+model PedidoEntreAgentes {
+  id           String                   @id @default(uuid())
+  contaId      String
+  de           String
+  para         String
+  tipo         String
+  dados        Json
+  motivo       String
+  profundidade Int                      @default(1)
+  chave        String
+  status       StatusPedidoEntreAgentes @default(ABERTO)
+  trabalhoId   String?
+  propostaId   String?
+  createdAt    DateTime                 @default(now())
+  updatedAt    DateTime                 @updatedAt
+
+  @@unique([contaId, chave])
+  @@index([contaId, status])
+  @@map("pedidos_entre_agentes")
+}
+
+model RotinaAgente {
+  id                       String              @id @default(uuid())
+  contaId                  String
+  agente                   String
+  chave                    String
+  tipo                     String
+  titulo                   String
+  faixa                    FaixaTrabalhoEquipe @default(NORMAL)
+  urgente                  Boolean             @default(false)
+  dias                     Int[]               @default([])
+  horaMin                  Int?
+  aCadaMin                 Int?
+  prioridade               Int                 @default(0)
+  origem                   OrigemRotinaAgente  @default(PADRAO)
+  ativa                    Boolean             @default(true)
+  proximaEm                DateTime
+  ultimaEm                 DateTime?
+  gastoEstimadoMesCentavos Int?
+  createdAt                DateTime            @default(now())
+  updatedAt                DateTime            @updatedAt
+
+  @@unique([contaId, agente, chave])
+  @@index([ativa, proximaEm])
+  @@map("rotinas_agente")
+}
+
+model BaldeVazao {
+  chave  String @id
+  janela BigInt
+  usados Int
+
+  @@map("baldes_vazao")
+}
+
+enum TipoPassoRastro {
+  SINAL
+  CONTEXTO
+  BUSCA
+  CHAMADA
+  FERRAMENTA
+  CONFERENCIA
+  PROPOSTA
+  EXECUCAO
+  PEDIDO
+}
+
+model PassoRastro {
+  id                 BigInt          @id @default(autoincrement())
+  trabalhoId         String
+  contaId            String
+  tipo               TipoPassoRastro
+  inicio             DateTime
+  duracaoMs          Int
+  tokensEntrada      Int             @default(0)
+  tokensSaida        Int             @default(0)
+  tokensCacheLeitura Int             @default(0)
+  custoMicro         BigInt          @default(0)
+  ok                 Boolean
+  resumo             String
+  createdAt          DateTime        @default(now())
+
+  @@index([trabalhoId])
+  @@index([createdAt])
+  @@map("passos_rastro")
+}
+
+model CredencialIaConta {
+  id                        String    @id @default(uuid())
+  contaId                   String    @unique
+  chaveCifrada              String
+  final                     String
+  situacao                  String    @default("PENDENTE")
+  testadaEm                 DateTime?
+  erro                      String?
+  limiteMensalDolarCentavos Int?
+  criadaPor                 String
+  createdAt                 DateTime  @default(now())
+  updatedAt                 DateTime  @updatedAt
+
+  @@map("credenciais_ia_conta")
+}
+
+model ClienteConector {
+  id           String   @id @default(uuid())
+  nome         String
+  redirectUris String[]
+  createdAt    DateTime @default(now())
+
+  @@map("clientes_conector")
+}
+
+model CodigoConector {
+  id          String    @id @default(uuid())
+  codigoHash  String    @unique
+  clienteId   String
+  userId      String
+  contaId     String
+  escopos     String[]
+  desafio     String
+  redirectUri String
+  recurso     String
+  expiraEm    DateTime
+  usadoEm     DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([expiraEm])
+  @@map("codigos_conector")
+}
+
+model ConexaoConector {
+  id                String    @id @default(uuid())
+  contaId           String
+  userId            String
+  clienteId         String
+  clienteNome       String
+  escopos           String[]
+  recurso           String
+  acessoHash        String    @unique
+  acessoExpiraEm    DateTime
+  renovacaoHash     String    @unique
+  renovacaoExpiraEm DateTime
+  revogadaEm        DateTime?
+  ultimoUsoEm       DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@index([contaId, createdAt])
+  @@map("conexoes_conector")
+}
+
+model ChamadaConector {
+  id         String   @id @default(uuid())
+  conexaoId  String
+  contaId    String
+  userId     String
+  ferramenta String
+  ok         Boolean
+  duracaoMs  Int
+  createdAt  DateTime @default(now())
+
+  @@index([conexaoId, createdAt])
+  @@index([contaId, createdAt])
+  @@map("chamadas_conector")
+}
+
+model ReuniaoSemanal {
+  id        String   @id @default(uuid())
+  contaId   String
+  semana    String
+  dados     Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([contaId, semana])
+  @@index([contaId, createdAt])
+  @@map("reunioes_semanais")
+}
+
+model ResumoDiarioEquipe {
+  id                     String   @id @default(uuid())
+  contaId                String
+  dia                    String
+  agente                 String
+  trabalhos              Int      @default(0)
+  propostas              Int      @default(0)
+  aprovadas              Int      @default(0)
+  aprovadasSemEdicao     Int      @default(0)
+  perguntasRespondidas   Int      @default(0)
+  mensagensRespondidas   Int      @default(0)
+  ordens                 Int      @default(0)
+  decisoes               Int      @default(0)
+  medianaRespostaSeg     Int?
+  medianaPropostaSeg     Int?
+  p95PropostaSeg         Int?
+  custoMicro             BigInt   @default(0)
+  tokensEntrada          Int      @default(0)
+  tokensCacheLeitura     Int      @default(0)
+  tokensCacheEscrita     Int      @default(0)
+  valorProtegidoCentavos Int?
+  atualizadoEm           DateTime @updatedAt
+
+  @@unique([contaId, dia, agente])
+  @@index([dia])
+  @@map("resumos_diarios_equipe")
+}
+
+model AlertaPlataforma {
+  id          String    @id @default(uuid())
+  chave       String    @unique
+  tipo        String
+  texto       String
+  valor       Float?
+  createdAt   DateTime  @default(now())
+  resolvidoEm DateTime?
+
+  @@index([resolvidoEm, createdAt])
+  @@map("alertas_plataforma")
+}
+
+enum TipoPoliticaLoja {
+  TROCA
+  GARANTIA
+  NOTA_FISCAL
+  HORARIO
+  ENVIO
+  OUTRA
+}
+
+model PoliticaLoja {
+  id        String           @id @default(uuid())
+  contaId   String
+  tipo      TipoPoliticaLoja
+  texto     String
+  autorId   String?
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  @@unique([contaId, tipo])
+  @@map("politicas_loja")
+}
+
+enum CamadaConhecimento {
+  MEMORIA_LOJA
+  REGRA_ML
+  BASE_SKUBO
+}
+
+model DocumentoConhecimento {
+  id         String                   @id @default(uuid())
+  contaId    String?
+  camada     CamadaConhecimento
+  origemTipo String
+  origemId   String
+  titulo     String
+  texto      String
+  validoAte  DateTime?
+  busca      Unsupported("tsvector")? @default(dbgenerated("to_tsvector('portuguese'::regconfig, skubo_sem_acento(((COALESCE(titulo, ''::text) || ' '::text) || COALESCE(texto, ''::text))))"))
+  createdAt  DateTime                 @default(now())
+  updatedAt  DateTime                 @updatedAt
+
+  @@unique([origemTipo, origemId])
+  @@index([contaId, camada])
+  @@index([busca], type: Gin)
+  @@map("documentos_conhecimento")
 }

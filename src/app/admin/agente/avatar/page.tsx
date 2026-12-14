@@ -78,7 +78,7 @@ export default function AvatarAgentePage() {
           <div className="flex flex-wrap gap-4">
             <Numero rotulo="Chamadas de IA por conta por dia" valor={rascunho.limiteDiarioPorConta} minimo={0} maximo={5000} aoMudar={(limiteDiarioPorConta) => mudar({ limiteDiarioPorConta })} ajuda={dados.ambiente.audio ? "Interpretação, ajuda e áudio somados" : "Interpretação e ajuda somadas"} />
             <Numero rotulo="Respostas de ajuda por conta por dia" valor={rascunho.limiteAjudaPorDia} minimo={0} maximo={500} aoMudar={(limiteAjudaPorDia) => mudar({ limiteAjudaPorDia })} />
-            <Numero rotulo="Bônus de perguntas ao chegar a 100%" valor={rascunho.bonusPerguntasAoConcluir} minimo={0} maximo={100} aoMudar={(bonusPerguntasAoConcluir) => mudar({ bonusPerguntasAoConcluir })} />
+            <Numero rotulo="Bônus em créditos ao chegar a 100%" valor={rascunho.bonusPerguntasAoConcluir} minimo={0} maximo={500} aoMudar={(bonusPerguntasAoConcluir) => mudar({ bonusPerguntasAoConcluir })} />
           </div>
           <p className="mt-3 text-xs text-muted-foreground">
             Teto mensal da plataforma (AGENTE_TETO_MENSAL_CENTAVOS): {formatBRL(dados.ambiente.tetoMensalCentavos)}. Áudio:{" "}

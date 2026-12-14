@@ -35,7 +35,7 @@ export function BannerConfirmarEmail() {
     >
       <MailWarning className="h-4 w-4 shrink-0 text-warning-text" />
       <span className="min-w-0 flex-1">
-        Confirme seu e-mail <strong className="font-medium">{sessao.user.email}</strong> para comprar perguntas da IA e indicar amigos.
+        Confirme seu e-mail <strong className="font-medium">{sessao.user.email}</strong> para comprar créditos de IA e indicar amigos.
       </span>
       <button
         type="button"

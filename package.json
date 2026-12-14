@@ -21,7 +21,16 @@
     "sync:ngrok": "node scripts/sync-ngrok.js",
     "test:auth": "node scripts/test-auth-domain.js",
     "diagnostico:ciclo19": "ts-node -r tsconfig-paths/register --transpile-only --compiler-options '{\"module\":\"CommonJS\"}' scripts/diagnostico-ciclo19.ts",
-    "avaliar:agente": "ts-node -r tsconfig-paths/register --transpile-only --compiler-options '{\"module\":\"CommonJS\"}' scripts/avaliar-agente.ts"
+    "avaliar:agente": "ts-node -r tsconfig-paths/register --transpile-only --compiler-options '{\"module\":\"CommonJS\"}' scripts/avaliar-agente.ts",
+    "avaliar:equipe": "ts-node -r tsconfig-paths/register --transpile-only --compiler-options '{\"module\":\"CommonJS\"}' scripts/avaliar-equipe.ts",
+    "verificar:ciclo21": "ts-node -r tsconfig-paths/register --transpile-only --compiler-options '{\"module\":\"CommonJS\"}' scripts/verificar-ciclo21.ts",
+    "verificar:ciclo22": "ts-node -r tsconfig-paths/register --transpile-only --compiler-options '{\"module\":\"CommonJS\"}' scripts/verificar-ciclo22.ts",
+    "carga:equipe": "ts-node -r tsconfig-paths/register --transpile-only --compiler-options '{\"module\":\"CommonJS\"}' scripts/carga-equipe.ts",
+    "avaliar:conhecimento": "ts-node -r tsconfig-paths/register --transpile-only --compiler-options '{\"module\":\"CommonJS\"}' scripts/avaliar-conhecimento.ts",
+    "avaliar:ataques": "ts-node -r tsconfig-paths/register --transpile-only --compiler-options '{\"module\":\"CommonJS\"}' scripts/avaliar-ataques.ts",
+    "verificar:pagamentos": "ts-node -r tsconfig-paths/register --transpile-only --compiler-options '{\"module\":\"CommonJS\"}' scripts/verificar-pagamentos.ts",
+    "avaliar:caio": "ts-node -r tsconfig-paths/register --transpile-only --compiler-options '{\"module\":\"CommonJS\"}' scripts/avaliar-caio.ts",
+    "avaliar:lia": "ts-node -r tsconfig-paths/register --transpile-only --compiler-options '{\"module\":\"CommonJS\"}' scripts/avaliar-lia.ts"
   },
   "prisma": {
     "seed": "ts-node -r tsconfig-paths/register --compiler-options {\"module\":\"CommonJS\"} prisma/seed.ts"

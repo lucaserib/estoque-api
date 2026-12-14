@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { ConfiguracaoComercial as LinhaConfiguracao } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { OFERTA_PADRAO, ofertaEquipeIaSchema } from "@/modules/equipeIa/oferta";
 
 export const pacoteIaSchema = z.object({
   id: z
@@ -8,17 +9,17 @@ export const pacoteIaSchema = z.object({
     .trim()
     .regex(/^[a-z0-9-]{2,40}$/, "O id do pacote usa só letras minúsculas, números e hífen."),
   nome: z.string().trim().min(1, "Dê um nome ao pacote.").max(60),
-  perguntas: z.number().int().min(1, "O pacote precisa ter pelo menos 1 pergunta.").max(10000),
+  perguntas: z.number().int().min(1, "O pacote precisa ter pelo menos 1 crédito.").max(100000),
   precoCentavos: z.number().int().min(100, "O preço mínimo de um pacote é R$ 1,00."),
   ativo: z.boolean(),
   destaque: z.boolean(),
 });
 
 export const pesoPorRecursoSchema = z.object({
-  CHAT: z.number().int().min(0).max(10),
-  ANALISE_CONTROLE: z.number().int().min(0).max(10),
-  EXPLICACAO: z.number().int().min(0).max(10),
-  RESUMO_SEMANAL: z.number().int().min(0).max(10),
+  CHAT: z.number().int().min(0).max(50),
+  ANALISE_CONTROLE: z.number().int().min(0).max(50),
+  EXPLICACAO: z.number().int().min(0).max(50),
+  RESUMO_SEMANAL: z.number().int().min(0).max(50),
 });
 
 export const regrasIndicacaoSchema = z.object({
@@ -28,7 +29,7 @@ export const regrasIndicacaoSchema = z.object({
   limiteRecompensasPorAno: z.number().int().min(0).max(365),
   exigeMlConectado: z.boolean(),
   bonusIndicado: z.object({
-    perguntasIa: z.number().int().min(0).max(100),
+    perguntasIa: z.number().int().min(0).max(500),
     diasTesteExtra: z.number().int().min(0).max(30),
   }),
 });
@@ -48,7 +49,7 @@ export const configuracaoComercialSchema = z
     precoMensalCentavos: z.number().int().positive("O preço mensal precisa ser maior que zero."),
     precoPrimeiroMesCentavos: z.number().int().positive("O preço do primeiro mês precisa ser maior que zero.").nullable(),
     precoAnualCentavos: z.number().int().positive("O preço anual precisa ser maior que zero."),
-    iaPerguntasTeste: z.number().int().min(0).max(100),
+    iaPerguntasTeste: z.number().int().min(0).max(500),
     iaValidadeDiasTeste: z.number().int().min(1).max(365),
     iaValidadeDiasCompra: z.number().int().min(1).max(1095),
     iaPacotes: z.array(pacoteIaSchema).min(1, "Cadastre pelo menos um pacote de IA.").max(10),
@@ -58,6 +59,7 @@ export const configuracaoComercialSchema = z
     indicacao: regrasIndicacaoSchema,
     limiteUsuariosPorConta: z.number().int().min(1).max(500).nullable(),
     textosOferta: textosOfertaSchema,
+    equipeIa: ofertaEquipeIaSchema,
   })
   .superRefine((dados, ctx) => {
     if (dados.precoPrimeiroMesCentavos !== null && dados.precoPrimeiroMesCentavos > dados.precoMensalCentavos) {
@@ -97,11 +99,14 @@ export const CONFIGURACAO_PADRAO: DadosConfiguracaoComercial = {
   precoMensalCentavos: 3790,
   precoPrimeiroMesCentavos: 1970,
   precoAnualCentavos: 38970,
-  iaPerguntasTeste: 5,
+  iaPerguntasTeste: 25,
   iaValidadeDiasTeste: 14,
   iaValidadeDiasCompra: 365,
-  iaPacotes: [{ id: "pacote-25", nome: "25 perguntas", perguntas: 25, precoCentavos: 2970, ativo: true, destaque: true }],
-  iaPesoPorRecurso: { CHAT: 1, ANALISE_CONTROLE: 1, EXPLICACAO: 0, RESUMO_SEMANAL: 0 },
+  iaPacotes: [
+    { id: "pacote-250", nome: "250 créditos", perguntas: 250, precoCentavos: 2970, ativo: true, destaque: true },
+    { id: "pacote-800", nome: "800 créditos", perguntas: 800, precoCentavos: 7900, ativo: true, destaque: false },
+  ],
+  iaPesoPorRecurso: { CHAT: 5, ANALISE_CONTROLE: 5, EXPLICACAO: 0, RESUMO_SEMANAL: 0 },
   iaExplicacoesGratisPorDia: 20,
   iaResumoSemanalSoAssinantes: true,
   indicacao: {
@@ -110,7 +115,7 @@ export const CONFIGURACAO_PADRAO: DadosConfiguracaoComercial = {
     carenciaDias: 7,
     limiteRecompensasPorAno: 52,
     exigeMlConectado: true,
-    bonusIndicado: { perguntasIa: 5, diasTesteExtra: 0 },
+    bonusIndicado: { perguntasIa: 25, diasTesteExtra: 0 },
   },
   limiteUsuariosPorConta: null,
   textosOferta: {
@@ -127,12 +132,13 @@ export const CONFIGURACAO_PADRAO: DadosConfiguracaoComercial = {
     chamadaMensal: "Primeiro mês com desconto",
     chamadaTeste: "Comece grátis por 7 dias",
   },
+  equipeIa: OFERTA_PADRAO,
 };
 
 const CACHE_MS = 60_000;
 const memoria = globalThis as typeof globalThis & { __configuracaoComercial?: { valor: ConfiguracaoComercial; expiraEm: number } | null };
 
-function lerJson<T>(schema: z.ZodType<T>, valor: unknown, padrao: T): T {
+function lerJson<S extends z.ZodTypeAny>(schema: S, valor: unknown, padrao: z.output<S>): z.output<S> {
   const lido = schema.safeParse(valor);
   return lido.success ? lido.data : padrao;
 }
@@ -157,6 +163,7 @@ export function deLinha(linha: LinhaConfiguracao): ConfiguracaoComercial {
     indicacao: lerJson(regrasIndicacaoSchema, linha.indicacao, CONFIGURACAO_PADRAO.indicacao),
     limiteUsuariosPorConta: linha.limiteUsuariosPorConta,
     textosOferta: lerJson(textosOfertaSchema, linha.textosOferta, CONFIGURACAO_PADRAO.textosOferta),
+    equipeIa: lerJson(ofertaEquipeIaSchema, linha.equipeIa, CONFIGURACAO_PADRAO.equipeIa),
   };
 }
 

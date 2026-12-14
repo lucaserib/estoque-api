@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -9,6 +10,7 @@ import {
   Calculator,
   CreditCard,
   Gift,
+  Landmark,
   LayoutDashboard,
   LogOut,
   Mail,
@@ -16,6 +18,7 @@ import {
   Sparkles,
   Tags,
   UserRound,
+  UsersRound,
   Wallet,
 } from "lucide-react";
 import { signOut } from "next-auth/react";
@@ -27,6 +30,7 @@ const NAVEGACAO = [
   { href: "/admin/contas", rotulo: "Contas", icone: Building2 },
   { href: "/admin/usuarios", rotulo: "Usuários", icone: UserRound },
   { href: "/admin/pagamentos", rotulo: "Assinaturas e pagamentos", icone: CreditCard },
+  { href: "/admin/receita", rotulo: "Receita", icone: Landmark },
   { href: "/admin/creditos", rotulo: "Créditos de IA", icone: Wallet },
   { href: "/admin/indicacoes", rotulo: "Indicações", icone: Gift },
   { href: "/admin/emails", rotulo: "E-mails e campanhas", icone: Mail },
@@ -35,11 +39,17 @@ const NAVEGACAO = [
   { href: "/admin/auditoria", rotulo: "Auditoria", icone: ScrollText },
   { href: "/admin/ia/feedback", rotulo: "IA", icone: Sparkles },
   { href: "/admin/agente", rotulo: "Kubo", icone: Bot },
+  { href: "/admin/equipe-ia", rotulo: "Equipe IA", icone: UsersRound },
 ];
 
 export function AdminShell({ email, children }: { email: string; children: React.ReactNode }) {
   const caminho = usePathname();
   const ativo = (href: string) => (href === "/admin" ? caminho === "/admin" || caminho === "/" : caminho.startsWith(href));
+  const menu = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    menu.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [caminho]);
 
   return (
     <div className="min-h-screen bg-background bg-app text-foreground">
@@ -69,13 +79,14 @@ export function AdminShell({ email, children }: { email: string; children: React
             </button>
           </div>
         </div>
-        <nav className="mx-auto flex max-w-[1440px] items-center gap-1 overflow-x-auto px-4 pb-2 sm:px-6" aria-label="Seções do admin">
+        <nav ref={menu} className="mx-auto flex max-w-[1440px] items-center gap-1 overflow-x-auto px-4 pb-2 sm:px-6" aria-label="Seções do admin">
           {NAVEGACAO.map(({ href, rotulo, icone: Icone }) => (
             <Link
               key={href}
               href={href}
               title={rotulo}
               aria-label={rotulo}
+              aria-current={ativo(href) ? "page" : undefined}
               className={cn(
                 "flex items-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-sm transition-colors",
                 ativo(href) ? "bg-primary/10 font-semibold text-primary" : "text-fg2 hover:bg-muted hover:text-foreground"

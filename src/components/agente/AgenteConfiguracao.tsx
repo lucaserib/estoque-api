@@ -14,7 +14,9 @@ import { AvatarKubo, type EstadoAvatar } from "./AvatarKubo";
 import type { AbaKubo } from "./eventos";
 import { Microfone } from "./Microfone";
 import { NotaDeCompra } from "./NotaDeCompra";
+import { AbaEquipe } from "@/components/equipeIa/AbaEquipe";
 import { codigoDoErro, type Desvio, useConversaKubo } from "./useConversaKubo";
+import { classificarIntencao } from "@/modules/equipeIa/kubo/intencao";
 
 type Conversa = ReturnType<typeof useConversaKubo>;
 
@@ -29,13 +31,16 @@ interface Props {
   audio: boolean;
   transcricaoServidor: boolean;
   perguntaLoja: PerguntaInicial | null;
-  aoPerguntarSobreLoja: (pergunta: string) => void;
+  aoPerguntarSobreLoja: (pergunta: string, enviar?: boolean) => void;
   papel: string | null;
+  equipeDisponivel?: boolean;
+  textoEquipe?: { texto: string; chave: number } | null;
 }
 
 const ABAS: Array<{ id: AbaKubo; rotulo: string }> = [
   { id: "configurar", rotulo: "Configurar" },
   { id: "ajuda", rotulo: "Ajuda" },
+  { id: "equipe", rotulo: "Equipe" },
   { id: "loja", rotulo: "Perguntar sobre a loja" },
 ];
 
@@ -71,6 +76,8 @@ export function AgenteConfiguracao({
   perguntaLoja,
   aoPerguntarSobreLoja,
   papel,
+  equipeDisponivel = false,
+  textoEquipe = null,
 }: Props) {
   const router = useRouter();
   const { visivel: iaVisivel } = useAcessoIa();
@@ -78,6 +85,8 @@ export function AgenteConfiguracao({
   const [canal, setCanal] = useState<"TEXTO" | "AUDIO">("TEXTO");
   const [ouvindo, setOuvindo] = useState(false);
   const [avisoMicrofone, setAvisoMicrofone] = useState<string | null>(null);
+  const [encaminhado, setEncaminhado] = useState<string | null>(null);
+  const [pedidoEquipe, setPedidoEquipe] = useState<{ texto: string; chave: number } | null>(null);
   const campo = useRef<HTMLTextAreaElement | null>(null);
   const area = useAreaVisivel(aberto);
   const { estado } = conversa;
@@ -98,12 +107,37 @@ export function AgenteConfiguracao({
     [router, fechar, aoMudarAba, conversa]
   );
 
+  const encaminhar = (mensagem: string): boolean => {
+    const intencao = classificarIntencao(mensagem);
+    if (!intencao) return false;
+    if (intencao.tipo === "NUMERO" && iaVisivel) {
+      setEncaminhado("Isso é pergunta sobre os números da loja. Mandei para Perguntar sobre a loja.");
+      aoPerguntarSobreLoja(mensagem, true);
+      return true;
+    }
+    if ((intencao.tipo === "ORDEM" || intencao.tipo === "ACAO") && equipeDisponivel) {
+      setEncaminhado("Isso é um pedido para a equipe. Mandei para a aba Equipe.");
+      setPedidoEquipe({ texto: mensagem, chave: Date.now() });
+      aoMudarAba("equipe");
+      return true;
+    }
+    if (intencao.tipo === "AJUDA" && aba !== "ajuda") {
+      setEncaminhado("Isso é dúvida de uso. Respondo aqui na Ajuda.");
+      aoMudarAba("ajuda");
+      conversa.perguntarAjuda(mensagem);
+      return true;
+    }
+    return false;
+  };
+
   const enviar = async () => {
     const mensagem = texto.trim();
     if (!mensagem) return;
     setTexto("");
     const canalUsado = canal;
     setCanal("TEXTO");
+    setEncaminhado(null);
+    if (encaminhar(mensagem)) return;
     if (aba === "ajuda" || !estado.pergunta) {
       if (aba !== "ajuda") aoMudarAba("ajuda");
       await conversa.perguntarAjuda(mensagem);
@@ -167,13 +201,16 @@ export function AgenteConfiguracao({
           </header>
 
           <div role="tablist" aria-label="O que você quer fazer" className="flex shrink-0 gap-1 border-b border-border px-2 py-1.5 sm:px-3">
-            {ABAS.map((item) => (
+            {ABAS.filter((item) => item.id !== "equipe" || equipeDisponivel).map((item) => (
               <button
                 key={item.id}
                 type="button"
                 role="tab"
                 aria-selected={aba === item.id}
-                onClick={() => aoMudarAba(item.id)}
+                onClick={() => {
+                  setEncaminhado(null);
+                  aoMudarAba(item.id);
+                }}
                 className={cn(
                   "min-h-9 flex-1 rounded-lg px-2 text-xs font-medium transition-colors sm:text-sm",
                   aba === item.id ? "bg-primary/10 text-primary" : "text-fg2 hover:bg-muted"
@@ -184,6 +221,11 @@ export function AgenteConfiguracao({
             ))}
           </div>
 
+          {encaminhado && (
+            <p className="shrink-0 border-b border-border bg-primary/5 px-4 py-2 text-xs text-fg2" role="status">
+              {encaminhado}
+            </p>
+          )}
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain" role="tabpanel">
             {aba === "configurar" && (
               <AbaConfigurar
@@ -224,11 +266,12 @@ export function AgenteConfiguracao({
                 aoVoltarParaPergunta={estado.pergunta && !estado.concluido ? () => aoMudarAba("configurar") : undefined}
               />
             )}
+            {aba === "equipe" && <AbaEquipe aoNavegar={fechar} pedidoInicial={pedidoEquipe} textoInicial={textoEquipe} />}
             {aba === "loja" &&
               (iaVisivel ? (
                 <div className="flex h-full min-h-0 flex-col">
                   <p className="shrink-0 border-b border-border bg-muted/40 px-4 py-2 text-xs text-fg2">
-                    Aqui o Skubo IA analisa os números da loja. Cada pergunta usa 1 das suas perguntas da IA.
+                    Aqui o Skubo IA analisa os números da loja. Cada pergunta usa 5 créditos de IA.
                   </p>
                   <div className="min-h-0 flex-1">
                     <PainelAssistente modo="lateral" perguntaInicial={perguntaLoja} aoFechar={fechar} aoNavegar={() => window.innerWidth < 640 && fechar()} />
@@ -241,7 +284,7 @@ export function AgenteConfiguracao({
               ))}
           </div>
 
-          {aba !== "loja" && (
+          {aba !== "loja" && aba !== "equipe" && (
             <footer className="shrink-0 border-t border-border bg-card px-3 pb-2 pt-2 sm:px-4" style={{ paddingBottom: area ? 8 : "max(0.5rem, env(safe-area-inset-bottom))" }}>
               {avisoMicrofone && (
                 <p className="mb-1.5 text-xs text-warning-text" role="status">

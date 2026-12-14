@@ -17,7 +17,7 @@ export function CartaoVendaIa({ acesso, className }: { acesso: AcessoIaCliente; 
       <div className="bg-hero px-5 py-4 text-white">
         <div className="flex items-center gap-2">
           <Sparkles className="h-4 w-4" />
-          <p className="text-sm font-semibold">Suas perguntas da Skubo IA acabaram</p>
+          <p className="text-sm font-semibold">Seus créditos de IA acabaram</p>
         </div>
         <p className="mt-1 text-xs text-white/85">Compre um pacote para continuar. Sem mensalidade.</p>
       </div>

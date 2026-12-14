@@ -15,7 +15,7 @@ interface Pagamento {
   id: string;
   mpPaymentId: string;
   contaId: string;
-  tipo: "ASSINATURA" | "CREDITO_IA";
+  tipo: "ASSINATURA" | "CREDITO_IA" | "EQUIPE_IA";
   valorCentavos: number;
   status: string;
   metodo: string | null;
@@ -100,7 +100,8 @@ export default function AdminPagamentosPage() {
                 <select value={filtros.tipo} onChange={(e) => setFiltros({ ...filtros, tipo: e.target.value })} className="mt-0.5 h-9 w-full rounded-md border border-input bg-transparent px-2 text-sm text-foreground">
                   <option value="">Todos</option>
                   <option value="ASSINATURA">Assinatura</option>
-                  <option value="CREDITO_IA">Perguntas da IA</option>
+                  <option value="CREDITO_IA">Créditos de IA</option>
+                  <option value="EQUIPE_IA">Plano da Equipe IA</option>
                 </select>
               </label>
               <label className="text-xs text-muted-foreground">
@@ -131,7 +132,7 @@ export default function AdminPagamentosPage() {
                 linhas={pagamentos.map((p) => [
                   formatDateBR(p.aprovadoEm ?? p.createdAt),
                   <Link key="c" href={`/admin/contas/${p.contaId}`} className="hover:underline">{p.loja ?? p.emailConta ?? p.contaId}</Link>,
-                  p.tipo === "CREDITO_IA" ? "Perguntas da IA" : "Assinatura",
+                  p.tipo === "CREDITO_IA" ? "Créditos de IA" : p.tipo === "EQUIPE_IA" ? "Plano da Equipe IA" : "Assinatura",
                   <StatusPill key="s" tone={TOM_STATUS[p.status] ?? "neutral"}>{p.status}</StatusPill>,
                   p.metodo ?? "-",
                   formatBRL(p.valorCentavos),
@@ -169,8 +170,8 @@ export default function AdminPagamentosPage() {
       <DialogoAcaoAdmin
         aberto={estorno !== null}
         aoFechar={() => setEstorno(null)}
-        titulo="Estornar compra de perguntas"
-        descricao={estorno ? `Devolve ${formatBRL(estorno.valorCentavos)} pelo Mercado Pago e retira as perguntas que sobraram desse pacote.` : undefined}
+        titulo="Estornar compra de créditos"
+        descricao={estorno ? `Devolve ${formatBRL(estorno.valorCentavos)} pelo Mercado Pago e retira os créditos que sobraram desse pacote.` : undefined}
         perigoso
         rotuloConfirmar="Estornar"
         aoConfirmar={async (motivo) => {

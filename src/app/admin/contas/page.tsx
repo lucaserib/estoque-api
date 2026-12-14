@@ -18,7 +18,7 @@ const FILTROS = [
   { chave: "origem", rotulo: "Origem", opcoes: [["", "Todas"], ["indicacao", "Indicação"], ["INSTAGRAM", "Instagram"], ["YOUTUBE", "YouTube"], ["GOOGLE", "Google"], ["GRUPO_WHATSAPP", "Grupo de WhatsApp"], ["OUTRO", "Outro"]] },
   { chave: "ml", rotulo: "Mercado Livre", opcoes: [["", "Tanto faz"], ["sim", "Conectado"], ["nao", "Sem"]] },
   { chave: "bling", rotulo: "Bling", opcoes: [["", "Tanto faz"], ["sim", "Conectado"], ["nao", "Sem"]] },
-  { chave: "saldoIa", rotulo: "Saldo da IA", opcoes: [["", "Tanto faz"], ["com", "Com perguntas"], ["sem", "Sem perguntas"]] },
+  { chave: "saldoIa", rotulo: "Saldo da IA", opcoes: [["", "Tanto faz"], ["com", "Com créditos"], ["sem", "Sem créditos"]] },
   { chave: "testeInterno", rotulo: "Teste interno", opcoes: [["", "Tanto faz"], ["sim", "Só internas"], ["nao", "Sem internas"]] },
 ] as const;
 

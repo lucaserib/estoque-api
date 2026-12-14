@@ -137,7 +137,7 @@ export default function AdminVisaoGeralPage() {
               icon={TrendingUp}
               label="MRR estimado (preço contratado)"
               value={formatBRLReais(dados.assinaturas.mrr)}
-              note={`${dados.assinaturas.mensais} mensais · ${dados.assinaturas.anuais} anuais · ${formatBRLReais(dados.ia.receitaMensal)} de perguntas da IA`}
+              note={`${dados.assinaturas.mensais} mensais · ${dados.assinaturas.anuais} anuais · ${formatBRLReais(dados.ia.receitaMensal)} de créditos de IA`}
             />
             <StatCard
               icon={Building2}
@@ -195,7 +195,7 @@ export default function AdminVisaoGeralPage() {
               </Button>
             </div>
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              <StatCard icon={Wallet} label="Receita de perguntas (mês)" value={formatBRLReais(dados.ia.receitaMensal)}
+              <StatCard icon={Wallet} label="Receita de créditos de IA (mês)" value={formatBRLReais(dados.ia.receitaMensal)}
                 note={`${dados.ia.assinantes} conta(s) compraram em 30 dias`} />
               <StatCard icon={Activity} label="Custo estimado da IA (mês)" value={formatBRL(dados.ia.custoMesCentavos)}
                 note={dados.ia.custoSemPreco > 0 ? `${dados.ia.custoSemPreco} chamada(s) sem preço configurado` : "Pelos preços IA_PRECO_*"}

@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { emailsAdminPlataforma } from "@/lib/adminPlataforma";
 import { iaConfigurada, iaDesligada } from "@/modules/ia/config";
 import { RECURSOS_DO_AGENTE } from "@/modules/ia/uso";
+import { MICRO_POR_CENTAVO, somarCustoMicroCentavos } from "@/modules/ia/precos";
 import { inicioDoMes } from "@/modules/financeiro/dominio/periodo";
 import { enviarEmailSemFalhar } from "@/modules/email/enviar";
 import { agenteDesligadoPorAmbiente, type ConfiguracaoAgente } from "./configuracao";
@@ -29,11 +30,8 @@ export async function chamadasDeHoje(contaId: string, recursos: RecursoIa[] = RE
 }
 
 export async function custoDoAgenteNoMes(agora: Date = new Date()): Promise<number> {
-  const soma = await prisma.usoIa.aggregate({
-    where: { recurso: { in: RECURSOS_DO_AGENTE }, createdAt: { gte: inicioDoMes(agora) } },
-    _sum: { custoCentavos: true },
-  });
-  return soma._sum.custoCentavos ?? 0;
+  const micro = await somarCustoMicroCentavos({ recurso: { in: RECURSOS_DO_AGENTE }, agente: null, createdAt: { gte: inicioDoMes(agora) } });
+  return micro / MICRO_POR_CENTAVO;
 }
 
 function mesDeReferencia(agora: Date): string {

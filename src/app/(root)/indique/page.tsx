@@ -60,7 +60,7 @@ function CartaoInformarCodigo({ aoInformar }: { aoInformar: () => void }) {
       if (!resposta.ok) throw new Error(corpo?.error ?? "Não foi possível registrar o código.");
       toast.success(
         corpo?.bonusPerguntasIa > 0
-          ? `Pronto! Você ganhou ${corpo.bonusPerguntasIa} perguntas extras para a IA.`
+          ? `Pronto! Você ganhou ${corpo.bonusPerguntasIa} créditos extras de IA.`
           : "Pronto! A indicação foi registrada."
       );
       aoInformar();
@@ -94,7 +94,7 @@ function CartaoInformarCodigo({ aoInformar }: { aoInformar: () => void }) {
 }
 
 function mensagemPadrao(link: string, bonus: number) {
-  return `Uso o Skubo pra controlar estoque, Full e lucro do Mercado Livre. Com meu link você ganha ${bonus} perguntas extras pra IA: ${link}`;
+  return `Uso o Skubo pra controlar estoque, Full e lucro do Mercado Livre. Com meu link você ganha ${bonus} créditos extras de IA: ${link}`;
 }
 
 export default function IndiquePage() {
@@ -166,7 +166,7 @@ export default function IndiquePage() {
       <PageHeader
         eyebrow="Indique e ganhe"
         title={`Ganhe ${regras.diasRecompensa} dias grátis por indicação`}
-        subtitle={`Cada loja que entrar pelo seu link e pagar a assinatura vale ${regras.diasRecompensa} dias de Skubo para você. Quem entra ganha ${regras.bonusPerguntasIa} perguntas extras para a IA.`}
+        subtitle={`Cada loja que entrar pelo seu link e pagar a assinatura vale ${regras.diasRecompensa} dias de Skubo para você. Quem entra ganha ${regras.bonusPerguntasIa} créditos extras para a IA.`}
       />
 
       {!regras.ativo && (

@@ -37,7 +37,7 @@ export function PacotesIa({
             <div className="min-w-0">
               <p className="text-sm font-semibold text-foreground">{pacote.nome}</p>
               <p className="text-xs text-muted-foreground tabular-nums">
-                {formatBRL(pacote.precoCentavos)} · {formatBRL(Math.round(pacote.precoCentavos / pacote.perguntas))} por pergunta
+                {formatBRL(pacote.precoCentavos)} · {formatBRL(Math.round((pacote.precoCentavos * 5) / pacote.perguntas))} por pergunta à IA
               </p>
             </div>
             <Button
@@ -53,7 +53,7 @@ export function PacotesIa({
         ))}
       </div>
       {!emailVerificado && (
-        <p className="text-xs text-warning-text">Confirme seu e-mail (aviso no topo da tela) para comprar perguntas.</p>
+        <p className="text-xs text-warning-text">Confirme seu e-mail (aviso no topo da tela) para comprar créditos.</p>
       )}
       {acompanhando && (
         <p className="flex items-center gap-2 text-xs text-muted-foreground" role="status">

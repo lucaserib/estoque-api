@@ -28,6 +28,7 @@ import { useAcessoIa } from "@/components/ia/useAcessoIa";
 import { formatBRL, formatNumberBR, formatRelativeTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { AreaDiagnostico, Diagnostico, Gravidade, ItemDiagnostico } from "@/modules/controle/diagnostico";
+import { BotaoDelegar } from "@/components/controle/BotaoDelegar";
 
 const ICONE_AREA: Record<AreaDiagnostico, LucideIcon> = {
   integracoes: Plug,
@@ -125,6 +126,7 @@ function CartaoProblema({ item }: { item: ItemDiagnostico }) {
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-2">
         {KUBO_POR_ITEM[item.id] && <BotaoResolverComKubo perguntaChave={KUBO_POR_ITEM[item.id]} variant="ghost" className="text-primary hover:bg-primary/10 hover:text-primary" />}
+        <BotaoDelegar item={item} />
         {iaVisivel && (
           <Button
             type="button"

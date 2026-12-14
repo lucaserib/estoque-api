@@ -18,6 +18,7 @@ O Skubo é o controlador dos dados das pessoas que usam o sistema (donos de loja
 - **Uso do sistema:** eventos de uso (por exemplo, "conectou o Mercado Livre"), registros técnicos e de erro, endereço IP e navegador em ações sensíveis (consentimentos, login, convites).
 - **Pagamentos:** situação das assinaturas e compras, valores e identificadores do Mercado Pago. Não recebemos nem guardamos dados de cartão.
 - **Skubo IA:** as perguntas que você faz e as respostas, guardadas pelo prazo informado no sistema (90 dias por padrão) e depois apagadas.
+- **Equipe IA (rascunho para revisão do advogado):** perguntas e mensagens que compradores mandam no Mercado Livre, as respostas propostas e publicadas, as decisões da sua equipe e a trilha do que cada agente fez. O texto do comprador fica 90 dias e depois é apagado; guardamos só um identificador numérico do comprador, sem nome, documento, endereço ou telefone. Pedidos por áudio são transcritos e o áudio não é guardado.
 - **E-mails:** quais e-mails enviamos e se foram entregues, abertos ou clicados.
 
 ## 3. Para que usamos e com qual base legal
@@ -35,7 +36,8 @@ O Skubo é o controlador dos dados das pessoas que usam o sistema (donos de loja
 
 Usamos fornecedores que tratam dados em nosso nome, sob contrato e só para estas finalidades:
 
-- **Anthropic** (Skubo IA): recebe o texto das perguntas e os dados da loja necessários para responder. Não enviamos dados de pagamento nem senhas. Pelas regras da Anthropic para uso comercial da API, esses dados não são usados para treinar modelos.
+- **Anthropic** (Skubo IA e Equipe IA): recebe o texto das perguntas, o texto que compradores escreveram para a loja (sem nome, documento, endereço ou telefone) e os dados da loja necessários para responder. Não enviamos dados de pagamento nem senhas. Pelas regras da Anthropic para uso comercial da API, esses dados não são usados para treinar modelos.
+- **Transcrição de áudio** (Equipe IA, quando ligada): o áudio do pedido vai ao serviço de transcrição configurado e não é guardado. Se você usar o ditado do navegador, o próprio navegador pode enviar o áudio ao fabricante dele (Google, Apple ou Microsoft).
 - **Mercado Pago:** processa assinaturas e compras.
 - **Resend:** envia os e-mails do Skubo.
 - **Vercel** (hospedagem), **Neon** (banco de dados), **Upstash** (limites de uso) e **Sentry** (registro de erros).

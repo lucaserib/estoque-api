@@ -7,8 +7,17 @@ const nextConfig = {
     "/indique/regulamento": ["./docs/juridico/**/*"],
     "/api/admin/email/gerar": ["./docs/marketing/**/*"],
     "/api/agente/ajuda": ["./docs/ajuda/**/*", "./docs/MANUAL-DO-USUARIO.md"],
+    "/api/cron/ia-limpeza": ["./docs/ajuda/**/*", "./docs/MANUAL-DO-USUARIO.md", "./docs/equipe-ia/**/*"],
     "/api/admin/agente/testar": ["./docs/ajuda/**/*", "./docs/MANUAL-DO-USUARIO.md"],
     "/api/admin/agente/suporte": ["./docs/ajuda/**/*", "./docs/MANUAL-DO-USUARIO.md"],
+  },
+  async rewrites() {
+    return [
+      { source: "/.well-known/oauth-protected-resource", destination: "/api/mcp/oauth/recurso" },
+      { source: "/.well-known/oauth-protected-resource/:caminho*", destination: "/api/mcp/oauth/recurso" },
+      { source: "/.well-known/oauth-authorization-server", destination: "/api/mcp/oauth/metadados" },
+      { source: "/.well-known/oauth-authorization-server/:caminho*", destination: "/api/mcp/oauth/metadados" },
+    ];
   },
   async redirects() {
     return [

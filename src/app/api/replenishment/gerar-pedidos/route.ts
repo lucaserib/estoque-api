@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyUserAtivo } from "@/helpers/verifyUserAtivo";
-import { prisma } from "@/lib/prisma";
+import { criarRascunhosDePedido } from "@/modules/compras/rascunhoPedido";
 import { exigirPermissao, permissaoErrorResponse } from "@/lib/permissoes";
-import { calcularReposicaoConta, SugestaoReposicao } from "@/services/reposicaoService";
+import { calcularReposicaoConta } from "@/services/reposicaoService";
 
 export async function POST(request: NextRequest) {
   try {
@@ -26,78 +26,16 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    const produtoFornecedores = await prisma.produtoFornecedor.findMany({
-      where: {
-        produtoId: { in: candidatos.map((c) => c.produtoId) },
-        principal: true,
-      },
-      select: {
-        produtoId: true,
-        preco: true,
-        precoUnitario: true,
-        multiplicador: true,
-      },
-    });
-    const precoPorProduto = new Map(
-      produtoFornecedores.map((pf) => [pf.produtoId, pf])
+    const pedidosCriados = await criarRascunhosDePedido(
+      user.contaId,
+      candidatos.map((c) => ({
+        produtoId: c.produtoId,
+        fornecedorId: c.fornecedorPrincipalId!,
+        fornecedorNome: c.fornecedorPrincipalNome,
+        caixas: c.quantidadeSugeridaCompraCaixas,
+        custoMedio: c.custoMedio,
+      }))
     );
-
-    const porFornecedor = new Map<string, SugestaoReposicao[]>();
-    for (const candidato of candidatos) {
-      const lista = porFornecedor.get(candidato.fornecedorPrincipalId!) ?? [];
-      lista.push(candidato);
-      porFornecedor.set(candidato.fornecedorPrincipalId!, lista);
-    }
-
-    const pedidosCriados: Array<{
-      id: number;
-      fornecedorId: string;
-      fornecedorNome: string | null;
-      itens: number;
-    }> = [];
-
-    for (const [fornecedorId, itens] of porFornecedor) {
-      const pedido = await prisma.pedidoCompra.create({
-        data: {
-          userId: user.contaId,
-          fornecedorId,
-          status: "pendente",
-          comentarios:
-            "Rascunho gerado automaticamente pela sugestão de reposição.",
-          produtos: {
-            create: itens.map((item) => {
-              const fornecedorProduto = precoPorProduto.get(item.produtoId);
-              const multiplicador = Math.max(
-                1,
-                Math.round(fornecedorProduto?.multiplicador ?? 1)
-              );
-              const custoPorUnidade = fornecedorProduto?.precoUnitario
-                ? fornecedorProduto.precoUnitario
-                : fornecedorProduto?.preco
-                  ? fornecedorProduto.preco / multiplicador
-                  : item.custoMedio ?? 0;
-              const custo = Math.max(0, Math.round(custoPorUnidade));
-
-              return {
-                produtoId: item.produtoId,
-                quantidade: Math.max(1, item.quantidadeSugeridaCompraCaixas),
-                custo,
-                multiplicador,
-                custoUnitarioEfetivo: custo,
-              };
-            }),
-          },
-        },
-        select: { id: true, fornecedorId: true },
-      });
-
-      pedidosCriados.push({
-        id: pedido.id,
-        fornecedorId: pedido.fornecedorId,
-        fornecedorNome: itens[0].fornecedorPrincipalNome,
-        itens: itens.length,
-      });
-    }
 
     return NextResponse.json({
       pedidosCriados: pedidosCriados.length,

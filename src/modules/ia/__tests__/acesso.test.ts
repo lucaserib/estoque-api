@@ -53,7 +53,10 @@ describe("obterAcessoIa", () => {
   it("libera com saldo e conta ativa, e devolve os pacotes à venda", async () => {
     const acesso = await obterAcessoIa("conta-1");
     expect(acesso).toMatchObject({ liberada: true, ilimitada: false, origem: "CREDITOS", saldo: 5, contaAtiva: true });
-    expect(acesso.pacotes).toEqual([{ id: "pacote-25", nome: "25 perguntas", perguntas: 25, precoCentavos: 2970, destaque: true }]);
+    expect(acesso.pacotes).toEqual([
+      { id: "pacote-250", nome: "250 créditos", perguntas: 250, precoCentavos: 2970, destaque: true },
+      { id: "pacote-800", nome: "800 créditos", perguntas: 800, precoCentavos: 7900, destaque: false },
+    ]);
   });
 
   it("saldo zero bloqueia, mas liberação manual continua ilimitada", async () => {

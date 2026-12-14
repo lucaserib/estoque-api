@@ -36,6 +36,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { PedirAEquipe } from "@/components/kubo/PedirAEquipe";
 
 interface ProdutoParaExcluir {
   id: string;
@@ -138,6 +139,7 @@ function ProdutosPageContent() {
         subtitle={`${contagens.produtos} produtos · ${contagens.kits} kits ativos`}
         actions={
           <div className="flex flex-wrap justify-end gap-2">
+            <PedirAEquipe contexto="Sobre os produtos" />
             {vinculosPendentes > 0 && (
               <Button asChild variant="outline" className="gap-2">
                 <Link href="/produtos/vinculos-pendentes">

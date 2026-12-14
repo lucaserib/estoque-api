@@ -1,5 +1,6 @@
 import { RecursoIa } from "@prisma/client";
 import { registrarUsoIa } from "@/modules/ia/uso";
+import { custoTranscricaoEmMicroCentavos, obterTabelaPrecos } from "@/modules/ia/precos";
 import type { ContextoAgente } from "./tipos";
 
 export type ProvedorTranscricao = "elevenlabs" | "openai" | "falso";
@@ -78,18 +79,39 @@ export function custoEstimadoCentavos(segundos: number): number | null {
   return Math.max(1, Math.round((segundos / 60) * porMinuto));
 }
 
+export interface LimitesTranscricao {
+  duracaoMaximaSegundos: number;
+  tamanhoMaximoBytes: number;
+}
+
+export const LIMITES_DO_KUBO: LimitesTranscricao = { duracaoMaximaSegundos: DURACAO_MAXIMA_SEGUNDOS, tamanhoMaximoBytes: TAMANHO_MAXIMO_BYTES };
+
+async function custoDaTranscricao(provedor: ProvedorTranscricao, segundos: number): Promise<{ centavos: number | null; micro: number | null }> {
+  if (provedor === "falso") return { centavos: 0, micro: 0 };
+  const micro = custoTranscricaoEmMicroCentavos(await obterTabelaPrecos(), segundos);
+  if (micro !== null) return { centavos: Math.round(micro / 1_000_000), micro };
+  const centavos = custoEstimadoCentavos(segundos);
+  return { centavos, micro: centavos === null ? null : centavos * 1_000_000 };
+}
+
 export async function transcreverAudio(
   contexto: ContextoAgente,
   audio: Blob,
-  opcoes: { nomeArquivo: string; duracaoSegundos: number }
+  opcoes: { nomeArquivo: string; duracaoSegundos: number; limites?: LimitesTranscricao; agente?: string | null }
 ): Promise<string> {
+  const limites = opcoes.limites ?? LIMITES_DO_KUBO;
   const provedor = provedorDeTranscricao();
   if (!provedor) throw new TranscricaoError("A transcrição de áudio não está configurada.", "SEM_PROVEDOR");
   if (audio.size === 0) throw new TranscricaoError("O áudio veio vazio.", "VAZIO");
-  if (audio.size > TAMANHO_MAXIMO_BYTES) throw new TranscricaoError("Áudio grande demais. Grave até 60 segundos.", "GRANDE");
+  if (audio.size > limites.tamanhoMaximoBytes) {
+    throw new TranscricaoError(`Áudio grande demais. Grave até ${limites.duracaoMaximaSegundos} segundos.`, "GRANDE");
+  }
+  if (opcoes.duracaoSegundos > limites.duracaoMaximaSegundos + 2) {
+    throw new TranscricaoError(`O áudio passou de ${limites.duracaoMaximaSegundos} segundos.`, "LONGO");
+  }
   const tipoBase = audio.type.split(";")[0];
   if (audio.type && !TIPOS_DE_AUDIO.includes(tipoBase)) throw new TranscricaoError("Formato de áudio não aceito.", "FORMATO");
-  const segundos = Math.min(DURACAO_MAXIMA_SEGUNDOS, Math.max(1, Math.round(opcoes.duracaoSegundos || 1)));
+  const segundos = Math.min(limites.duracaoMaximaSegundos, Math.max(1, Math.round(opcoes.duracaoSegundos || 1)));
   const modelo = modeloDeTranscricao(provedor);
   const inicio = Date.now();
   const controle = new AbortController();
@@ -97,7 +119,9 @@ export async function transcreverAudio(
   try {
     const texto =
       provedor === "falso"
-        ? "doze reais"
+        ? opcoes.agente
+          ? "Nina, responde as perguntas em aberto de hoje"
+          : "doze reais"
         : provedor === "elevenlabs"
           ? await chamarElevenLabs(audio, opcoes.nomeArquivo, modelo, controle.signal)
           : await chamarOpenAi(audio, opcoes.nomeArquivo, modelo, controle.signal);
@@ -109,7 +133,8 @@ export async function transcreverAudio(
       uso: null,
       duracaoMs: Date.now() - inicio,
       sucesso: true,
-      custoCentavos: provedor === "falso" ? 0 : custoEstimadoCentavos(segundos),
+      ...(await custoDaTranscricao(provedor, segundos).then((custo) => (custo.micro !== null ? { custoMicroCentavos: custo.micro } : { custoCentavos: custo.centavos }))),
+      agente: opcoes.agente ?? null,
     });
     return texto.trim().slice(0, 1000);
   } catch (error) {
@@ -122,6 +147,7 @@ export async function transcreverAudio(
       duracaoMs: Date.now() - inicio,
       sucesso: false,
       codigoErro: error instanceof TranscricaoError ? error.codigo : controle.signal.aborted ? "TIMEOUT" : "ERRO_INTERNO",
+      agente: opcoes.agente ?? null,
     });
     if (error instanceof TranscricaoError) throw error;
     throw new TranscricaoError("Não consegui transcrever o áudio agora. Tente de novo ou escreva.", "FALHA");

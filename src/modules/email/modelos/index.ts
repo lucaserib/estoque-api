@@ -12,6 +12,8 @@ import { campanha } from "./campanha";
 import { resumoTarefas, tarefaAtribuida, tarefaMencao } from "./tarefas";
 import { avisoPlataforma } from "./aviso-plataforma";
 import { respostaSuporte } from "./resposta-suporte";
+import { resumoEquipe } from "./equipe-ia";
+import { implantacaoPaga } from "./implantacao";
 import type { ModeloEmail } from "./tipos";
 
 export const MODELOS_EMAIL = {
@@ -31,6 +33,8 @@ export const MODELOS_EMAIL = {
   "resumo-tarefas": resumoTarefas,
   "aviso-plataforma": avisoPlataforma,
   "resposta-suporte": respostaSuporte,
+  "equipe-resumo": resumoEquipe,
+  "implantacao-paga": implantacaoPaga,
 } as const;
 
 export type ChaveModeloEmail = keyof typeof MODELOS_EMAIL;

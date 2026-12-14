@@ -17,6 +17,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { PageHeader } from "@/components/ui/page-header";
+import { DiagnosticoGratis } from "@/components/equipeIa/DiagnosticoGratis";
 import { BotaoResolverComKubo } from "@/components/agente/BotaoResolverComKubo";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -276,6 +277,8 @@ export default function ComecarPage() {
           </div>
         </div>
       </section>
+
+      <DiagnosticoGratis titulo="Com o Mercado Livre conectado, a Equipe IA encontraria hoje" />
 
       <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
         <div className="space-y-6">

@@ -120,7 +120,7 @@ function Previa({ config }: { config: Config }) {
         ))}
       </ul>
       <p className="text-xs text-muted-foreground">
-        Teste de {config.diasTeste} dias · {config.iaPerguntasTeste} perguntas grátis da IA · pacotes:{" "}
+        Teste de {config.diasTeste} dias · {config.iaPerguntasTeste} créditos grátis de IA · pacotes:{" "}
         {config.iaPacotes.filter((p) => p.ativo).map((p) => `${p.nome} por ${formatBRL(p.precoCentavos)}`).join(", ")}
       </p>
     </div>
@@ -208,7 +208,7 @@ export default function AdminPrecosPage() {
 
           <PainelAdmin titulo="Skubo IA">
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <CampoNumero id="ia-teste" rotulo="Perguntas grátis no teste" valor={config.iaPerguntasTeste} aoMudar={(v) => mudar({ iaPerguntasTeste: v })} />
+              <CampoNumero id="ia-teste" rotulo="Créditos grátis no teste" valor={config.iaPerguntasTeste} aoMudar={(v) => mudar({ iaPerguntasTeste: v })} />
               <CampoNumero id="ia-val-teste" rotulo="Validade do teste (dias)" valor={config.iaValidadeDiasTeste} aoMudar={(v) => mudar({ iaValidadeDiasTeste: v })} />
               <CampoNumero id="ia-val-compra" rotulo="Validade da compra (dias)" valor={config.iaValidadeDiasCompra} aoMudar={(v) => mudar({ iaValidadeDiasCompra: v })} />
               <CampoNumero id="ia-explicacoes" rotulo="Explicações grátis por dia" valor={config.iaExplicacoesGratisPorDia} aoMudar={(v) => mudar({ iaExplicacoesGratisPorDia: v })} />
@@ -227,7 +227,7 @@ export default function AdminPrecosPage() {
               <Switch checked={config.iaResumoSemanalSoAssinantes} onCheckedChange={(v) => mudar({ iaResumoSemanalSoAssinantes: v })} />
             </label>
             <div className="mt-5 space-y-3">
-              <p className="text-sm font-medium">Pacotes de perguntas</p>
+              <p className="text-sm font-medium">Pacotes de créditos</p>
               {config.iaPacotes.map((pacote, i) => (
                 <div key={i} className="grid items-end gap-2 rounded-lg border border-border p-3 sm:grid-cols-[1fr_1.4fr_0.8fr_1fr_auto_auto_auto]">
                   <div className="space-y-1">
@@ -238,7 +238,7 @@ export default function AdminPrecosPage() {
                     <Label htmlFor={`pnome-${i}`}>Nome</Label>
                     <Input id={`pnome-${i}`} value={pacote.nome} onChange={(e) => mudar({ iaPacotes: config.iaPacotes.map((p, j) => (j === i ? { ...p, nome: e.target.value } : p)) })} />
                   </div>
-                  <CampoNumero id={`pperg-${i}`} rotulo="Perguntas" valor={pacote.perguntas} aoMudar={(v) => mudar({ iaPacotes: config.iaPacotes.map((p, j) => (j === i ? { ...p, perguntas: v } : p)) })} />
+                  <CampoNumero id={`pperg-${i}`} rotulo="Créditos" valor={pacote.perguntas} aoMudar={(v) => mudar({ iaPacotes: config.iaPacotes.map((p, j) => (j === i ? { ...p, perguntas: v } : p)) })} />
                   <CampoReais id={`ppreco-${i}`} rotulo="Preço (R$)" valor={pacote.precoCentavos} aoMudar={(v) => mudar({ iaPacotes: config.iaPacotes.map((p, j) => (j === i ? { ...p, precoCentavos: v ?? 0 } : p)) })} />
                   <label className="flex flex-col items-center gap-1 text-xs">
                     Ativo
@@ -258,7 +258,7 @@ export default function AdminPrecosPage() {
                 variant="outline"
                 className="gap-2"
                 onClick={() =>
-                  mudar({ iaPacotes: [...config.iaPacotes, { id: `pacote-${config.iaPacotes.length + 1}`, nome: "Novo pacote", perguntas: 50, precoCentavos: 4970, ativo: false, destaque: false }] })
+                  mudar({ iaPacotes: [...config.iaPacotes, { id: `pacote-${config.iaPacotes.length + 1}`, nome: "Novo pacote", perguntas: 250, precoCentavos: 2970, ativo: false, destaque: false }] })
                 }
               >
                 <Plus className="h-4 w-4" /> Novo pacote
@@ -462,7 +462,7 @@ export default function AdminPrecosPage() {
               <select value={novoCupom.alvo} onChange={(e) => setNovoCupom({ ...novoCupom, alvo: e.target.value })} className="mt-1 h-9 w-full rounded-md border border-input bg-transparent px-2">
                 <option value="PRIMEIRA_COBRANCA_MENSAL">Primeira mensalidade</option>
                 <option value="ANUAL">Plano anual</option>
-                <option value="PACOTE_IA">Pacote de perguntas da IA</option>
+                <option value="PACOTE_IA">Pacote de créditos de IA</option>
               </select>
             </label>
             <div className="space-y-1">

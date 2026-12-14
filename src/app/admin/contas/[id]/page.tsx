@@ -32,7 +32,7 @@ type TipoAcao =
 const TITULOS: Record<TipoAcao, string> = {
   "estender-teste": "Estender o teste",
   "conceder-dias": "Conceder dias de assinatura",
-  "conceder-creditos": "Conceder perguntas da IA",
+  "conceder-creditos": "Conceder créditos de IA",
   "liberar-ia": "Uso ilimitado da IA",
   "aplicar-cupom": "Aplicar cupom na próxima assinatura",
   "cancelar-assinatura": "Cancelar a assinatura no Mercado Pago",
@@ -126,7 +126,7 @@ export default function AdminContaDetalhePage() {
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" onClick={() => abrir("estender-teste", { dias: "7" })}>Estender teste</Button>
           <Button size="sm" variant="outline" onClick={() => abrir("conceder-dias", { dias: "7" })}>Conceder dias</Button>
-          <Button size="sm" variant="outline" onClick={() => abrir("conceder-creditos", { quantidade: "25", validadeDias: "365" })}>Conceder perguntas da IA</Button>
+          <Button size="sm" variant="outline" onClick={() => abrir("conceder-creditos", { quantidade: "125", validadeDias: "365" })}>Conceder créditos de IA</Button>
           <Button size="sm" variant="outline" onClick={() => abrir("liberar-ia", { valor: assinatura?.iaLiberadaManual ? "nao" : "sim" })}>
             {assinatura?.iaLiberadaManual ? "Tirar IA ilimitada" : "Liberar IA ilimitada"}
           </Button>
@@ -167,7 +167,7 @@ export default function AdminContaDetalhePage() {
             <dt className="text-muted-foreground">Dias de crédito guardados</dt>
             <dd>{situacao.diasDeCredito}</dd>
             <dt className="text-muted-foreground">IA</dt>
-            <dd>{assinatura?.iaLiberadaManual ? "Ilimitada (manual)" : `${formatNumberBR(creditos.saldo)} perguntas`}</dd>
+            <dd>{assinatura?.iaLiberadaManual ? "Ilimitada (manual)" : `${formatNumberBR(creditos.saldo)} créditos`}</dd>
           </dl>
         </PainelAdmin>
         <PainelAdmin titulo="Perfil e origem">
@@ -217,11 +217,11 @@ export default function AdminContaDetalhePage() {
         <PainelAdmin titulo="Pagamentos">
           <TabelaAdmin
             colunas={[{ titulo: "Data" }, { titulo: "Tipo" }, { titulo: "Status" }, { titulo: "Valor", alinhar: "direita" }]}
-            linhas={detalhe.pagamentos.map((p: Detalhe) => [data(p.aprovadoEm ?? p.createdAt), p.tipo === "CREDITO_IA" ? "Perguntas da IA" : "Assinatura", p.status, formatBRL(p.valorCentavos)])}
+            linhas={detalhe.pagamentos.map((p: Detalhe) => [data(p.aprovadoEm ?? p.createdAt), p.tipo === "CREDITO_IA" ? "Créditos de IA" : p.tipo === "EQUIPE_IA" ? "Plano da Equipe IA" : "Assinatura", p.status, formatBRL(p.valorCentavos)])}
             vazio="Nenhum pagamento."
           />
         </PainelAdmin>
-        <PainelAdmin titulo={`Perguntas da IA · saldo ${formatNumberBR(creditos.saldo)}`}>
+        <PainelAdmin titulo={`Créditos de IA · saldo ${formatNumberBR(creditos.saldo)}`}>
           <TabelaAdmin
             colunas={[{ titulo: "Data" }, { titulo: "Movimento" }, { titulo: "Qtd.", alinhar: "direita" }, { titulo: "Saldo", alinhar: "direita" }]}
             linhas={creditos.extrato.map((m: Detalhe) => [data(m.createdAt), m.descricao, m.quantidade > 0 ? `+${m.quantidade}` : m.quantidade, m.saldoApos])}

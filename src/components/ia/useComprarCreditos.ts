@@ -29,7 +29,7 @@ export function useComprarCreditos(aoAprovar?: () => void) {
           const status = corpo?.compra?.status;
           if (status === "APROVADA") {
             parar();
-            toast.success(`Pronto! ${corpo.compra.perguntas} perguntas entraram na conta. Saldo: ${corpo.saldo}.`);
+            toast.success(`Pronto! ${corpo.compra.perguntas} créditos entraram na conta. Saldo: ${corpo.saldo}.`);
             await recarregarAcessoIa();
             aoAprovar?.();
             return;

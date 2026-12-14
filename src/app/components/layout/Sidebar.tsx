@@ -29,7 +29,7 @@ import {
   Compass,
   Sparkles,
   Gift,
-  KanbanSquare, Receipt, BadgeDollarSign } from "lucide-react";
+  KanbanSquare, Receipt, BadgeDollarSign, Box, CheckCheck, Layers } from "lucide-react";
 import { MercadoLivreIcon } from "@/components/ui/mercado-livre-icon";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -47,6 +47,7 @@ interface ItemMenu {
   visivel?: boolean;
   dataTour?: string;
   selo?: string;
+  exata?: boolean;
 }
 
 interface ClusterMenu {
@@ -90,7 +91,7 @@ const SidebarLink = ({
   onNavegar: () => void;
 }) => {
   const pathname = usePathname();
-  const ativo = rotaAtiva(pathname, item.href);
+  const ativo = rotaAtiva(pathname, item.href, item.exata);
   const Icon = item.icon;
 
   return (
@@ -223,6 +224,23 @@ const Sidebar = () => {
   const papel = session?.user?.role;
   const isAdmin = papel === "ADMIN";
   const podeVerFinanceiro = papel ? podeVer(papel, "FINANCEIRO_VER") : false;
+  const [equipe, setEquipe] = useState<{ disponivel: boolean; esperando: number }>({ disponivel: false, esperando: 0 });
+
+  useEffect(() => {
+    if (!session?.user) return;
+    const carregar = () =>
+      fetch("/api/equipe-ia/acesso")
+        .then((r) => (r.ok ? r.json() : null))
+        .then((dados) => dados && setEquipe({ disponivel: Boolean(dados.disponivel), esperando: Number(dados.esperando ?? 0) }))
+        .catch(() => {});
+    carregar();
+    window.addEventListener("equipe-ia:mudou", carregar);
+    const relogio = setInterval(carregar, 120_000);
+    return () => {
+      window.removeEventListener("equipe-ia:mudou", carregar);
+      clearInterval(relogio);
+    };
+  }, [session?.user]);
 
   return (
     <>
@@ -283,8 +301,21 @@ const Sidebar = () => {
           <SidebarLink item={{ href: "/", icon: Layout, label: "Visão geral" }} recolhida={recolhida} onNavegar={closeSidebarOnMobile} />
           <SidebarLink item={{ href: "/controle", icon: ShieldCheck, label: "Central de controle" }} recolhida={recolhida} onNavegar={closeSidebarOnMobile} />
           <SidebarLink item={{ href: "/operacao", icon: KanbanSquare, label: "Tarefas e ideias" }} recolhida={recolhida} onNavegar={closeSidebarOnMobile} />
-          <SidebarLink item={{ href: "/ia", icon: Sparkles, label: "Assistente IA" }} recolhida={recolhida} onNavegar={closeSidebarOnMobile} />
+          <SidebarLink item={{ href: "/ia", icon: Sparkles, label: "Kubo" }} recolhida={recolhida} onNavegar={closeSidebarOnMobile} />
           <SidebarLink item={{ href: "/comecar", icon: Compass, label: "Configurar minha loja", dataTour: "comecar" }} recolhida={recolhida} onNavegar={closeSidebarOnMobile} />
+
+          {equipe.disponivel && (
+            <>
+              <SectionLabel recolhida={recolhida}>Equipe IA</SectionLabel>
+              <SidebarLink item={{ href: "/equipe-ia", icon: Box, label: "Sala de comando", exata: true }} recolhida={recolhida} onNavegar={closeSidebarOnMobile} />
+              <SidebarLink
+                item={{ href: "/equipe-ia/aprovacoes", icon: CheckCheck, label: "Aprovações", selo: equipe.esperando > 0 ? String(equipe.esperando) : undefined }}
+                recolhida={recolhida}
+                onNavegar={closeSidebarOnMobile}
+              />
+              <SidebarLink item={{ href: "/equipe-ia/planos", icon: Layers, label: "Planos e conexão" }} recolhida={recolhida} onNavegar={closeSidebarOnMobile} />
+            </>
+          )}
 
           <SectionLabel recolhida={recolhida}>Vendas e lucro</SectionLabel>
           {podeVerFinanceiro && (

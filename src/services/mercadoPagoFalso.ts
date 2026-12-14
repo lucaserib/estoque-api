@@ -10,7 +10,7 @@ interface Armazem {
 const global = globalThis as typeof globalThis & { __mercadoPagoFalso?: Armazem };
 
 function armazem(): Armazem {
-  global.__mercadoPagoFalso ??= { contador: 1000, preapprovals: new Map(), preferencias: new Map(), pagamentos: new Map() };
+  global.__mercadoPagoFalso ??= { contador: 1_000_000 + Math.floor(Math.random() * 900_000_000), preapprovals: new Map(), preferencias: new Map(), pagamentos: new Map() };
   return global.__mercadoPagoFalso;
 }
 
@@ -60,6 +60,18 @@ export function responderMercadoPagoFalso(caminho: string, metodo: string, corpo
     if (pagamento) dados.pagamentos.set(reembolso[1], { ...pagamento, status: "refunded" });
     return { id: proximoId(), status: "approved" };
   }
+  if (rota === "/v1/payments/search") {
+    const parametros = new URLSearchParams(caminho.split("?")[1] ?? "");
+    const desde = new Date(parametros.get("begin_date") ?? 0).getTime();
+    const ate = new Date(parametros.get("end_date") ?? Date.now()).getTime();
+    const offset = Number(parametros.get("offset") ?? 0);
+    const limit = Number(parametros.get("limit") ?? 30);
+    const todos = [...dados.pagamentos.values()].filter((p) => {
+      const quando = new Date(String(p.date_last_updated ?? p.date_approved ?? p.date_created ?? 0)).getTime();
+      return quando >= desde && quando <= ate;
+    });
+    return { results: todos.slice(offset, offset + limit), paging: { total: todos.length, limit, offset } };
+  }
   const pagamento = rota.match(/^\/v1\/payments\/(.+)$/);
   if (pagamento) {
     const atual = dados.pagamentos.get(pagamento[1]);
@@ -78,7 +90,7 @@ export function preapprovalFalso(id: string): Registro | undefined {
 }
 
 export function registrarPagamentoFalso(pagamento: Registro): Registro {
-  const id = String(proximoId());
+  const id = typeof pagamento.id === "number" ? String(pagamento.id) : String(proximoId());
   const registro = { ...pagamento, id: Number(id) };
   armazem().pagamentos.set(id, registro);
   return registro;

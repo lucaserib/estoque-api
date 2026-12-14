@@ -162,18 +162,18 @@ Em **Assinatura**, clique em **Cancelar**. O acesso continua até o fim do perí
 Tela: /assinatura
 Tags: cancelar, assinatura
 
-## O que são as perguntas da IA?
-São o saldo do Skubo IA, o assistente que analisa os números da loja. Cada pergunta gasta 1. Configurar a loja com o Kubo e tirar dúvidas na Ajuda não gastam.
+## O que são os créditos de IA?
+São o saldo de IA da loja, usado pelo Skubo IA e pela Equipe IA. Cada pergunta ao Skubo IA gasta 5 créditos; cada trabalho da Equipe IA gasta o que aparece em Planos. Configurar a loja com o Kubo e tirar dúvidas na Ajuda não gastam. Quem tinha perguntas recebeu o mesmo valor em créditos (1 pergunta = 5 créditos).
 Tela: /ia
-Tags: perguntas, créditos, ia, saldo
+Tags: perguntas, créditos, ia, saldo, equipe
 
-## Como compro mais perguntas da IA?
-No assistente, em **Ajustes**, **Skubo IA**, ou em **Assinatura**: escolha um pacote e pague por Pix ou cartão. As perguntas entram quando o pagamento for aprovado.
+## Como compro mais créditos de IA?
+No assistente, em **Ajustes**, **Skubo IA**, em **Assinatura** ou em **Equipe IA**, **Planos e conexão**: escolha um pacote e pague por Pix ou cartão. Os créditos entram quando o pagamento for aprovado.
 Tela: /ajustes
-Tags: comprar perguntas, pacote, créditos
+Tags: comprar créditos, comprar perguntas, pacote, créditos
 
 ## Como funciona o Indique e ganhe?
-Em **Indique e ganhe** estão o seu link e o seu código. Quem entra por ele ganha perguntas extras e, quando a loja indicada assinar, você ganha dias grátis.
+Em **Indique e ganhe** estão o seu link e o seu código. Quem entra por ele ganha créditos extras de IA e, quando a loja indicada assinar, você ganha dias grátis.
 Tela: /indique
 Tags: indicação, indique, código, link
 
@@ -201,3 +201,153 @@ Tags: lgpd, dados, excluir conta, privacidade
 Não. O Kubo grava só dentro do Skubo, sempre depois de você confirmar o cartão "Vou salvar". Cada alteração pode ser desfeita na própria conversa.
 Tela: /comecar
 Tags: kubo, agente, bling, mercado livre, desfazer
+
+## O que é a Equipe IA?
+São agentes que trabalham na sua loja dentro dos limites que você define. Nesta versão, o Kubo recebe os seus pedidos e divide o trabalho, e a Nina responde as perguntas dos compradores e as mensagens de pós-venda do Mercado Livre. Tudo aparece na Sala de comando.
+Tela: /equipe-ia
+Tags: equipe ia, agentes, nina, kubo, sala de comando
+
+## Não vejo a Equipe IA no menu. Por quê?
+Ela está chegando às lojas aos poucos. Quando for liberada para a sua, o menu ganha a seção Equipe IA. A assinatura do Skubo precisa estar ativa.
+Tela: /equipe-ia
+Tags: equipe ia, menu, liberar, não aparece
+
+## Como ligo a Nina?
+Na Sala de comando, com o Mercado Livre conectado, aceite os termos e toque em Ligar a Nina. Ela liga no nível Sugere e busca as perguntas sem resposta dos últimos 7 dias.
+Tela: /equipe-ia
+Tags: nina, ligar, primeira visita, termos
+
+## A Nina responde sozinha no Mercado Livre?
+Só se você deixar. No nível Sugere, que é o padrão, ela deixa a resposta pronta e espera o seu ok em Aprovações. O nível Faz com limite só aparece depois de 20 aprovações com 90% sem mudança.
+Tela: /equipe-ia/aprovacoes
+Tags: nina, sozinha, automático, nível, sugere
+
+## O que a Nina nunca faz?
+Ela nunca promete prazo, reembolso ou troca, não dá desconto e não passa contato por fora do Mercado Livre. Pedido de desconto, reclamação, Procon e assunto de saúde vão sempre para você.
+Tela: /equipe-ia
+Tags: nina, nunca, limites, desconto, reclamação
+
+## Como aprovo uma resposta?
+Abra Aprovações, escolha a pergunta, confira a resposta e toque em Aprovar e publicar. Se mudar o texto, o botão vira Aprovar com o meu texto. Resposta publicada no Mercado Livre não tem desfazer.
+Tela: /equipe-ia/aprovacoes
+Tags: aprovar, aprovação, resposta, publicar
+
+## Como ensino a Nina a responder do meu jeito?
+Ao aprovar com o seu texto, marque Usar sempre assim. Em Personalizar você também escreve as regras da loja e modelos de texto para perguntas que se repetem.
+Tela: /equipe-ia
+Tags: nina, aprender, regras da loja, modelos de texto
+
+## Recusei uma resposta. O que acontece?
+A pergunta continua sem resposta no Mercado Livre para você responder, e a Nina anota o motivo para não repetir. Três recusas seguidas voltam a Nina para o nível Sugere.
+Tela: /equipe-ia/aprovacoes
+Tags: recusar, recusa, motivo
+
+## A resposta da Nina tem um dado errado. O que faço?
+Corrija o texto antes de aprovar e marque A Nina errou um fato. Duas correções de fato em 24 horas voltam a Nina para Sugere. Confira também a ficha do anúncio: a Nina só usa o que está nela.
+Tela: /equipe-ia/aprovacoes
+Tags: erro, fato errado, corrigir, nina
+
+## Como peço algo ao Kubo?
+Na barra no alto da Sala de comando, escreva ou fale, por exemplo "Nina, responde as perguntas em aberto de hoje". O Kubo diz o que vai fazer e cria os trabalhos, que aparecem na sala.
+Tela: /equipe-ia
+Tags: kubo, pedido, ordem, áudio, falar
+
+## Quanto gasta cada trabalho da equipe?
+Resposta de pergunta ou de pós-venda e explicação de uma proposta gastam 1 crédito. Pedido ao Kubo gasta 5. Resumo do dia e contas feitas por código não gastam. Pergunta respondida pela regra da loja também não gasta.
+Tela: /equipe-ia/planos
+Tags: créditos, gasto, custo, equipe ia
+
+## O que acontece quando os créditos da equipe acabam?
+A equipe avisa quando chega a 80% e a 100% e para. As perguntas continuam chegando para você em Aprovações, e nada é cobrado a mais. Compre um pacote ou troque de plano para ela voltar.
+Tela: /equipe-ia/planos
+Tags: créditos acabaram, sem crédito, limite, cobrança
+
+## Como assino um plano da Equipe IA?
+Em Planos e conexão, escolha o plano e pague pelo Mercado Pago. Os créditos do plano entram assim que o pagamento é aprovado e renovam todo mês.
+Tela: /equipe-ia/planos
+Tags: plano, assinar, essencial, profissional, escala
+
+## Posso trocar ou cancelar o plano da equipe?
+Subir de plano vale na hora, com créditos proporcionais ao resto do mês. Descer vale no próximo ciclo. Cancelar mantém o plano até o fim do período já pago.
+Tela: /equipe-ia/planos
+Tags: trocar plano, cancelar, upgrade, downgrade
+
+## Os créditos do plano acumulam?
+Não. Os créditos do plano valem até o fim do ciclo. Créditos de pacote comprado valem 1 ano, e o saldo usa primeiro os que vencem antes.
+Tela: /equipe-ia/planos
+Tags: créditos, acumular, validade
+
+## Como pauso a equipe?
+Na Sala de comando, toque em Pausar. Nenhum agente trabalha até você retomar, e as perguntas vão direto para você. Para desligar só a Nina, toque nela na sala.
+Tela: /equipe-ia
+Tags: pausar, desligar, parar equipe
+
+## Quem da minha equipe pode aprovar respostas?
+Quem é administrador ou de vendas aprova respostas. Quem só lê vê a sala, mas não aprova. Só o administrador liga agentes, muda níveis, personaliza e assina planos.
+Tela: /usuarios
+Tags: papel, vendas, permissão, aprovar
+
+## A Equipe IA vê o custo e a margem dos meus produtos?
+Os agentes usam os números da loja para trabalhar, mas cada pessoa só vê o que o papel dela permite: quem não vê custo não vê custo nem margem na sala, nas propostas e nos avisos.
+Tela: /equipe-ia
+Tags: custo, margem, privacidade, papel
+
+## Para onde vão as perguntas dos meus compradores?
+A pergunta e a ficha do anúncio vão para a Anthropic, a empresa do modelo de IA, sem nome, telefone nem e-mail do comprador, e não são usadas para treinar modelos. O texto das perguntas fica guardado no Skubo por 90 dias.
+Tela: /privacidade
+Tags: privacidade, dados, comprador, anthropic, lgpd
+
+## O que é a implantação com a equipe Skubo?
+É a ajuda para começar: duas chamadas de vídeo, custos e limites configurados e 14 dias de acompanhamento. Peça em Planos e conexão; a equipe Skubo fala com você para combinar.
+Tela: /equipe-ia/planos
+Tags: implantação, ajuda, configurar, acompanhamento
+
+## O que mostra o dia da loja na Sala de comando?
+Uma linha por agente, das 0h às 24h. Cada ponto é um trabalho feito, na hora em que terminou. O anel vazio é algo esperando você. A faixa clara é o horário de silêncio e o traço marca a hora de agora.
+Tela: /equipe-ia
+Tags: sala, dia da loja, gráfico, pontos, linha do tempo
+
+## O que é um pedido para você nas Aprovações?
+É algo que um agente precisa e só você pode fazer agora, como completar a voltagem na ficha de um anúncio. Faça no Mercado Livre ou no Skubo e toque em Feito, ou em Dispensar. Nada vai ao Mercado Livre por esse botão.
+Tela: /equipe-ia/aprovacoes
+Tags: pedido para você, feito, dispensar, aprovações
+
+## O que tem na página de cada agente?
+Os números de hoje, os últimos 30 dias, o nível e quanto falta para o Faz com limite, limites e rotina, as regras que você ensinou e as decisões recentes com o motivo. Quem vê custo também vê o custo do ciclo. Abra tocando no agente na Sala e em Ver a página.
+Tela: /equipe-ia
+Tags: agente, página do agente, nina, kubo, nível, limites
+
+## Por que alguns agentes aparecem apagados na Sala?
+São os agentes que não vêm no seu plano. Degustação e Essencial têm o Kubo e a Nina, o Profissional soma o Caio, a Lia e o Beto, e o Escala tem os sete. Toque no agente para ver o que ele encontraria na sua loja hoje e em qual plano ele vem.
+Tela: /equipe-ia
+Tags: agentes apagados, fora do plano, planos, caio, duda, teo, lia, beto
+
+## Como crio uma rotina para a equipe?
+Na Agenda da Equipe IA, escreva o que quer receber, por exemplo "toda segunda às 9h, produtos parados há 60 dias". O Skubo mostra como entendeu e quantas vezes roda no mês antes de salvar. São relatórios feitos por código, sem gastar crédito, e cada loja tem até 10.
+Tela: /equipe-ia/agenda
+Tags: rotina, agenda, relatório, toda segunda, lembrete
+
+## O que é a reunião da semana?
+Na sexta às 17h o Kubo junta o que a equipe fez, as decisões que você tomou, o lucro da semana (para quem vê custo), o que falhou e três decisões para a próxima semana. Dá para baixar em PDF com a logo da loja.
+Tela: /equipe-ia/reuniao
+Tags: reunião, semana, resumo, pdf, kubo
+
+## Posso usar a minha chave da Anthropic na Equipe IA?
+Sim. Com o plano de chave própria, a equipe usa a sua chave de API: o custo de IA sai do seu saldo na Anthropic e o trabalho não gasta crédito do Skubo. A chave precisa ser de API, criada no Console da Anthropic; a assinatura do app da Claude não serve. Se a chave for recusada ou o saldo acabar, a equipe pausa e avisa você.
+Tela: /equipe-ia/chave-propria
+Tags: chave própria, anthropic, api, console, chave de api
+
+## Como converso com os números da loja na Claude?
+Em Integrações, abra Claude e siga os passos: copie o endereço do Skubo, adicione como conector personalizado na Claude e permita no Skubo. A Claude lê com o seu papel e nunca muda nada no Mercado Livre. Vale em todos os planos da Claude; no grátis, ela aceita um conector personalizado.
+Tela: /conector
+Tags: claude, conector, mcp, conversar, integração
+
+## Como desconecto a Claude do Skubo?
+Em Integrações, abra Claude e toque em Desconectar na conexão. A leitura da loja para na hora. O administrador vê e desconecta as conexões de todas as pessoas da loja.
+Tela: /conector
+Tags: desconectar, claude, conector, revogar, acesso
+
+## O que é o diagnóstico grátis da equipe?
+É o que a equipe encontraria hoje na sua loja, só com números reais: perguntas sem resposta, margem negativa, Ads sem lucro, produtos para repor e reclamações. Aparece na primeira visita à Sala e em Começar, com o Mercado Livre conectado.
+Tela: /equipe-ia
+Tags: diagnóstico, grátis, o que a equipe faria, começar

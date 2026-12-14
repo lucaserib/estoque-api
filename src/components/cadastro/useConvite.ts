@@ -44,7 +44,7 @@ export function useConvite(codigo: string): EstadoConvite {
 
 export function textoDoBonus(convite: ConviteCliente): string {
   const partes: string[] = [];
-  if (convite.bonusPerguntasIa > 0) partes.push(`${convite.bonusPerguntasIa} perguntas extras para a IA`);
+  if (convite.bonusPerguntasIa > 0) partes.push(`${convite.bonusPerguntasIa} créditos extras de IA`);
   if (convite.diasTesteExtra > 0) partes.push(`${convite.diasTesteExtra} dias a mais de teste`);
   return partes.join(" e ");
 }

@@ -74,7 +74,8 @@ Já configurados, todos com `Authorization: Bearer $CRON_SECRET`:
 | 07:00 | `ml-webhook-retry` | Reprocessa webhooks do ML que falharam |
 | 08:00 | `cadastro-incompleto` | Avisa pendências de cadastro |
 | 09:00 | `financeiro-diario` | Vendas, conferência do mês, cobranças, saldo do Mercado Pago, recorrências, alertas e **notas fiscais dos últimos 3 dias** |
-| 09:30 | `ia-limpeza` | Apaga conversas do Skubo IA paradas há mais de 90 dias, tokens vencidos e contadores de tentativas antigos |
+| 09:30 | `ia-limpeza` | Apaga conversas do Skubo IA paradas há mais de 90 dias, tokens vencidos, contadores de tentativas antigos e, da Equipe IA, o texto das perguntas e mensagens vencido, os eventos antigos, os passos do rastro com mais de 30 dias e o uso de IA com mais de 400 dias. Também refaz o resumo de ontem da Equipe IA e atualiza a base de conhecimento (manual, perguntas frequentes e regras do Mercado Livre) |
+| a cada minuto | `equipe-ia-fila` | Fila da Equipe IA: trabalhos parados, novas tentativas, reservas de custo esquecidas e as rotinas de cada agente (conferência das perguntas a cada 15 minutos, resumo das 8h). A cada 5 minutos confere as metas da plataforma (fila parada, lentidão, falha de envio) e abre os alertas que aparecem no admin |
 | segunda 11:00–12:50 (a cada 10 min) | `ia-resumo-semanal` | Resumo semanal do Skubo IA (ver seção 8) |
 | a cada 5 min | `email-fila` | Envia a fila de e-mails em lote e as campanhas agendadas |
 | de hora em hora (:15) | `ciclo-de-vida` | E-mails automáticos por tempo: conectar ML/Bling, primeira reposição, teste acabando/terminou, "volte" em 3 e 14 dias |
@@ -84,7 +85,7 @@ Já configurados, todos com `Authorization: Bearer $CRON_SECRET`:
 | 11:00 | `assinaturas-recompensas` | Aplica os dias de indicação na próxima cobrança (desconto ou ciclo pulado) e reativa assinaturas pausadas |
 | 11:00 | `tarefas-diario` | Resumo das 8h (São Paulo) para quem tem tarefa atrasada ou vencendo hoje: notificação e, se a pessoa deixou ligado, e-mail |
 
-Crons a cada 5 minutos e de hora em hora exigem o plano Pro da Vercel (o Hobby só aceita cron diário e recusa o deploy).
+Crons a cada minuto, a cada 5 minutos e de hora em hora exigem o plano Pro da Vercel (o Hobby só aceita cron diário e recusa o deploy).
 
 ---
 
@@ -192,6 +193,16 @@ O que passa pelo Mercado Pago:
 - **Assinatura** (mensal ou anual) por preapproval, no preço da configuração comercial em vigor. Quem assina durante o teste autoriza agora e a primeira cobrança cai no fim do teste. O preço fica gravado na assinatura (`precoContratadoCentavos`) e só muda por um reajuste agendado no admin.
 - **Perguntas da IA** por Checkout Pro (pagamento único, Pix ou cartão), com referência `credito-ia:<compra>`. O webhook credita as perguntas uma vez só, mesmo que o aviso chegue repetido.
 - **Dias de indicação**: no mensal, viram desconto na próxima cobrança (ou o ciclo é pulado, com a assinatura pausada, quando os dias cobrem o mês inteiro); no anual, estendem o período.
+- **Equipe IA e implantação** (Ciclo 22): o plano da Equipe é uma assinatura separada; subir de plano cobra a diferença proporcional por Checkout Pro e só troca quando ela é paga; a implantação é paga uma vez por Checkout Pro (referência `skubo:v2:implantacao:<pedido>`).
+
+**Cobrança única (Ciclo 22, Entrega 2).** Todo aviso de pagamento passa por `modules/cobranca/roteador.ts`: grava o pagamento antes de qualquer efeito, guarda a linha de receita, lança no livro da plataforma e emite a nota fiscal. Referência desconhecida ou conta que não existe mais viram alerta em **Admin → Receita**, nunca assinatura. Dois crons novos:
+
+- `cobranca-reprocessar` (a cada 10 minutos): grava de novo o aviso que falhou (até 10 vezes, depois alerta) e tenta de novo a nota fiscal que falhou.
+- `cobranca-conciliacao` (todo dia às 6h05 de Brasília): compara os pagamentos do dia no Mercado Pago com o Skubo. O que falta no Skubo é gravado sozinho; valor ou situação diferente vira divergência para o admin.
+
+Depois de configurar, rode a prova somente leitura (`npx vercel env pull .env.producao --environment production`, `npm run verificar:pagamentos`, `rm .env.producao`). Ela confere as variáveis, o token, o endereço de aviso, os preços das assinaturas no Mercado Pago e a prévia da conciliação de 30 dias.
+
+**Nota fiscal de serviço.** Desligada sem `NFSE_PROVEDOR`. Com o contador, escolha o emissor, o CNPJ, a inscrição municipal e o certificado. O adaptador pronto é o da Focus NFe (`NFSE_PROVEDOR=focus`, `NFSE_FOCUS_TOKEN`, `NFSE_FOCUS_AMBIENTE=homologacao|producao`, `NFSE_CNPJ`, `NFSE_INSCRICAO_MUNICIPAL`, `NFSE_CODIGO_MUNICIPIO`, `NFSE_ITEM_LISTA_SERVICO`, `NFSE_ALIQUOTA`), pelo modelo municipal: teste na homologação antes de ligar na produção.
 
 **Antes de ligar a cobrança, teste no sandbox** (credenciais de teste + usuários de teste do Mercado Pago): assinar durante o teste, assinar depois do teste, comprar perguntas com Pix e com cartão, cancelar, pagamento recusado. Os pontos ainda não confirmados contra a API real estão em `docs/AUDITORIA-CICLO-16.md` → "Mercado Pago".
 
@@ -330,6 +341,47 @@ O Kubo usa a mesma chave da Anthropic do Skubo IA (`ANTHROPIC_API_KEY`, mais `AN
 
 Uma resposta falada costuma ter 5 a 10 segundos, então fica abaixo de meio centavo. Para o admin mostrar o custo estimado, coloque o preço em `STT_PRECO_MINUTO_CENTAVOS` (por exemplo `2` para a ElevenLabs). `STT_MODELO` troca o modelo sem mudar código. `STT_PROVEDOR=falso` só funciona fora da produção da Vercel.
 
+### 8.9 Equipe IA (Kubo gerente e Nina)
+
+Agentes que trabalham nas lojas. Usam a mesma `ANTHROPIC_API_KEY` do Skubo IA, pelo mesmo `modules/ia/cliente.ts`. O custo de cada chamada é medido em micro centavos com a tabela de preços versionada e debita **créditos** da loja (1 por resposta, 5 por pedido ao Kubo).
+
+**Ligar, em ordem.** Nada sai do lugar sem estas chaves:
+
+1. `EQUIPE_IA=1` no servidor (sem ela, ninguém vê a Equipe IA).
+2. Em **Admin → Equipe IA → Prontidão**, liste as contas liberadas (ou `EQUIPE_IA_CONTAS_LIBERADAS`). "Liberar para todas as lojas" só depois do piloto.
+3. Interruptor geral em **Admin → Equipe IA** ligado (é o botão "Desligar em todas as lojas").
+4. `EQUIPE_IA_ESCRITA=1` só depois de uma semana com ela desligada, comparando as respostas da Nina com as suas. Desligada, aprovar grava uma simulação e nada vai ao Mercado Livre.
+5. Tópicos `questions` e `messages` assinados no app do Mercado Livre (DevCenter → Notificações) e as permissões de perguntas e mensagens. A prova só de leitura: `npx vercel env pull .env.producao --environment production`, `npm run verificar:ciclo21`, `npm run verificar:ciclo22` (reputação, conexão com pool, capacidades do modelo e limites de vazão) e `rm .env.producao`.
+
+**Preços e tetos.** A tabela de preços dos modelos fica em **Admin → Equipe IA → Prontidão** (versionada; a primeira vem das variáveis `IA_PRECO_*`). Confira na página oficial da Anthropic antes de abrir para as lojas. O teto de cada loja é créditos do plano × 4,5 centavos (editável em **Planos e gastos**). O teto da plataforma é `EQUIPE_IA_TETO_DIARIO_CENTAVOS` e `EQUIPE_IA_TETO_MENSAL_CENTAVOS` (R$ 50 e R$ 500 por padrão); ponha também um limite de gasto no Console da Anthropic.
+
+**Planos.** Preços, créditos, teste, gasto por trabalho e as premissas do simulador (taxa do Mercado Pago, imposto, infraestrutura) ficam em **Admin → Equipe IA → Planos e gastos**, numa versão nova da configuração comercial. O simulador não deixa salvar plano com pior caso negativo sem "aceito prejuízo" e motivo. Os pacotes avulsos são os mesmos do Skubo IA (**Admin → Preços e ofertas**).
+
+**Vazão.** Os limites de chamadas por segundo ao Mercado Livre (do app e por vendedor) e ao modelo ficam em **Admin → Equipe IA → Prontidão**, em "Limites de vazão". Com `UPSTASH_REDIS_REST_URL` e `UPSTASH_REDIS_REST_TOKEN`, a contagem vai para o Redis; sem elas, para a tabela `baldes_vazao` do Postgres. Quando o Mercado Livre responde 429, o trabalho volta para a fila sem gastar tentativa. O padrão de chamadas ao modelo é 50 por minuto (o nível mais baixo da Anthropic) e vale para a plataforma inteira: com ele, a equipe faz cerca de 50 trabalhos por minuto somando todas as lojas. Antes de abrir para muitas lojas, ponha o limite do nível da sua conta na Anthropic (Console → Limits).
+
+**Rastro e alertas.** Em **Admin → Equipe IA → Execuções**, cada trabalho tem o link do rastro, com os passos (contexto, chamada ao modelo, conferência, proposta, envio) e o tempo de cada um. Os alertas da plataforma aparecem na visão geral do admin.
+
+**Áudio.** `EQUIPE_IA_AUDIO=1` mostra o microfone na barra de pedido (até 120 s). No Chrome e no Edge o ditado é do navegador; nos outros, o áudio vai para o `STT_PROVEDOR` da seção 8.8.
+
+**Desligar.** Em **Admin → Equipe IA**, "Desligar em todas as lojas" (vale na hora, sem deploy). Por loja, em **Contas**: pausar a equipe, mudar o teto ou dar créditos, sempre com motivo na auditoria. Último recurso: `EQUIPE_IA=` vazio e redeploy.
+
+**Testar sem a loja ver.** **Admin → Equipe IA → Testar** roda a Nina numa conta e anúncio escolhidos, sem publicar, sem debitar e sem gastar o teto da loja. `npm run avaliar:equipe` (precisa da chave real e gasta dinheiro) mede as 120 perguntas da avaliação. `npm run avaliar:caio` e `npm run avaliar:lia` (sem modelo, de graça) conferem 60 casos de cada.
+
+**Rotinas e reunião.** As rotinas dos agentes e as que a loja cria na Agenda rodam no mesmo cron `equipe-ia-fila`, antes da fila, com metade do tempo da rodada (20 s): elas entram em lotes de 200, 10 de cada vez, e o que sobra fica para o minuto seguinte. A reunião da semana é uma rotina do Kubo (sexta, 17h de Brasília). O teste de carga (`npm run carga:equipe -- --lojas 1000 --limpar`, só em Postgres descartável) mede as perguntas e as rotinas dos sete agentes vencendo no mesmo minuto.
+
+**Chave própria.** Precisa de `TOKEN_ENCRYPTION_KEY` (a mesma que cifra os tokens do Bling e do ML); sem ela a tela diz que o recurso não está disponível. O preço e o número de contas do plano ficam em **Admin → Equipe IA → Planos e gastos**, em "Plano de chave própria" e "Chave própria à venda" (desligado até você ligar). Com a chave da loja, a chamada não passa pela vazão nem pelo teto da plataforma: o limite é o da conta da loja na Anthropic e o limite mensal que a loja escolhe.
+
+### 8.10 Conector do Skubo para a Claude
+
+Servidor MCP em `/api/mcp`, com OAuth 2.1 (PKCE) do próprio Skubo. Não gasta IA do Skubo: quem responde é a Claude do cliente.
+
+1. `CONECTOR_MCP=1` no servidor. Vazio, as rotas respondem 404 e o cartão some de Integrações.
+2. `NEXT_PUBLIC_APP_URL` certo (`https://www.skuboapp.com`): o endereço do conector e os metadados saem dele. Os metadados ficam em `/.well-known/oauth-protected-resource` e `/.well-known/oauth-authorization-server`.
+3. Teste com a sua conta: Integrações → Claude, copie o endereço, adicione na Claude como conector personalizado e permita. Pergunte "quanto a loja faturou este mês?".
+
+Limites: 60 consultas por minuto e 1.000 por dia por conexão (pelo mesmo rate limit do resto do app); cada chamada fica em `chamadas_conector`. O acesso dura 1 hora e a renovação 30 dias. Revogar pela tela derruba na hora.
+
+
 ## 9. O que cada loja configura dentro do app
 
 A tela **Configurar minha loja** (`/comecar`) guia isso em 4 fases. Depois de criar a conta, o lojista já cai nela.
@@ -418,3 +470,9 @@ Usuários → Convidar → escolher papel. O convite vai por e-mail (e dá para 
 - [ ] Nenhuma chave nova para o Kubo: ele usa a mesma `ANTHROPIC_API_KEY` que o Skubo IA já usa em produção
 - [ ] Textos das perguntas e a saudação do Kubo revisados em Admin → Kubo → Perguntas
 - [ ] Uma conversa real até 100%, com um desfazer, e o envio de um XML de NF-e de compra de verdade
+- [ ] Equipe IA (Ciclo 21): migrações do ciclo aplicadas e conversão de perguntas para créditos conferida em **Admin → Créditos de IA** (seção 8.9)
+- [ ] `EQUIPE_IA_ESCRITA` vazio até a semana de comparação terminar; `ML_PROVEDOR_FALSO` ausente
+- [ ] Tópicos `questions` e `messages` assinados no DevCenter e `npm run verificar:ciclo21` rodado
+- [ ] Preços dos modelos conferidos em **Admin → Equipe IA → Prontidão** e limite de gasto no Console da Anthropic
+- [ ] `npm run avaliar:equipe` dentro da meta com o modelo real
+- [ ] Termos e privacidade da Equipe IA revisados pelo advogado

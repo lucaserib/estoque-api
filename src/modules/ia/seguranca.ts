@@ -44,6 +44,12 @@ function limparTexto(texto: string): string {
     .replace(PADRAO_CNPJ, "[documento removido]");
 }
 
+const PADRAO_TELEFONE = /\(?\b\d{2}\)?\s?9?\d{4}[-\s]?\d{4}\b/g;
+
+export function textoSemDadosPessoais(texto: string): string {
+  return limparTexto(texto).replace(PADRAO_TELEFONE, "[telefone removido]");
+}
+
 function mapearChaves(valor: unknown, manter: (chave: string) => boolean, limpar: (texto: string) => string): unknown {
   if (typeof valor === "string") return limpar(valor);
   if (Array.isArray(valor)) return valor.map((item) => mapearChaves(item, manter, limpar));

@@ -139,7 +139,7 @@ export function AbaConfigurar({
             Loja 100% configurada
           </p>
           {estado.concluido.bonus > 0 && (
-            <p className="text-sm text-fg2">Ganhou {estado.concluido.bonus} perguntas extras para usar em &quot;Perguntar sobre a loja&quot;.</p>
+            <p className="text-sm text-fg2">Ganhou {estado.concluido.bonus} créditos extras para usar em &quot;Perguntar sobre a loja&quot;.</p>
           )}
         </div>
       ) : estado.cartao ? (

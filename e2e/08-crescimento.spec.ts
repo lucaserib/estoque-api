@@ -55,7 +55,7 @@ test("cadastro completo com UTM e código de indicação; o indicador vê a indi
   await expect(page.getByTestId("banner-convite")).toContainText("convidou você");
   await page.getByRole("link", { name: /Comece grátis/ }).first().click();
   await expect(page).toHaveURL(/\/register\?.*ref=SKU-E2E1/);
-  await expect(page.getByTestId("banner-convite")).toContainText("perguntas extras");
+  await expect(page.getByTestId("banner-convite")).toContainText("créditos extras");
 
   await page.locator("#email").fill(email);
   await page.locator("#name").fill("Novo Cliente");
@@ -101,7 +101,7 @@ test("quem esqueceu o código no cadastro informa depois em /indique", async ({ 
   await expect(page.getByText("Código não encontrado. Confira com quem indicou.")).toBeVisible();
   await cartao.getByRole("textbox", { name: "Código de indicação" }).fill("SKU-E2E1");
   await cartao.getByRole("button", { name: "Usar código" }).click();
-  await expect(page.getByText(/Você ganhou 5 perguntas extras/)).toBeVisible();
+  await expect(page.getByText(/Você ganhou 25 créditos extras/)).toBeVisible();
   await expect(page.getByTestId("informar-codigo")).toHaveCount(0);
 });
 
@@ -181,7 +181,7 @@ test("teste vencido: dono vê os planos, membro vê o aviso e a API responde 402
   await membro.context().close();
 });
 
-test("assistente sem perguntas mostra os pacotes e a compra aprovada credita 25", async ({ browser }) => {
+test("assistente sem créditos mostra os pacotes e a compra aprovada credita 250", async ({ browser }) => {
   test.skip(test.info().project.name !== "desktop-1440x900", "A compra muda o saldo da conta: um viewport");
   const page = await novaPagina(browser);
   await entrarComo(page, "e2e-sem-ia@skubo.test", E2E_SENHA);
@@ -192,7 +192,7 @@ test("assistente sem perguntas mostra os pacotes e a compra aprovada credita 25"
   await checkout.waitForURL(/\/ia/, { timeout: 20_000 });
   await checkout.close();
 
-  await expect(page.getByTestId("saldo-ia")).toHaveText("25 perguntas", { timeout: 30_000 });
+  await expect(page.getByTestId("saldo-ia")).toHaveText("250 créditos", { timeout: 30_000 });
   await page.context().close();
 });
 

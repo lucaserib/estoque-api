@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { PainelAssistente } from "@/components/ia/PainelAssistente";
 import { RetornoCompraIa } from "@/components/ia/RetornoCompraIa";
 
-export const metadata: Metadata = { title: "Assistente IA · Skubo" };
+export const metadata: Metadata = { title: "Kubo · Skubo" };
 
 export default function AssistenteIaPage() {
   return (

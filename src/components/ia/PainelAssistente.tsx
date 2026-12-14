@@ -38,6 +38,7 @@ import {
   useAcessoIa,
 } from "./useAcessoIa";
 import { PacotesIa } from "./PacotesIa";
+import { LIMIAR_SALDO_BAIXO } from "@/modules/ia/limiares";
 
 interface ChipFerramenta {
   id: string;
@@ -81,14 +82,14 @@ function SaldoIa({ acesso }: { acesso: AcessoIaCliente }) {
   if (acesso.ilimitada) {
     return <span className="text-[11px] text-muted-foreground">Uso liberado pela equipe Skubo</span>;
   }
-  const baixo = acesso.saldo <= 3;
+  const baixo = acesso.saldo <= LIMIAR_SALDO_BAIXO;
   return (
     <span
       data-testid="saldo-ia"
       className={cn("text-[11px] tabular-nums", baixo ? "font-medium text-warning-text" : "text-muted-foreground")}
-      aria-label="Perguntas disponíveis"
+      aria-label="Créditos disponíveis"
     >
-      {acesso.saldo} {acesso.saldo === 1 ? "pergunta" : "perguntas"}
+      {acesso.saldo} {acesso.saldo === 1 ? "crédito" : "créditos"}
     </span>
   );
 }
@@ -98,7 +99,7 @@ function AvisoSaldoBaixo({ acesso }: { acesso: AcessoIaCliente }) {
   return (
     <div className="mx-4 mt-3 space-y-2 rounded-xl border border-warning/30 bg-warning/[0.06] px-3 py-2 text-xs text-fg2">
       <p>
-        Restam <strong className="text-foreground">{acesso.saldo}</strong> {acesso.saldo === 1 ? "pergunta" : "perguntas"}. Garanta mais
+        Restam <strong className="text-foreground">{acesso.saldo}</strong> {acesso.saldo === 1 ? "crédito" : "créditos"} (cada pergunta usa 5). Garanta mais
         para não ficar sem resposta.
       </p>
       <PacotesIa pacotes={acesso.pacotes.filter((p) => p.destaque).slice(0, 1)} emailVerificado={acesso.emailVerificado} />

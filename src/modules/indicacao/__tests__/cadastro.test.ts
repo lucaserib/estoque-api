@@ -36,13 +36,13 @@ describe("indicação no cadastro", () => {
     expect(indicacao).toMatchObject({ status: "ATIVADO", ativadoEm: agora });
   });
 
-  it("cria a indicação, dá 5 perguntas ao indicado e avisa quem indicou", async () => {
+  it("cria a indicação, dá 25 créditos ao indicado e avisa quem indicou", async () => {
     prismaMock.perfilCliente.findUnique.mockResolvedValue({ contaId: "indicador" });
     const indicacao = await registrarIndicacaoNoCadastro("novo", "sku-ab12");
     expect(prismaMock.perfilCliente.findUnique).toHaveBeenCalledWith(expect.objectContaining({ where: { codigoIndicacao: "SKU-AB12" } }));
     expect(indicacao).toMatchObject({ indicadorContaId: "indicador", indicadoContaId: "novo", diasRecompensa: 7 });
     expect(creditos.concederLote).toHaveBeenCalledWith(
-      expect.objectContaining({ contaId: "novo", origem: "INDICACAO", quantidade: 5, chaveIdempotencia: "bonus-indicado:ind-1" }),
+      expect.objectContaining({ contaId: "novo", origem: "INDICACAO", quantidade: 25, chaveIdempotencia: "bonus-indicado:ind-1" }),
       expect.any(Date)
     );
     expect(automacoes.dispararAutomacao).toHaveBeenCalledWith(expect.objectContaining({ chave: "indicacao-entrou", variaveis: expect.objectContaining({ dias: 7 }) }));

@@ -27,16 +27,16 @@ beforeEach(() => {
 
 describe("custo por recurso", () => {
   it("chat e análise custam o peso configurado", async () => {
-    expect(await custoDoRecurso("CHAT", "c1")).toBe(1);
-    expect(await custoDoRecurso("ANALISE_CONTROLE", "c1")).toBe(1);
+    expect(await custoDoRecurso("CHAT", "c1")).toBe(5);
+    expect(await custoDoRecurso("ANALISE_CONTROLE", "c1")).toBe(5);
     expect(await custoDoRecurso("RESUMO_SEMANAL", "c1")).toBe(0);
   });
 
-  it("explicação é grátis até o limite do dia e depois custa 1", async () => {
+  it("explicação é grátis até o limite do dia e depois custa 5 créditos", async () => {
     prismaMock.usoIa.count.mockResolvedValueOnce(19);
     expect(await custoDoRecurso("EXPLICACAO", "c1")).toBe(0);
     prismaMock.usoIa.count.mockResolvedValueOnce(20);
-    expect(await custoDoRecurso("EXPLICACAO", "c1")).toBe(1);
+    expect(await custoDoRecurso("EXPLICACAO", "c1")).toBe(5);
   });
 });
 
@@ -47,12 +47,12 @@ describe("cobrarUsoIa", () => {
     expect(creditos.debitarCreditos).not.toHaveBeenCalled();
   });
 
-  it("ao cruzar 3 perguntas, avisa quem perguntou e o dono uma vez por recarga", async () => {
-    creditos.debitarCreditos.mockResolvedValue({ debitado: 1, saldoAntes: 4, saldoApos: 3, repetido: false });
+  it("ao cruzar 15 créditos, avisa quem perguntou e o dono uma vez por recarga", async () => {
+    creditos.debitarCreditos.mockResolvedValue({ debitado: 5, saldoAntes: 19, saldoApos: 14, repetido: false });
     await cobrarUsoIa({ contaId: "dono", autorId: "membro", recurso: "CHAT", chave: "chat:2", ilimitada: false });
     expect(automacoes.dispararAutomacao).toHaveBeenCalledTimes(2);
     expect(automacoes.dispararAutomacao).toHaveBeenCalledWith(
-      expect.objectContaining({ chave: "creditos-acabando", chaveIdempotencia: "creditos-acabando:dono:lote-9:membro", variaveis: { saldo_ia: 3 } })
+      expect.objectContaining({ chave: "creditos-acabando", chaveIdempotencia: "creditos-acabando:dono:lote-9:membro", variaveis: { saldo_ia: 14 } })
     );
   });
 

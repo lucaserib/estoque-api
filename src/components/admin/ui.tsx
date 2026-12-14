@@ -21,7 +21,7 @@ export function PainelAdmin({
   className?: string;
 }) {
   return (
-    <section className={cn("rounded-card border border-border/80 bg-card p-5 shadow-card", className)}>
+    <section className={cn("min-w-0 rounded-card border border-border/80 bg-card p-5 shadow-card", className)}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-[15px] font-semibold text-foreground">{titulo}</h2>
         {acao}

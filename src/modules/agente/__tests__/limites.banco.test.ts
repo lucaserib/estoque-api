@@ -23,11 +23,11 @@ describe.skipIf(!URL_BANCO)("limites de IA do Kubo no Postgres", () => {
     limites = await import("../limites");
     uso = await import("@/modules/ia/uso");
     await prisma.user.create({ data: { id: contaId, email: `${contaId}@t.local`, name: "Conta", role: "ADMIN" } });
-    await prisma.usoIa.deleteMany({ where: { recurso: { in: uso.RECURSOS_DO_AGENTE } } });
   });
 
   afterAll(async () => {
     await prisma.emailEnviado.deleteMany({ where: { para: adminEmail } });
+    await prisma.usoIa.deleteMany({ where: { userId: contaId } });
     await prisma.user.delete({ where: { id: contaId } }).catch(() => undefined);
     await prisma.$disconnect();
     process.env = ambiente;
@@ -59,7 +59,8 @@ describe.skipIf(!URL_BANCO)("limites de IA do Kubo no Postgres", () => {
   });
 
   it("teto da plataforma: aviso por e-mail em 80% e sem modelo em 100%", async () => {
-    process.env.AGENTE_TETO_MENSAL_CENTAVOS = "1000";
+    const jaGasto = await limites.custoDoAgenteNoMes();
+    process.env.AGENTE_TETO_MENSAL_CENTAVOS = String(Math.ceil(jaGasto) + 600);
     await usoDoAgente(520);
     const oitenta = await limites.situacaoDoTeto();
     expect(oitenta.fracao).toBeGreaterThanOrEqual(0.8);

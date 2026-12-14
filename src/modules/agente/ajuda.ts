@@ -19,7 +19,7 @@ import { normalizar } from "./interpretacao/regras";
 export const VERSAO_PROMPT_AJUDA = "ajuda-2026-11-19.1";
 export const RESPOSTA_SEM_BASE = "Não tenho isso na minha base. Quer que eu passe para a equipe?";
 export const RESPOSTA_DADOS_DA_LOJA =
-  "Essa pergunta é sobre os números da sua loja. Quem responde é a aba \"Perguntar sobre a loja\", que usa as perguntas da IA (créditos).";
+  "Essa pergunta é sobre os números da sua loja. Quem responde é a aba \"Perguntar sobre a loja\", que usa os créditos de IA da loja.";
 export const RESPOSTA_LIMITE = "Por hoje já respondi muitas dúvidas desta loja. Quer que eu passe a sua para a equipe?";
 const CACHE_BASE_MS = 5 * 60 * 1000;
 

@@ -75,7 +75,7 @@ export function PainelComercial({ comercial }: { comercial: MetricasComerciais }
         <StatCard icon={Gift} label="Fator de indicação" value={comercial.fatorIndicacao === null ? "-" : comercial.fatorIndicacao.toFixed(2)} note="Indicações pagas ÷ assinantes" />
       </div>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        <StatCard icon={Wallet} label="Perguntas da IA vendidas (mês)" value={formatBRL(creditos.receitaMesCentavos)} note={`${creditos.vendasMes} venda(s)`} />
+        <StatCard icon={Wallet} label="Créditos de IA vendidos (mês)" value={formatBRL(creditos.receitaMesCentavos)} note={`${creditos.vendasMes} venda(s)`} />
         <StatCard icon={Repeat} label="Custo estimado da IA (mês)" value={formatBRL(creditos.custoIaMesCentavos)} note="Pelos preços IA_PRECO_*" />
         <StatCard
           icon={TrendingUp}

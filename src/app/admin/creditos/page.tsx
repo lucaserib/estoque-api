@@ -30,17 +30,17 @@ export default function AdminCreditosPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Plataforma" title="Créditos de IA" subtitle="Pacotes vendidos, consumo, custo por pergunta e margem." />
+      <PageHeader eyebrow="Plataforma" title="Créditos de IA" subtitle="Pacotes vendidos, consumo, custo por crédito e margem." />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard icon={Receipt} label="Receita com pacotes (total)" value={formatBRL(receita)} note={`${formatNumberBR(dados.pacotes.reduce((t, p) => t + p.vendas, 0))} venda(s)`} />
-        <StatCard icon={MessageSquare} label="Perguntas consumidas (mês)" value={formatNumberBR(dados.mes.perguntasConsumidas)} note={`${formatNumberBR(dados.mes.chamadasIa)} chamadas à IA`} />
+        <StatCard icon={MessageSquare} label="Créditos consumidos (mês)" value={formatNumberBR(dados.mes.perguntasConsumidas)} note={`${formatNumberBR(dados.mes.chamadasIa)} chamadas à IA`} />
         <StatCard
           icon={Coins}
-          label="Custo por pergunta (mês)"
+          label="Custo por crédito (mês)"
           value={dados.mes.custoPorPerguntaCentavos === null ? "-" : formatBRL(Math.round(dados.mes.custoPorPerguntaCentavos))}
           note={`Custo total ${formatBRL(dados.mes.custoCentavos)}`}
         />
-        <StatCard icon={TrendingUp} label="Perguntas em aberto" value={formatNumberBR(dados.totalSaldoEmAberto)} note="Saldo válido de todas as contas" />
+        <StatCard icon={TrendingUp} label="Créditos em aberto" value={formatNumberBR(dados.totalSaldoEmAberto)} note="Saldo válido de todas as contas" />
       </div>
       <PainelAdmin titulo="Margem por pacote">
         <TabelaAdmin
@@ -54,7 +54,7 @@ export default function AdminCreditosPage() {
           ])}
           vazio="Nenhum pacote vendido ainda."
         />
-        <p className="mt-3 text-xs text-muted-foreground">Custo estimado = perguntas vendidas × custo médio por pergunta do mês (UsoIa).</p>
+        <p className="mt-3 text-xs text-muted-foreground">Custo estimado = créditos vendidos × custo médio por crédito do mês (UsoIa).</p>
       </PainelAdmin>
       <PainelAdmin titulo="Contas com saldo parado (sem perguntar há 30 dias)">
         <TabelaAdmin

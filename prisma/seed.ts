@@ -9,6 +9,10 @@ import { hash } from "bcryptjs";
 import { calcularVenda } from "../src/modules/financeiro/relatorios/motor";
 import { competenciaDe } from "../src/modules/financeiro/dominio/imposto";
 import { mapearCobranca } from "../src/modules/financeiro/canais/mercadoLivre/mapeadorCobrancas";
+import { chaveDoTeste } from "../src/modules/equipeIa/assinatura";
+import { cicloDoMes } from "../src/modules/equipeIa/orcamento";
+import { indexarPoliticas } from "../src/modules/equipeIa/conhecimento/busca";
+import { sincronizarBaseDeConhecimento } from "../src/modules/equipeIa/conhecimento/base";
 
 const prisma = new PrismaClient();
 
@@ -721,6 +725,9 @@ async function seedE2E() {
   await seedContasCiclo16();
   await seedContasKubo();
   await seedContasNumeros();
+  await seedContasEquipe();
+  const base = await sincronizarBaseDeConhecimento();
+  console.log(`  ✓ Base de conhecimento da equipe: ${base.regrasMl} regras do ML e ${base.baseSkubo} artigos do Skubo`);
 }
 
 const PREFERENCIAS_ACEITAS = {
@@ -1008,6 +1015,195 @@ async function seedContasKubo() {
   }
   await criarLojaDoKubo("e2e-kubo-teste@skubo.test", "Loja Kubo Teste", "e2e-kubo-t", "SKU-KUBOT");
   console.log("  ✓ Contas do Kubo: uma por tamanho de tela (+ membro de vendas) e uma para o teste do admin");
+}
+
+async function apagarDadosDaEquipe(email: string, prefixo: string) {
+  const existente = await prisma.user.findUnique({ where: { email }, select: { id: true } });
+  const contaId = existente?.id ?? "";
+  await prisma.perguntaMl.deleteMany({ where: { OR: [{ contaId }, { mercadoLivreAccountId: `${prefixo}-ml` }] } });
+  await prisma.conversaMl.deleteMany({ where: { OR: [{ contaId }, { mercadoLivreAccountId: `${prefixo}-ml` }] } });
+  await prisma.reclamacaoMl.deleteMany({ where: { OR: [{ contaId }, { mercadoLivreAccountId: `${prefixo}-ml` }] } });
+  if (!existente) return;
+  await prisma.execucaoMl.deleteMany({ where: { contaId } });
+  await prisma.propostaEquipeIa.deleteMany({ where: { contaId } });
+  await prisma.trabalhoEquipeIa.deleteMany({ where: { contaId } });
+  await prisma.eventoEquipeIa.deleteMany({ where: { contaId } });
+  await prisma.ordemEquipeIa.deleteMany({ where: { contaId } });
+  await prisma.aprendizadoLoja.deleteMany({ where: { contaId } });
+  await prisma.agenteLoja.deleteMany({ where: { contaId } });
+  await prisma.configuracaoEquipeIa.deleteMany({ where: { contaId } });
+  await prisma.reservaOrcamentoIa.deleteMany({ where: { contaId } });
+  await prisma.orcamentoIaConta.deleteMany({ where: { contaId } });
+  await prisma.movimentoCreditoIa.deleteMany({ where: { contaId } });
+  await prisma.loteCreditoIa.deleteMany({ where: { contaId } });
+  await prisma.assinaturaEquipeIa.deleteMany({ where: { contaId } });
+  await prisma.pedidoImplantacao.deleteMany({ where: { contaId } });
+  await prisma.pagamentoPlataforma.deleteMany({ where: { contaId, tipo: "EQUIPE_IA" } });
+  await prisma.passoRastro.deleteMany({ where: { contaId } });
+  await prisma.pedidoEntreAgentes.deleteMany({ where: { contaId } });
+  await prisma.sinalLoja.deleteMany({ where: { contaId } });
+  await prisma.rotinaAgente.deleteMany({ where: { contaId } });
+  await prisma.resumoDiarioEquipe.deleteMany({ where: { contaId } });
+  await prisma.documentoConhecimento.deleteMany({ where: { contaId } });
+  await prisma.politicaLoja.deleteMany({ where: { contaId } });
+}
+
+async function gastarCreditosDeGraca(contaId: string) {
+  const agora = new Date();
+  const ciclo = cicloDoMes(agora);
+  await prisma.loteCreditoIa.createMany({
+    data: [
+      { contaId, origem: "TESTE", quantidadeInicial: 60, quantidadeRestante: 0, validoAte: new Date(agora.getTime() - DIA_MS), chaveIdempotencia: chaveDoTeste(contaId), descricao: "Teste grátis já usado (e2e)" },
+      { contaId, origem: "PLANO", quantidadeInicial: 30, quantidadeRestante: 0, validoAte: ciclo.fim, chaveIdempotencia: `equipe-incluido:${contaId}:${ciclo.chave}`, descricao: "Créditos do mês já usados (e2e)" },
+    ],
+  });
+}
+
+async function criarLojaDaEquipe(email: string, nome: string, prefixo: string, codigo: string, opcoes: { ligada: boolean; creditos: number; semCredito?: boolean }) {
+  await apagarDadosDaEquipe(email, prefixo);
+  await apagarContaDeTeste(email);
+  const dono = await usuarioDeTeste(email, nome);
+  await prepararContaCiclo16(dono.id, { codigo, assinatura: "ATIVA" });
+  await prisma.configuracaoGeral.create({ data: { userId: dono.id, aliquotaImposto: 0.06, nomeLoja: nome } });
+  const conta = await prisma.mercadoLivreAccount.create({
+    data: { id: `${prefixo}-ml`, userId: dono.id, mlUserId: `${prefixo}-vendedor`, accessToken: "falso", refreshToken: "falso", expiresAt: new Date("2030-01-01"), nickname: nome.toUpperCase().replace(/\s+/g, "_"), siteId: "MLB" },
+  });
+  const anuncios = [
+    { mlItemId: `MLB${prefixo.replace(/\D/g, "")}01`, mlTitle: "Garrafa térmica inox 1 litro", mlPrice: 7990, mlAvailableQuantity: 14 },
+    { mlItemId: `MLB${prefixo.replace(/\D/g, "")}02`, mlTitle: "Luminária de mesa LED", mlPrice: 8990, mlAvailableQuantity: 8 },
+  ];
+  for (const anuncio of anuncios) await prisma.produtoMercadoLivre.create({ data: { mercadoLivreAccountId: conta.id, mlStatus: "active", ...anuncio } });
+  const apagarEm = new Date(Date.now() + 90 * DIA_MS);
+  const perguntas = [
+    { id: "1", item: anuncios[0].mlItemId, texto: "Ela mantém o café quente por quanto tempo?" },
+    { id: "2", item: anuncios[1].mlItemId, texto: "Tem estoque?" },
+  ];
+  for (const pergunta of perguntas) {
+    await prisma.perguntaMl.create({
+      data: {
+        contaId: dono.id,
+        mercadoLivreAccountId: conta.id,
+        mlQuestionId: `${prefixo.replace(/\D/g, "")}000${pergunta.id}`,
+        mlItemId: pergunta.item,
+        compradorId: "comprador-e2e",
+        texto: pergunta.texto,
+        status: "UNANSWERED",
+        criadaNoMlEm: new Date(Date.now() - 20 * 60_000),
+        textoApagarEm: apagarEm,
+      },
+    });
+  }
+  await prisma.perguntaMl.create({
+    data: {
+      contaId: dono.id,
+      mercadoLivreAccountId: conta.id,
+      mlQuestionId: `${prefixo.replace(/\D/g, "")}0009`,
+      mlItemId: anuncios[0].mlItemId,
+      compradorId: "comprador-e2e-2",
+      texto: "Vem com caixa?",
+      resposta: "Vem sim, na caixa original.",
+      status: "ANSWERED",
+      criadaNoMlEm: new Date(Date.now() - 3 * DIA_MS),
+      respondidaEm: new Date(Date.now() - 3 * DIA_MS + 30 * 60_000),
+      textoApagarEm: apagarEm,
+    },
+  });
+  if (opcoes.ligada) {
+    await prisma.configuracaoEquipeIa.create({
+      data: { contaId: dono.id, ligada: true, termosVersao: "e2e", termosAceitosPor: dono.id, termosAceitosEm: new Date(), primeiraVisitaEm: opcoes.semCredito ? new Date() : null },
+    });
+    await prisma.agenteLoja.create({ data: { contaId: dono.id, agente: "nina", ligado: true, nivel: "SUGERE", ligadoEm: new Date() } });
+  }
+  await prisma.politicaLoja.createMany({
+    data: [
+      { contaId: dono.id, tipo: "TROCA", texto: "Aceitamos troca ou devolução em até 7 dias corridos depois do recebimento, com o produto na embalagem original." },
+      { contaId: dono.id, tipo: "GARANTIA", texto: "Garantia de 90 dias contra defeito de fabricação, pelo próprio Mercado Livre." },
+      { contaId: dono.id, tipo: "NOTA_FISCAL", texto: "Todas as vendas saem com nota fiscal." },
+    ],
+  });
+  await indexarPoliticas(dono.id);
+  if (!opcoes.semCredito) await prepararCaioEBeto(dono.id, conta.id, prefixo, anuncios[0].mlItemId);
+  if (opcoes.semCredito) await gastarCreditosDeGraca(dono.id);
+  if (opcoes.creditos > 0) {
+    await prisma.loteCreditoIa.create({
+      data: { contaId: dono.id, origem: "COMPRA", quantidadeInicial: opcoes.creditos, quantidadeRestante: opcoes.creditos, validoAte: new Date(Date.now() + 30 * DIA_MS), chaveIdempotencia: `seed-equipe:${dono.id}`, descricao: "Créditos de teste do e2e" },
+    });
+  }
+  return dono;
+}
+
+async function prepararCaioEBeto(contaId: string, contaMlId: string, prefixo: string, mlItemId: string) {
+  const fornecedor = await prisma.fornecedor.create({ data: { userId: contaId, nome: "Aurora Importados" } });
+  const sku = `${prefixo.toUpperCase()}-GARRAFA`;
+  const produto = await prisma.produto.create({
+    data: { userId: contaId, nome: "Garrafa térmica inox", sku, custoMedio: 3120, custoOrigem: "MANUAL", fornecedores: { create: { fornecedorId: fornecedor.id, principal: true, preco: 3120, multiplicador: 1 } } },
+  });
+  await prisma.produtoMercadoLivre.updateMany({ where: { mercadoLivreAccountId: contaMlId, mlItemId }, data: { produtoId: produto.id } });
+  const trabalhoDoBeto = await prisma.trabalhoEquipeIa.create({
+    data: { contaId, agente: "beto", tipo: "estoque_e_full", origem: "ROTINA", chaveIdempotencia: `seed-beto-${prefixo}`, titulo: "Conferir estoque, Full e compras", status: "ESPERANDO_PESSOA" },
+  });
+  await prisma.propostaEquipeIa.create({
+    data: {
+      contaId,
+      trabalhoId: trabalhoDoBeto.id,
+      agente: "beto",
+      tipoAcao: "RASCUNHO_PEDIDO_COMPRA",
+      titulo: "Comprar Garrafa térmica inox de Aurora Importados",
+      depois: { texto: "Rascunho de pedido de compra para Aurora Importados: Garrafa térmica inox: 40 caixas (40 un.).", fornecedorId: fornecedor.id, fornecedorNome: "Aurora Importados", itens: [{ produtoId: produto.id, nome: "Garrafa térmica inox", sku, caixas: 40, unidades: 40 }] },
+      memoria: [{ rotulo: `Garrafa térmica inox (${sku})`, valor: "40 cx, acaba em 3 dias" }],
+      motivo: "Garrafa térmica inox acaba em 3 dias e o fornecedor leva 12 dias para entregar.",
+      risco: "Nada é enviado ao fornecedor. O rascunho fica em Pedidos de compra para você conferir e mandar.",
+      referenciaTipo: "FORNECEDOR",
+      referenciaId: fornecedor.id,
+    },
+  });
+  const claimId = `${prefixo.replace(/\D/g, "")}7770`;
+  const prazo = new Date(Date.now() + 20 * 60 * 60 * 1000).toISOString();
+  const reclamacao = await prisma.reclamacaoMl.create({
+    data: {
+      contaId,
+      mercadoLivreAccountId: contaMlId,
+      claimId,
+      pedidoId: `2000${claimId}`,
+      status: "opened",
+      motivo: "PDD9939",
+      prazoEm: new Date(prazo),
+      dados: {
+        bruto: {
+          id: claimId,
+          resource: "order",
+          resource_id: `2000${claimId}`,
+          status: "opened",
+          stage: "claim",
+          reason_id: "PDD9939",
+          date_created: new Date().toISOString(),
+          players: [
+            { role: "complainant", type: "buyer", user_id: 111, available_actions: [] },
+            { role: "respondent", type: "seller", user_id: 999, available_actions: [{ action: "send_message_to_complainant", due_date: prazo, mandatory: true }] },
+          ],
+        },
+        mensagens: [{ sender_role: "complainant", message: "A garrafa chegou amassada.", date_created: new Date().toISOString() }],
+        resolucoes: [{ player_role: "complainant", expected_resolution: "change_product" }],
+        produtoId: produto.id,
+        produtoNome: "Garrafa térmica inox",
+        mlItemId,
+      },
+      textoApagarEm: new Date(Date.now() + 90 * DIA_MS),
+    },
+  });
+  await prisma.trabalhoEquipeIa.create({
+    data: { contaId, agente: "caio", tipo: "dossie_reclamacao", origem: "AVISO_ML", chaveIdempotencia: `seed-caio-${prefixo}`, titulo: `Reclamação do pedido 2000${claimId}`, status: "NA_FILA", faixa: "URGENTE", prioridade: 9, referenciaTipo: "RECLAMACAO_ML", referenciaId: reclamacao.id },
+  });
+}
+
+async function seedContasEquipe() {
+  for (const [indice, projeto] of PROJETOS_E2E.entries()) {
+    const dono = await criarLojaDaEquipe(`e2e-equipe-${projeto}@skubo.test`, `Aurora Casa ${indice + 1}`, `eq${indice + 1}`, `SKU-EQ${indice + 1}`, { ligada: false, creditos: 0 });
+    const vendas = await usuarioDeTeste(`e2e-equipe-vendas-${projeto}@skubo.test`, `Vendas Equipe ${indice + 1}`, dono.id, "VENDAS");
+    await prisma.user.update({ where: { id: vendas.id }, data: { emailVerificadoEm: new Date(), preferencias: PREFERENCIAS_ACEITAS } });
+    await criarLojaDaEquipe(`e2e-equipe-sem-credito-${projeto}@skubo.test`, `Pinho Norte ${indice + 1}`, `eqs${indice + 1}`, `SKU-EQS${indice + 1}`, { ligada: true, creditos: 0, semCredito: true });
+  }
+  console.log("  ✓ Contas da Equipe IA: uma por tamanho de tela (+ membro de vendas) e uma sem crédito");
 }
 
 function shuffleArray<T>(array: T[]): T[] {

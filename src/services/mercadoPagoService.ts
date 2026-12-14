@@ -122,6 +122,19 @@ export const MercadoPagoService = {
     return mpFetch(`/v1/payments/${id}`, { method: "GET" });
   },
 
+  async buscarPagamentos(filtro: { desde: Date; ate: Date; offset: number; limit: number }): Promise<BuscaDePagamentos> {
+    const parametros = new URLSearchParams({
+      range: "date_last_updated",
+      sort: "date_last_updated",
+      criteria: "asc",
+      begin_date: filtro.desde.toISOString(),
+      end_date: filtro.ate.toISOString(),
+      offset: String(filtro.offset),
+      limit: String(filtro.limit),
+    });
+    return mpFetch(`/v1/payments/search?${parametros.toString()}`, { method: "GET" });
+  },
+
   async criarPreferencia(preferencia: PreferenciaMercadoPago): Promise<{ id: string; init_point: string; sandbox_init_point?: string }> {
     return mpFetch("/checkout/preferences", { method: "POST", body: JSON.stringify(preferencia) });
   },
@@ -161,6 +174,13 @@ export interface PagamentoMercadoPago {
   payment_type_id?: string | null;
   payer?: { email?: string | null } | null;
   metadata?: Record<string, unknown> | null;
+  date_last_updated?: string | null;
+  fee_details?: Array<{ type?: string | null; amount?: number | null; fee_payer?: string | null }> | null;
+}
+
+export interface BuscaDePagamentos {
+  results: PagamentoMercadoPago[];
+  paging: { total: number; limit: number; offset: number };
 }
 
 export interface PreferenciaMercadoPago {

@@ -4,8 +4,9 @@ import { obterConfiguracaoComercial } from "@/modules/comercial/configuracao";
 import { registrarEvento } from "@/modules/clientes/eventos";
 import { dispararAutomacao } from "@/modules/email/automacoes";
 import { debitarCreditos, type ResultadoDebito } from "./creditos";
+import { CREDITOS_POR_PERGUNTA, LIMIAR_SALDO_BAIXO } from "./limiares";
 
-export const LIMIAR_SALDO_BAIXO = 3;
+export { CREDITOS_POR_PERGUNTA, LIMIAR_SALDO_BAIXO };
 
 function inicioDoDiaEmSaoPaulo(agora: Date): Date {
   const dia = agora.toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
@@ -24,7 +25,7 @@ export async function custoDoRecurso(recurso: RecursoIa, contaId: string, agora:
   const peso = pesos[recurso] ?? 0;
   if (recurso === "EXPLICACAO" && peso === 0) {
     const usadas = await explicacoesGratisUsadasHoje(contaId, agora);
-    return usadas >= configuracao.iaExplicacoesGratisPorDia ? 1 : 0;
+    return usadas >= configuracao.iaExplicacoesGratisPorDia ? CREDITOS_POR_PERGUNTA : 0;
   }
   return peso;
 }
@@ -81,8 +82,8 @@ export async function avisarSaldoBaixo(
         data: {
           userId: pessoa.id,
           type: "CREDITOS_IA",
-          title: esgotou ? "Perguntas da Skubo IA acabaram" : `Restam ${saldoApos} perguntas da Skubo IA`,
-          body: esgotou ? "Compre um pacote para continuar perguntando." : "Garanta mais perguntas para não ficar sem resposta.",
+          title: esgotou ? "Os créditos de IA acabaram" : `Restam ${saldoApos} créditos de IA`,
+          body: esgotou ? "Compre um pacote para continuar perguntando." : "Garanta mais créditos para não ficar sem resposta.",
           link: "/ia",
         },
       });

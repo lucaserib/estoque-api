@@ -45,8 +45,8 @@ async function avisarPedidoSemPagamento(email: string): Promise<void> {
     data: admins.map((admin) => ({
       userId: admin.id,
       type: "SOLICITACAO_PLATAFORMA" as const,
-      title: "Pedido de perguntas da IA",
-      body: `${email} quis comprar perguntas da Skubo IA, mas os pagamentos não estão configurados.`,
+      title: "Pedido de créditos de IA",
+      body: `${email} quis comprar créditos de IA, mas os pagamentos não estão configurados.`,
       link: "/admin/contas",
     })),
   });
@@ -63,7 +63,7 @@ export async function criarCompraCreditos(pedido: PedidoCompra): Promise<{ compr
   const agora = pedido.agora ?? new Date();
   const { usuario } = pedido;
   if (!usuario.emailVerificadoEm) {
-    throw new CompraCreditosError("Confirme seu e-mail antes de comprar perguntas. Use o aviso no topo da tela.", 403, "EMAIL_NAO_VERIFICADO");
+    throw new CompraCreditosError("Confirme seu e-mail antes de comprar créditos. Use o aviso no topo da tela.", 403, "EMAIL_NAO_VERIFICADO");
   }
   const situacao = await obterSituacaoConta(usuario.contaId, agora);
   if (!situacao.podeUsar) throw new CompraCreditosError("A assinatura da loja não está ativa.", 402, "ASSINATURA_INATIVA");
@@ -75,7 +75,7 @@ export async function criarCompraCreditos(pedido: PedidoCompra): Promise<{ compr
   if (!isMercadoPagoConfigured()) {
     await avisarPedidoSemPagamento(usuario.email).catch(() => undefined);
     throw new CompraCreditosError(
-      "A compra de perguntas ainda não está disponível. Avisamos a equipe Skubo, que vai falar com você.",
+      "A compra de créditos ainda não está disponível. Avisamos a equipe Skubo, que vai falar com você.",
       503,
       "PAGAMENTO_NAO_CONFIGURADO"
     );
@@ -190,8 +190,8 @@ async function aposCompraAprovada(compra: CompraCreditoIa, validoAte: Date, agor
         data: {
           userId: autor.id,
           type: "CREDITOS_IA",
-          title: "Perguntas da Skubo IA liberadas",
-          body: `${compra.perguntas} perguntas entraram na conta. Saldo: ${saldo}.`,
+          title: "Créditos de IA liberados",
+          body: `${compra.perguntas} créditos entraram na conta. Saldo: ${saldo}.`,
           link: "/ia",
         },
       })

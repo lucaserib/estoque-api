@@ -19,6 +19,7 @@ import { OrigemDoValor } from "@/components/ui/OrigemDoValor";
 import { formatBRL } from "@/lib/format";
 import { podeEditar, podeVer } from "@/lib/permissoes";
 import type { MemoriaCalculo } from "@/modules/financeiro/dominio/memoria";
+import { PedirAEquipe } from "@/components/kubo/PedirAEquipe";
 
 type TipoRecomendacao = "PAUSAR_ATE_REPOR" | "PREJUIZO" | "ALVO_ACEITA_PREJUIZO" | "SEM_MARGEM" | "BOM_CANDIDATO" | "OK" | "SEM_DADOS";
 
@@ -152,7 +153,9 @@ export default function AnunciosPage() {
         title="Mercado Ads"
         subtitle="Quanto cada anúncio pago devolve de lucro. O Skubo só lê o Mercado Ads e recomenda; as mudanças você faz lá."
         actions={
-          <Select value={periodo} onValueChange={setPeriodo}>
+          <>
+            <PedirAEquipe contexto="Sobre o Mercado Ads" />
+            <Select value={periodo} onValueChange={setPeriodo}>
             <SelectTrigger className="h-9 w-[170px]" aria-label="Período">
               <SelectValue />
             </SelectTrigger>
@@ -162,7 +165,8 @@ export default function AnunciosPage() {
               <SelectItem value="30">Últimos 30 dias</SelectItem>
               <SelectItem value="7">Últimos 7 dias</SelectItem>
             </SelectContent>
-          </Select>
+            </Select>
+          </>
         }
       />
 

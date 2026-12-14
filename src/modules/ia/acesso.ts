@@ -93,7 +93,7 @@ export async function garantirAcessoIa(contaId: string, agora: Date = new Date()
   }
   if (!acesso.contaAtiva) throw new AssinaturaInativaError(acesso.statusConta);
   if (!acesso.liberada) {
-    throw new IaIndisponivelError("As perguntas da Skubo IA da sua loja acabaram. Compre um pacote para continuar.", "SEM_CREDITOS");
+    throw new IaIndisponivelError("Os créditos de IA da sua loja acabaram. Compre um pacote para continuar.", "SEM_CREDITOS");
   }
   verificarOrcamento(acesso.consumo);
   return acesso;

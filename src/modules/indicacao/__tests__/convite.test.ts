@@ -47,7 +47,7 @@ describe("convite de indicação", () => {
       valido: true,
       codigo: "SKU-AB12",
       convidadoPor: "Loja da Bia",
-      bonusPerguntasIa: 5,
+      bonusPerguntasIa: 25,
       diasTesteExtra: 0,
     });
   });
@@ -60,7 +60,7 @@ describe("convite de indicação", () => {
   });
 
   it("informar o código depois do cadastro registra a indicação", async () => {
-    expect(await informarCodigoDepois(dono, "SKU-AB12", AGORA)).toEqual({ convidadoPor: "Loja da Bia", bonusPerguntasIa: 5 });
+    expect(await informarCodigoDepois(dono, "SKU-AB12", AGORA)).toEqual({ convidadoPor: "Loja da Bia", bonusPerguntasIa: 25 });
     expect(cadastro.registrarIndicacaoNoCadastro).toHaveBeenCalledWith("conta-1", "SKU-AB12", AGORA);
   });
 

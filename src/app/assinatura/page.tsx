@@ -12,6 +12,7 @@ import { Logo } from "@/components/brand/Logo";
 import { formatBRL, formatDateBR } from "@/lib/format";
 import { CartaoCreditosIa } from "@/components/ia/CartaoCreditosIa";
 import { CartaoPedirIndicacao } from "@/components/indicacao/CartaoPedirIndicacao";
+import { CobrancasDaConta } from "@/components/cobranca/CobrancasDaConta";
 
 type StatusConta = "TESTE" | "ATIVA" | "INADIMPLENTE" | "VENCIDA" | "CANCELADA" | "BLOQUEADA";
 
@@ -342,6 +343,7 @@ export default function AssinaturaPage() {
             )}
 
             <CartaoCreditosIa />
+            {status?.podeGerenciar && <CobrancasDaConta />}
           </>
         )}
       </div>

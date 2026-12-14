@@ -52,6 +52,8 @@ export function Kubo() {
   const [aberto, setAberto] = useState(false);
   const [aba, setAba] = useState<AbaKubo>("configurar");
   const [perguntaLoja, setPerguntaLoja] = useState<PerguntaInicial | null>(null);
+  const [textoEquipe, setTextoEquipe] = useState<{ texto: string; chave: number } | null>(null);
+  const [equipeDisponivel, setEquipeDisponivel] = useState(false);
   const tentouAbrirSozinho = useRef(false);
   const { abrir: abrirConversa, estado: estadoConversa } = conversa;
 
@@ -65,15 +67,27 @@ export function Kubo() {
   useEffect(() => carregar(), [carregar]);
 
   useEffect(() => {
+    fetch("/api/equipe-ia/acesso")
+      .then((r) => (r.ok ? r.json() : { disponivel: false }))
+      .then((dados: { disponivel?: boolean }) => setEquipeDisponivel(Boolean(dados.disponivel)))
+      .catch(() => setEquipeDisponivel(false));
+  }, []);
+
+  useEffect(() => {
     window.addEventListener(EVENTO_KUBO_ATUALIZOU, carregar);
     return () => window.removeEventListener(EVENTO_KUBO_ATUALIZOU, carregar);
   }, [carregar]);
 
   const abrir = useCallback(
     (detalhe: DetalheAbrirKubo & { origem?: "AUTOMATICA" | "BOLHA" | "BOTAO_TELA" } = {}) => {
-      const destino = detalhe.aba ?? "configurar";
+      const pedido = detalhe.aba ?? "configurar";
+      const destino = pedido === "equipe" && !equipeDisponivel ? "loja" : pedido;
       setAba(destino);
       setAberto(true);
+      if (destino === "equipe") {
+        if (detalhe.pergunta) setTextoEquipe({ texto: detalhe.pergunta, chave: Date.now() });
+        return;
+      }
       if (destino === "loja") {
         if (detalhe.pergunta) setPerguntaLoja({ texto: detalhe.pergunta, enviar: detalhe.enviar, chave: Date.now() });
         return;
@@ -86,7 +100,7 @@ export function Kubo() {
         abrirConversa(detalhe.origem ?? (detalhe.perguntaChave ? "BOTAO_TELA" : "BOLHA"), detalhe.perguntaChave ?? null);
       }
     },
-    [abrirConversa, estadoConversa.sessaoId, conversa]
+    [abrirConversa, estadoConversa.sessaoId, conversa, equipeDisponivel]
   );
 
   useEffect(() => {
@@ -155,7 +169,7 @@ export function Kubo() {
 
   if (!estado) return null;
   if (!estado.ligado) return <AssistenteIa />;
-  if (caminho === "/ia") return null;
+  if (caminho === "/ia" || caminho === "/equipe-ia" || caminho.startsWith("/equipe-ia/")) return null;
 
   const pendentes = estado.pendentes ?? 0;
   const nome = estado.nome ?? "Kubo";
@@ -199,8 +213,10 @@ export function Kubo() {
         audio={Boolean(estado.audio)}
         transcricaoServidor={Boolean(estado.transcricaoServidor)}
         perguntaLoja={perguntaLoja}
-        aoPerguntarSobreLoja={(pergunta) => abrir({ aba: "loja", pergunta, enviar: false })}
+        aoPerguntarSobreLoja={(pergunta, enviar) => abrir({ aba: "loja", pergunta, enviar: Boolean(enviar) })}
         papel={(sessao?.user as { role?: string } | undefined)?.role ?? null}
+        equipeDisponivel={equipeDisponivel}
+        textoEquipe={textoEquipe}
       />
     </>
   );
