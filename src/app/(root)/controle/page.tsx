@@ -222,8 +222,8 @@ export default function CentralDeControlePage() {
         </div>
       ) : diagnostico && classificacao ? (
         <>
-          <div className="grid items-start gap-4 lg:grid-cols-[340px_1fr]">
-            <section className="relative overflow-hidden rounded-card border border-border/80 bg-card p-6 shadow-card">
+          <div className="grid items-start gap-4 lg:grid-cols-[340px_minmax(0,1fr)]">
+            <section className="relative min-w-0 overflow-hidden rounded-card border border-border/80 bg-card p-6 shadow-card">
               <div className="flex items-center gap-5">
                 <div className="relative">
                   <AnelNota nota={diagnostico.nota} cor={classificacao.cor} />
@@ -258,7 +258,7 @@ export default function CentralDeControlePage() {
               )}
             </section>
 
-            <section className="grid content-start gap-3 grid-cols-2 sm:grid-cols-3 xl:grid-cols-5">
+            <section className="grid min-w-0 content-start gap-3 grid-cols-2 sm:grid-cols-3 xl:grid-cols-5">
               {diagnostico.areas.map((area) => {
                 const Icone = ICONE_AREA[area.area];
                 const ativo = filtro === area.area;
@@ -300,8 +300,8 @@ export default function CentralDeControlePage() {
             </section>
           </div>
 
-          <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
-            <section aria-label="Pontos de atenção" className="space-y-3">
+          <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
+            <section aria-label="Pontos de atenção" className="min-w-0 space-y-3">
               <div className="flex items-center justify-between">
                 <h2 className="text-[15px] font-semibold text-foreground">
                   {filtro === "todas" ? "O que resolver" : diagnostico.areas.find((a) => a.area === filtro)?.titulo}

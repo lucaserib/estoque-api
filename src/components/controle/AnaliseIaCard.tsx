@@ -89,7 +89,7 @@ export function AnaliseIaCard() {
   const ultima = estado?.historico[0];
 
   return (
-    <aside className="h-fit overflow-hidden rounded-card border border-border/80 bg-card shadow-card">
+    <aside className="h-fit min-w-0 overflow-hidden rounded-card border border-border/80 bg-card shadow-card">
       <div className="bg-hero px-5 py-4 text-white">
         <div className="flex items-center gap-2">
           <Sparkles className="h-4 w-4" />

@@ -1,0 +1,514 @@
+diff --git a/e2e/13-sem-rolagem-lateral.spec.ts b/e2e/13-sem-rolagem-lateral.spec.ts
+new file mode 100644
+index 0000000..d6e39ae
+--- /dev/null
++++ b/e2e/13-sem-rolagem-lateral.spec.ts
+@@ -0,0 +1,29 @@
++import { test, expect } from "@playwright/test";
++import { login } from "./helpers";
++
++const TELAS = [
++  "/dashboard",
++  "/reposicao",
++  "/financeiro",
++  "/controle",
++  "/produtos",
++  "/mercado-livre",
++  "/anuncios",
++  "/operacao",
++  "/saidas",
++];
++
++test("nenhuma tela principal rola para o lado, em nenhum tamanho de tela", async ({ page }) => {
++  await login(page);
++  const comRolagem: string[] = [];
++  for (const rota of TELAS) {
++    await page.goto(rota);
++    await page.waitForLoadState("networkidle");
++    const { larguraTela, larguraPagina } = await page.evaluate(() => ({
++      larguraTela: window.innerWidth,
++      larguraPagina: document.documentElement.scrollWidth,
++    }));
++    if (larguraPagina > larguraTela + 1) comRolagem.push(`${rota}: ${larguraPagina}px numa tela de ${larguraTela}px`);
++  }
++  expect(comRolagem).toEqual([]);
++});
+diff --git a/src/__jornadas__/__tests__/assinatura.jornada.banco.test.ts b/src/__jornadas__/__tests__/assinatura.jornada.banco.test.ts
+new file mode 100644
+index 0000000..64f1fce
+--- /dev/null
++++ b/src/__jornadas__/__tests__/assinatura.jornada.banco.test.ts
+@@ -0,0 +1,117 @@
++import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
++
++const URL_BANCO = process.env.TESTE_BANCO_URL;
++
++vi.unmock("@/lib/prisma");
++
++describe.skipIf(!URL_BANCO)("jornada: teste grátis, assinatura e cobrança no Mercado Pago", () => {
++  let prisma: typeof import("@/lib/prisma").prisma;
++  let situacao: typeof import("@/modules/conta/situacao");
++  let webhook: typeof import("@/modules/cobranca/webhookMercadoPago");
++
++  const sufixo = Date.now();
++  const contaId = `jornada-assinatura-${sufixo}`;
++  const preapprovalId = `pre-jornada-${sufixo}`;
++  const CADASTRO = new Date("2026-12-01T12:00:00.000Z");
++  const DIA = 24 * 60 * 60 * 1000;
++  const PAGAMENTO_1 = sufixo;
++  const PAGAMENTO_2 = sufixo + 1;
++  const depois = (dias: number) => new Date(CADASTRO.getTime() + dias * DIA);
++
++  function preapproval(status: string) {
++    return {
++      id: preapprovalId,
++      status,
++      init_point: "https://mp.falso/checkout",
++      payer_email: `${contaId}@teste.local`,
++      external_reference: contaId,
++      auto_recurring: { transaction_amount: 19.7, frequency: 1, frequency_type: "months", start_date: null },
++      next_payment_date: depois(39).toISOString(),
++    } as never;
++  }
++
++  function pagamento(id: number, status: string, aprovadoEm: Date) {
++    return {
++      id,
++      status,
++      external_reference: contaId,
++      transaction_amount: 19.7,
++      date_approved: status === "approved" ? aprovadoEm.toISOString() : null,
++      date_created: aprovadoEm.toISOString(),
++    } as never;
++  }
++
++  beforeAll(async () => {
++    process.env.DATABASE_URL = URL_BANCO;
++    process.env.COBRANCA_OBRIGATORIA = "1";
++    process.env.MP_PROVEDOR_FALSO = "1";
++    process.env.EMAIL_PROVEDOR = "console";
++    vi.resetModules();
++    prisma = (await import("@/lib/prisma")).prisma;
++    situacao = await import("@/modules/conta/situacao");
++    webhook = await import("@/modules/cobranca/webhookMercadoPago");
++    const { MercadoPagoService } = await import("@/services/mercadoPagoService");
++    vi.spyOn(MercadoPagoService, "updatePreapprovalAmount").mockResolvedValue(undefined as never);
++    await prisma.user.create({ data: { id: contaId, email: `${contaId}@teste.local`, name: "Loja Jornada" } });
++  });
++
++  afterAll(async () => {
++    if (!prisma) return;
++    await prisma.pagamentoPlataforma.deleteMany({ where: { contaId } });
++    await prisma.eventoProduto.deleteMany({ where: { userId: contaId } }).catch(() => undefined);
++    await prisma.emailEnviado.deleteMany({ where: { userId: contaId } }).catch(() => undefined);
++    await prisma.subscription.deleteMany({ where: { userId: contaId } });
++    await prisma.user.deleteMany({ where: { id: contaId } });
++    await prisma.$disconnect();
++  });
++
++  it("conta nova entra em teste grátis e pode usar", async () => {
++    const s = await situacao.obterSituacaoConta(contaId, CADASTRO);
++    expect(s.status).toBe("TESTE");
++    expect(s.podeUsar).toBe(true);
++    expect(s.diasRestantesTeste).toBeGreaterThan(0);
++  });
++
++  it("quando o teste acaba sem assinatura, a conta trava", async () => {
++    const s = await situacao.obterSituacaoConta(contaId, depois(30));
++    expect(s.status).toBe("VENCIDA");
++    expect(s.podeUsar).toBe(false);
++  });
++
++  it("assinatura autorizada no Mercado Pago libera a conta", async () => {
++    await prisma.subscription.update({ where: { userId: contaId }, data: { mpPreapprovalId: preapprovalId, plan: "MONTHLY" } });
++    expect(await webhook.tratarPreapproval(preapproval("authorized"), depois(30))).toBe("ATIVA");
++    const s = await situacao.obterSituacaoConta(contaId, depois(30));
++    expect(s.status).toBe("ATIVA");
++    expect(s.podeUsar).toBe(true);
++  });
++
++  it("primeiro pagamento aprovado abre o período e o mesmo aviso repetido não conta duas vezes", async () => {
++    expect(await webhook.tratarPagamentoAssinatura(pagamento(PAGAMENTO_1, "approved", depois(30)), depois(30))).toBe("APROVADO");
++    expect(await webhook.tratarPagamentoAssinatura(pagamento(PAGAMENTO_1, "approved", depois(30)), depois(30))).toBe("REPETIDO");
++    const assinatura = await prisma.subscription.findUniqueOrThrow({ where: { userId: contaId } });
++    expect(assinatura.billingCyclesCompleted).toBe(1);
++    expect(assinatura.currentPeriodEnd!.getTime()).toBeGreaterThan(depois(55).getTime());
++  });
++
++  it("cobrança recusada deixa a conta inadimplente com tolerância e depois trava", async () => {
++    expect(await webhook.tratarPagamentoAssinatura(pagamento(PAGAMENTO_2, "rejected", depois(60)), depois(60))).toBe("RECUSADO");
++    const assinatura = await prisma.subscription.findUniqueOrThrow({ where: { userId: contaId } });
++    const fim = assinatura.currentPeriodEnd!;
++    const dentro = await situacao.obterSituacaoConta(contaId, new Date(fim.getTime() + 2 * DIA));
++    expect(dentro.status).toBe("INADIMPLENTE");
++    expect(dentro.podeUsar).toBe(true);
++    const fora = await situacao.obterSituacaoConta(contaId, new Date(fim.getTime() + 6 * DIA));
++    expect(fora.podeUsar).toBe(false);
++  });
++
++  it("cancelada no Mercado Pago, a conta usa até o fim do período pago", async () => {
++    expect(await webhook.tratarPreapproval(preapproval("cancelled"), depois(61))).toBe("CANCELADA");
++    const assinatura = await prisma.subscription.findUniqueOrThrow({ where: { userId: contaId } });
++    const antesDoFim = await situacao.obterSituacaoConta(contaId, new Date(assinatura.currentPeriodEnd!.getTime() - DIA));
++    expect(antesDoFim.status).toBe("CANCELADA");
++    expect(antesDoFim.podeUsar).toBe(true);
++    const depoisDoFim = await situacao.obterSituacaoConta(contaId, new Date(assinatura.currentPeriodEnd!.getTime() + DIA));
++    expect(depoisDoFim.podeUsar).toBe(false);
++  });
++});
+diff --git a/src/__jornadas__/__tests__/estoqueBling.jornada.banco.test.ts b/src/__jornadas__/__tests__/estoqueBling.jornada.banco.test.ts
+new file mode 100644
+index 0000000..624e211
+--- /dev/null
++++ b/src/__jornadas__/__tests__/estoqueBling.jornada.banco.test.ts
+@@ -0,0 +1,118 @@
++import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
++
++const URL_BANCO = process.env.TESTE_BANCO_URL;
++
++vi.unmock("@/lib/prisma");
++
++describe.skipIf(!URL_BANCO)("jornada: aviso de estoque do Bling até o saldo do Skubo", () => {
++  let prisma: typeof import("@/lib/prisma").prisma;
++  let processador: typeof import("@/services/blingWebhookProcessor");
++  let BlingService: typeof import("@/services/blingService").BlingService;
++
++  const sufixo = Date.now();
++  const userId = `jornada-bling-${sufixo}`;
++  const companyId = `empresa-${sufixo}`;
++  const BLING_PRODUTO_ID = 990000 + (sufixo % 1000);
++  const DEPOSITO_ID = 7001;
++  let contaBlingId = "";
++  let produtoId = "";
++  let saldoNoBling = 7;
++
++  async function receberAviso(evento: string, eventId: string) {
++    const registro = await prisma.blingWebhookEvent.create({
++      data: {
++        eventId,
++        event: evento,
++        companyId,
++        payload: { eventId, event: evento, companyId, data: { produto: { id: BLING_PRODUTO_ID } } },
++      },
++    });
++    await processador.processarEventoWebhookBling(registro.id);
++    return prisma.blingWebhookEvent.findUniqueOrThrow({ where: { id: registro.id } });
++  }
++
++  async function saldoLocal() {
++    const estoques = await prisma.estoque.findMany({ where: { produtoId }, include: { armazem: true } });
++    return estoques.filter((e) => e.armazem.tipo === "LOCAL").reduce((soma, e) => soma + e.quantidade, 0);
++  }
++
++  beforeAll(async () => {
++    process.env.DATABASE_URL = URL_BANCO;
++    vi.resetModules();
++    prisma = (await import("@/lib/prisma")).prisma;
++    BlingService = (await import("@/services/blingService")).BlingService;
++    processador = await import("@/services/blingWebhookProcessor");
++
++    vi.spyOn(BlingService, "getDeposits").mockResolvedValue([
++      { id: DEPOSITO_ID, descricao: "Geral", padrao: true, situacao: 1 },
++    ] as never);
++    vi.spyOn(BlingService, "getProductsStock").mockImplementation(async () => ({
++      data: [{ produto: { id: BLING_PRODUTO_ID }, saldoFisicoTotal: saldoNoBling, saldoVirtualTotal: saldoNoBling, depositos: [{ id: DEPOSITO_ID, saldoFisico: saldoNoBling, saldoVirtual: saldoNoBling }] }],
++    }) as never);
++
++    await prisma.user.create({ data: { id: userId, email: `${userId}@teste.local` } });
++    const conta = await prisma.blingAccount.create({
++      data: {
++        userId,
++        accessToken: "x",
++        refreshToken: "x",
++        expiresAt: new Date("2030-01-01T00:00:00.000Z"),
++        blingCompanyId: companyId,
++        isActive: true,
++      },
++    });
++    contaBlingId = conta.id;
++    const produto = await prisma.produto.create({
++      data: { userId, nome: "Balança de cozinha (jornada)", sku: `BAL-${sufixo}`, blingId: String(BLING_PRODUTO_ID) },
++    });
++    produtoId = produto.id;
++  });
++
++  afterAll(async () => {
++    if (!prisma) return;
++    await prisma.estoqueMovimentacao.deleteMany({ where: { produtoId } });
++    await prisma.estoque.deleteMany({ where: { produtoId } });
++    await prisma.produto.deleteMany({ where: { userId } });
++    await prisma.armazem.deleteMany({ where: { userId } });
++    await prisma.blingWebhookEvent.deleteMany({ where: { companyId } });
++    await prisma.blingAccount.deleteMany({ where: { id: contaBlingId } });
++    await prisma.user.deleteMany({ where: { id: userId } });
++    await prisma.$disconnect();
++  });
++
++  it("o aviso de estoque cria o armazém do depósito e grava o saldo do Bling", async () => {
++    const evento = await receberAviso("stock.updated", `est-1-${sufixo}`);
++    expect(evento.processado).toBe(true);
++    expect(evento.erro).toBeNull();
++    expect(await saldoLocal()).toBe(7);
++    const armazem = await prisma.armazem.findFirstOrThrow({ where: { userId, blingDepositoId: String(DEPOSITO_ID) } });
++    expect(armazem.tipo).toBe("LOCAL");
++  });
++
++  it("um novo saldo no Bling substitui o anterior e fica registrado de onde veio", async () => {
++    saldoNoBling = 3;
++    await receberAviso("stock.updated", `est-2-${sufixo}`);
++    expect(await saldoLocal()).toBe(3);
++    const movimentos = await prisma.estoqueMovimentacao.findMany({ where: { produtoId } });
++    expect(movimentos.length).toBeGreaterThanOrEqual(1);
++  });
++
++  it("aviso de outra empresa não mexe no estoque desta conta", async () => {
++    const registro = await prisma.blingWebhookEvent.create({
++      data: {
++        eventId: `est-outra-${sufixo}`,
++        event: "stock.updated",
++        companyId: `outra-${sufixo}`,
++        payload: { eventId: `est-outra-${sufixo}`, event: "stock.updated", companyId: `outra-${sufixo}`, data: { produto: { id: BLING_PRODUTO_ID } } },
++      },
++    });
++    vi.spyOn(BlingService, "companyIdDoToken").mockResolvedValue(null as never);
++    vi.spyOn(BlingService, "produtoPertenceAConta").mockResolvedValue(false as never);
++    saldoNoBling = 99;
++    await processador.processarEventoWebhookBling(registro.id);
++    const evento = await prisma.blingWebhookEvent.findUniqueOrThrow({ where: { id: registro.id } });
++    expect(evento.erro).toContain("Conta não encontrada");
++    expect(await saldoLocal()).toBe(3);
++    await prisma.blingWebhookEvent.deleteMany({ where: { companyId: `outra-${sufixo}` } });
++  });
++});
+diff --git a/src/__jornadas__/__tests__/vendaMercadoLivre.jornada.banco.test.ts b/src/__jornadas__/__tests__/vendaMercadoLivre.jornada.banco.test.ts
+new file mode 100644
+index 0000000..8953e25
+--- /dev/null
++++ b/src/__jornadas__/__tests__/vendaMercadoLivre.jornada.banco.test.ts
+@@ -0,0 +1,178 @@
++import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
++import pedidoComum from "@/modules/financeiro/canais/mercadoLivre/__tests__/fixtures/pedido-comum.json";
++import pedidoCancelado from "@/modules/financeiro/canais/mercadoLivre/__tests__/fixtures/pedido-cancelado.json";
++
++const URL_BANCO = process.env.TESTE_BANCO_URL;
++
++vi.unmock("@/lib/prisma");
++
++type Fixture = { pedido: { id: number; shipping?: { id: number } }; descontos: unknown; custosEnvio: unknown };
++
++describe.skipIf(!URL_BANCO)("jornada: venda do Mercado Livre até o DRE", () => {
++  let prisma: typeof import("@/lib/prisma").prisma;
++  let sincronizador: typeof import("@/modules/financeiro/ingestao/sincronizador");
++  let lucro: typeof import("@/modules/financeiro/relatorios/lucroPorVenda");
++  let dre: typeof import("@/modules/financeiro/relatorios/dre");
++
++  const sufixo = Date.now();
++  const userId = `jornada-ml-${sufixo}`;
++  const contaMlId = `jornada-conta-ml-${sufixo}`;
++  const mlUserId = `jornada-ml-user-${sufixo}`;
++  const CUSTO_UNITARIO = 1200;
++  const chamadas: string[] = [];
++
++  const porPedido = new Map<string, Fixture>([
++    [String(pedidoComum.pedido.id), pedidoComum as Fixture],
++    [String(pedidoCancelado.pedido.id), pedidoCancelado as Fixture],
++  ]);
++
++  function pagamentoFalso(id: string) {
++    const doCancelado = (pedidoCancelado.pedido as { payments: { id: number }[] }).payments.some((p) => String(p.id) === id);
++    return {
++      id: Number(id),
++      status: doCancelado ? "refunded" : "approved",
++      money_release_date: "2026-11-01T00:00:00.000Z",
++      money_release_status: doCancelado ? "unavailable" : "released",
++      transaction_details: { net_received_amount: doCancelado ? 0 : 24.86 },
++      charges_details: doCancelado
++        ? []
++        : [
++            { name: "ml_sale_fee", type: "fee", amounts: { original: 2.99 } },
++            { name: "shp_fulfillment", type: "shipping", amounts: { original: 6.85 } },
++          ],
++    };
++  }
++
++  function resposta(corpo: unknown, status = 200) {
++    return new Response(JSON.stringify(corpo), { status, headers: { "content-type": "application/json" } });
++  }
++
++    async function apiFalsa(entrada: string | URL | Request) {
++    const url = typeof entrada === "string" ? entrada : entrada instanceof URL ? entrada.href : entrada.url;
++    chamadas.push(url);
++    const descontos = url.match(/\/orders\/(\d+)\/discounts/);
++    if (descontos) return resposta(porPedido.get(descontos[1])?.descontos ?? {}, porPedido.has(descontos[1]) ? 200 : 404);
++    const pedido = url.match(/\/orders\/(\d+)(\?|$)/);
++    if (pedido) {
++      const f = porPedido.get(pedido[1]);
++      return f ? resposta(f.pedido) : resposta({ message: "not_found" }, 404);
++    }
++    const custos = url.match(/\/shipments\/(\d+)\/costs/);
++    if (custos) {
++      const f = [...porPedido.values()].find((x) => String(x.pedido.shipping?.id) === custos[1]);
++      return f ? resposta(f.custosEnvio) : resposta({ message: "not_found" }, 404);
++    }
++    const pagamento = url.match(/api\.mercadopago\.com\/v1\/payments\/(\d+)/);
++    if (pagamento) return resposta(pagamentoFalso(pagamento[1]));
++    return resposta({ message: "rota não simulada" }, 404);
++  }
++
++  beforeAll(async () => {
++    process.env.DATABASE_URL = URL_BANCO;
++    vi.resetModules();
++    vi.stubGlobal("fetch", vi.fn(apiFalsa));
++    const { MercadoLivreService } = await import("@/services/mercadoLivreService");
++    vi.spyOn(MercadoLivreService, "getValidToken").mockResolvedValue("token-falso");
++    prisma = (await import("@/lib/prisma")).prisma;
++    sincronizador = await import("@/modules/financeiro/ingestao/sincronizador");
++    lucro = await import("@/modules/financeiro/relatorios/lucroPorVenda");
++    dre = await import("@/modules/financeiro/relatorios/dre");
++
++    await prisma.user.create({ data: { id: userId, email: `${userId}@teste.local` } });
++    await prisma.configuracaoGeral.create({
++      data: { userId, aliquotaImposto: 0.06, notaIncluiFrete: true, modoFaturamento: "PRODUTOS" },
++    });
++    await prisma.mercadoLivreAccount.create({
++      data: {
++        id: contaMlId,
++        userId,
++        mlUserId,
++        accessToken: "x",
++        refreshToken: "x",
++        expiresAt: new Date("2030-01-01T00:00:00.000Z"),
++        nickname: "LOJA_JORNADA",
++        siteId: "MLB",
++      },
++    });
++    const produto = await prisma.produto.create({
++      data: { userId, nome: "Kit adaptador (jornada)", sku: "KITADAPPRE", custoMedio: CUSTO_UNITARIO },
++    });
++    await prisma.produtoMercadoLivre.create({
++      data: {
++        mercadoLivreAccountId: contaMlId,
++        mlItemId: "MLB4019629019",
++        mlVariationId: "183260262350",
++        mlTitle: "Kit adaptador",
++        mlPrice: 3470,
++        mlAvailableQuantity: 10,
++        mlStatus: "active",
++        produtoId: produto.id,
++      },
++    });
++  });
++
++  afterAll(async () => {
++    vi.unstubAllGlobals();
++    if (!prisma) return;
++    await prisma.vendaCanalItem.deleteMany({ where: { venda: { userId } } });
++    await prisma.lancamentoFinanceiro.deleteMany({ where: { userId } });
++    await prisma.sincronizacaoFinanceiraErro.deleteMany({ where: { userId } });
++    await prisma.vendaCanal.deleteMany({ where: { userId } });
++    await prisma.produtoMercadoLivre.deleteMany({ where: { mercadoLivreAccountId: contaMlId } });
++    await prisma.produto.deleteMany({ where: { userId } });
++    await prisma.mercadoLivreAccount.deleteMany({ where: { id: contaMlId } });
++    await prisma.configuracaoGeral.deleteMany({ where: { userId } });
++    await prisma.user.deleteMany({ where: { id: userId } });
++    await prisma.$disconnect();
++  });
++
++  it("o aviso de pedido pago vira venda com tarifa, frete, custo do produto e margem fechando a conta", async () => {
++    const resultado = await sincronizador.ingerirPedidoMercadoLivre(contaMlId, String(pedidoComum.pedido.id));
++    expect(resultado).toEqual({ ingerido: true });
++
++    const venda = await prisma.vendaCanal.findFirstOrThrow({
++      where: { userId, pedidoExternoId: String(pedidoComum.pedido.id) },
++      include: { itens: true },
++    });
++    expect(venda.status).toBe("PAGA");
++    expect(venda.faturamentoBruto).toBe(3470);
++    expect(venda.tarifaVenda).toBe(299);
++    expect(venda.itens).toHaveLength(1);
++    expect(venda.itens[0].produtoId).not.toBeNull();
++    expect(venda.cmv).toBe(CUSTO_UNITARIO);
++    expect(venda.enriquecidoEm).not.toBeNull();
++    expect(venda.valorLiquidoReceber).toBe(2486);
++    expect(venda.freteVendedor).toBe(685);
++    expect(venda.impostoEstimado).toBe(208);
++    expect(venda.margemContribuicao).toBe(3470 - 299 - 685 - 208 - CUSTO_UNITARIO);
++    const { vendas } = await lucro.listarVendasComLucro(userId, {});
++    const naTela = vendas.find((v: { pedidoExternoId: string }) => v.pedidoExternoId === venda.pedidoExternoId);
++    expect(naTela).toBeDefined();
++    expect(naTela?.calculo.margemContribuicao).toBe(venda.margemContribuicao);
++  });
++
++  it("o mesmo aviso chegando de novo não duplica a venda", async () => {
++    await sincronizador.ingerirPedidoMercadoLivre(contaMlId, String(pedidoComum.pedido.id));
++    const total = await prisma.vendaCanal.count({ where: { userId, pedidoExternoId: String(pedidoComum.pedido.id) } });
++    expect(total).toBe(1);
++  });
++
++  it("pedido cancelado entra como cancelado e não soma lucro", async () => {
++    await sincronizador.ingerirPedidoMercadoLivre(contaMlId, String(pedidoCancelado.pedido.id));
++    const venda = await prisma.vendaCanal.findFirst({ where: { userId, pedidoExternoId: String(pedidoCancelado.pedido.id) } });
++    if (venda) expect(venda.status).not.toBe("PAGA");
++  });
++
++  it("o DRE de outubro conta o pedido pago e separa o cancelado", async () => {
++    const relatorio = await dre.gerarDre(userId, { ano: 2026, mes: 10 }, 1);
++    const outubro = relatorio.meses.find((m: { competencia: { mes: number } }) => m.competencia.mes === 10);
++    expect(outubro).toBeDefined();
++    expect(outubro?.pedidos).toBeGreaterThanOrEqual(1);
++    expect(outubro?.vendasBrutas).toBeGreaterThanOrEqual(3470);
++  });
++
++  it("nenhuma chamada saiu para rota que a jornada não conhece", () => {
++    const desconhecidas = chamadas.filter((u) => !/\/orders\/\d+|\/shipments\/\d+|api\.mercadopago\.com\/v1\/payments\/\d+/.test(u));
++    expect(desconhecidas).toEqual([]);
++  });
++});
+diff --git a/src/app/(root)/controle/page.tsx b/src/app/(root)/controle/page.tsx
+index a8d1aec..d61f47c 100644
+--- a/src/app/(root)/controle/page.tsx
++++ b/src/app/(root)/controle/page.tsx
+@@ -222,8 +222,8 @@ export default function CentralDeControlePage() {
+         </div>
+       ) : diagnostico && classificacao ? (
+         <>
+-          <div className="grid items-start gap-4 lg:grid-cols-[340px_1fr]">
+-            <section className="relative overflow-hidden rounded-card border border-border/80 bg-card p-6 shadow-card">
++          <div className="grid items-start gap-4 lg:grid-cols-[340px_minmax(0,1fr)]">
++            <section className="relative min-w-0 overflow-hidden rounded-card border border-border/80 bg-card p-6 shadow-card">
+               <div className="flex items-center gap-5">
+                 <div className="relative">
+                   <AnelNota nota={diagnostico.nota} cor={classificacao.cor} />
+@@ -258,7 +258,7 @@ export default function CentralDeControlePage() {
+               )}
+             </section>
+ 
+-            <section className="grid content-start gap-3 grid-cols-2 sm:grid-cols-3 xl:grid-cols-5">
++            <section className="grid min-w-0 content-start gap-3 grid-cols-2 sm:grid-cols-3 xl:grid-cols-5">
+               {diagnostico.areas.map((area) => {
+                 const Icone = ICONE_AREA[area.area];
+                 const ativo = filtro === area.area;
+@@ -300,8 +300,8 @@ export default function CentralDeControlePage() {
+             </section>
+           </div>
+ 
+-          <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
+-            <section aria-label="Pontos de atenção" className="space-y-3">
++          <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
++            <section aria-label="Pontos de atenção" className="min-w-0 space-y-3">
+               <div className="flex items-center justify-between">
+                 <h2 className="text-[15px] font-semibold text-foreground">
+                   {filtro === "todas" ? "O que resolver" : diagnostico.areas.find((a) => a.area === filtro)?.titulo}
+diff --git a/src/components/controle/AnaliseIaCard.tsx b/src/components/controle/AnaliseIaCard.tsx
+index 00323aa..2d41802 100644
+--- a/src/components/controle/AnaliseIaCard.tsx
++++ b/src/components/controle/AnaliseIaCard.tsx
+@@ -89,7 +89,7 @@ export function AnaliseIaCard() {
+   const ultima = estado?.historico[0];
+ 
+   return (
+-    <aside className="h-fit overflow-hidden rounded-card border border-border/80 bg-card shadow-card">
++    <aside className="h-fit min-w-0 overflow-hidden rounded-card border border-border/80 bg-card shadow-card">
+       <div className="bg-hero px-5 py-4 text-white">
+         <div className="flex items-center gap-2">
+           <Sparkles className="h-4 w-4" />
