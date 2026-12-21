@@ -304,3 +304,190 @@ O que os números crus de "depois" ainda contam:
 - **Textos em maiúsculas de título** ("Pedidos Pendentes", "Registrar Nova Saída") ficaram, porque a regra deste ciclo é não mudar texto de tela. O que saiu foi só o `uppercase` de CSS.
 - **768 de largura** não está entre os tamanhos do e2e (1440, 1366 e 390). A rolagem lateral nessa largura foi pega pelas capturas, não pelo teste.
 - **Ambiente:** no meio da prova o Postgres descartável (porta 5434) estava desligado. Ele foi parado às 17:54, fora dos scripts desta sessão. Foram recriados os diretórios que o macOS apaga e o banco subiu de novo, sem perda. A primeira rodada do e2e falhou por isso, e a segunda é a que vale.
+
+## Oferta: estoque, lucro e uma equipe de IA
+
+Ramo `ciclo-24-oferta`, em 21/12/2026, a partir de `539aefe`. Sem deploy e sem mexer em variável de produção.
+
+**Objetivo.** A comunicação do produto passa a ser "Estoque, lucro e uma equipe de IA para a sua loja do Mercado Livre. A partir de R$ X por mês.", com X lido do preço mensal da configuração comercial. Preço, crédito, cobrança e regra de negócio ficam como estavam.
+
+### Como liga
+
+Uma variável nova, `EQUIPE_IA_DEGUSTACAO_GERAL`, desligada por padrão. Quem liga é o Lucas.
+
+| Estado | Quem entra na Equipe IA | Site | App |
+|---|---|---|---|
+| Desligada (padrão) | só as contas da lista, como hoje | igual a hoje | texto novo só para quem já tem a Equipe IA |
+| Ligada | toda conta com assinatura ativa | frase nova, preço, três frentes, equipe incluída | texto novo para todos |
+
+- Ligada, a variável não passa por cima de `EQUIPE_IA`, do interruptor do admin, da assinatura ativa nem da tabela de preço do modelo. Ela só troca a pergunta "a conta está na lista?" por "sim".
+- O site (painel da entrada, `/planos`, vitrine, título da aba, manifesto) olha só o ambiente: `EQUIPE_IA` e `EQUIPE_IA_DEGUSTACAO_GERAL` ligadas.
+- Dentro do app o texto segue a conta: aparece para quem teria a Equipe IA com o Skubo em dia. Por isso a loja do dono, que já está na lista, vê o texto novo no app antes de a variável ser ligada.
+- Login, cadastro e esqueci a senha são páginas estáticas. A variável é lida no build, então ligar pede um deploy novo depois de gravar a variável.
+- Admin › Equipe IA › Prontidão ganhou a linha "EQUIPE_IA_DEGUSTACAO_GERAL", para conferir o estado sem abrir a Vercel.
+
+### Decisões
+
+1. **Não existe página inicial pública.** `/` manda quem não entrou para `/login`. A primeira tela pública é o painel ao lado do login e do cadastro, mais `/planos`. Título, subtítulo e os três blocos entraram nos dois. Uma página inicial própria seria tela nova e mudança de rota, fora deste pedido.
+2. **No celular o painel da entrada não aparece.** A frase e o preço entram numa linha sob o título do formulário, só abaixo de 1024 de largura.
+3. **O preço na tela de entrada.** As três telas estáticas guardam o preço do build. Gravar a configuração comercial no admin (preços ou planos da Equipe IA) agora refaz essas telas (`revalidarPaginasDaOferta`). Isso também conserta um atraso que já existia: os dias de teste do login ficavam com o valor do build.
+4. **O passo de boas-vindas é um slide do tour.** O tour de primeiro acesso ganhou o segundo passo, com quem vem na assinatura, os créditos do mês e quanto gasta uma resposta e um pedido ao Kubo. Sem a Equipe IA o tour fica com os seis passos de antes.
+5. **Aviso de crédito acabando.** A Sala passa a mostrar, a partir de 80% do ciclo, quanto resta e o atalho "Ver planos". As duas notificações (da Equipe IA e do Skubo IA) dizem o caminho de Planos no texto. O aviso de crédito zerado trocou "Ver pacotes" por "Ver planos", que é o nome da tela.
+6. **Manual e perguntas frequentes** são texto fixo e não seguem a variável. Saiu "chegando às lojas aos poucos" e entrou uma frase que vale nos dois estados.
+7. **Página pública da Nina.** Dizia "a cada 15 minutos". A rotina roda nos minutos 0 e 30 desde 20/12, então a frase estava errada e era promessa de prazo. Ficou sem intervalo.
+8. **Painel da entrada em tela baixa.** A frase nova é mais longa que a antiga. Com a oferta, o título fica em 28 quando a tela tem menos de 800 de altura, e o escritório se ajusta à altura que sobra. Sem a oferta o painel é exatamente o de antes.
+
+### Levantamento
+
+Textos que falavam só de estoque, ou de estoque e lucro sem a equipe:
+
+| Onde | Texto |
+|---|---|
+| `src/app/layout.tsx` (título e Open Graph) | Skubo: estoque, reposição e lucro para quem vende no Mercado Livre |
+| `src/app/layout.tsx` (descrição) | Estoque e reposição para quem vende no Mercado Livre. Controle multi-armazém, kits, pedidos de compra e sincronização com o Mercado Livre. |
+| `src/app/layout.tsx` (descrição do Open Graph) | O estoque e o lucro da sua loja, num cubo só. |
+| `src/app/manifest.ts` | Estoque, reposição e resultado de quem vende no Mercado Livre. |
+| `src/app/(publico)/planos/page.tsx` (descrição) | Estoque, reposição e lucro do Mercado Livre e do Bling num lugar só. Teste grátis, sem cartão. |
+| `src/components/entrada/PainelDaEntrada.tsx` | título "O estoque e o lucro da sua loja, num cubo só." e três provas sem a equipe |
+| `src/app/(auth)/register/FormularioDeCadastro.tsx` | Comece a controlar seu estoque em minutos. |
+| `src/modules/comercial/configuracao.ts` (`textosOferta`) | título, subtítulo e cinco benefícios de `/planos` e `/assinatura`, sem a equipe |
+| `src/modules/onboarding/tourSlides.ts` | primeiro passo: "O estoque e o lucro da sua loja, num cubo só" |
+| `src/app/(root)/comecar/page.tsx` | "O que você ganha", quatro itens, nenhum da equipe |
+| `src/modules/email/automacoes.ts` | boas-vindas e os outros e-mails de ciclo de vida |
+| `src/modules/email/modelos/convite-equipe.ts` | O Skubo junta estoque, reposição e lucro do Mercado Livre e do Bling num lugar só. |
+| `docs/juridico/termos.md` | O Skubo é um sistema on-line de gestão de estoque, reposição e lucro |
+| instruções para o modelo (`ia/prompts/assistente.ts`, `agente/ajuda.ts`, `controle/analiseIa.ts`, `email/gerarComIa.ts`) | "sistema de estoque, reposição e financeiro" |
+
+Textos que tratavam a Equipe IA como lista de espera, ou como coisa à parte:
+
+| Onde | Texto |
+|---|---|
+| `src/modules/equipeIa/acesso.ts` | A Equipe IA está em teste com lojas convidadas. Sua loja entra na lista em breve. |
+| `src/components/equipeIa/vitrine/Vitrine.tsx` | A Equipe IA está sendo liberada aos poucos para as lojas do Skubo. O resto do Skubo você usa desde o primeiro dia. |
+| `src/components/equipeIa/vitrine/Vitrine.tsx` | A Equipe IA é contratada à parte da assinatura do Skubo. |
+| `src/app/(publico)/planos/page.tsx` | a seção Equipe IA só aparecia com "liberar todas" no admin, e dizia "Contratação dentro do Skubo, além da assinatura." |
+| `src/app/(root)/ajuda/manual/page.tsx`, `docs/MANUAL-DO-USUARIO.md` | A Equipe IA está chegando às lojas aos poucos: se o menu não aparece, ela ainda não foi liberada para a sua. |
+| `docs/ajuda/perguntas-frequentes.md` | Ela está chegando às lojas aos poucos. Quando for liberada para a sua, o menu ganha a seção Equipe IA. |
+
+Valor escrito à mão em tela tocada:
+
+| Onde | Texto |
+|---|---|
+| `src/app/(publico)/planos/page.tsx` | "(cada pergunta usa 5)" |
+| `src/modules/equipeIa/vitrine.ts` | "A cada 15 minutos confere as perguntas sem resposta" |
+
+### Antes e depois
+
+"Depois" é o que aparece com a oferta ligada. Onde a coluna "Sem a oferta" diz "igual a antes", a tela não muda enquanto a variável estiver desligada. Os valores em itálico são lidos da configuração comercial; os números abaixo são os do padrão de hoje.
+
+| Tela | Antes | Depois | Sem a oferta |
+|---|---|---|---|
+| Título da aba e Open Graph | Skubo: estoque, reposição e lucro para quem vende no Mercado Livre | Skubo: estoque, lucro e uma equipe de IA para a sua loja do Mercado Livre | igual a antes |
+| Descrição do site | Estoque e reposição para quem vende no Mercado Livre. Controle multi-armazém, kits, pedidos de compra e sincronização com o Mercado Livre. | Veja o que vai faltar, quanto sobra em cada venda e conte com uma equipe de IA que espera a sua aprovação. | igual a antes |
+| Descrição do Open Graph | O estoque e o lucro da sua loja, num cubo só. | Estoque, lucro e uma equipe de IA para a sua loja do Mercado Livre. | igual a antes |
+| Manifesto do app | Estoque, reposição e resultado de quem vende no Mercado Livre. | Estoque, lucro e uma equipe de IA para a sua loja do Mercado Livre. | igual a antes |
+| Painel da entrada, título | O estoque e o lucro da sua loja, num cubo só. | Estoque, lucro e uma equipe de IA para a sua loja do Mercado Livre. | igual a antes |
+| Painel da entrada, subtítulo | não havia | A partir de *R$ 37,90* por mês. | não aparece |
+| Painel da entrada, bloco 1 | Mercado Livre e Bling sincronizados com o estoque local | O que vai faltar, antes da próxima compra chegar | igual a antes |
+| Painel da entrada, bloco 2 | Custo médio por entrada e lucro de verdade em cada venda | Quanto sobra em cada venda, com tarifa, frete e imposto | igual a antes |
+| Painel da entrada, bloco 3 | Reposição projetada sobre a venda real | *Kubo e Nina* na sua equipe de IA, esperando o seu ok | igual a antes |
+| Login, sob o título | Estoque, lucro e equipe de IA para quem vende no Mercado Livre. | no celular: Estoque, lucro e uma equipe de IA para a sua loja do Mercado Livre. A partir de *R$ 37,90* por mês. Em tela larga a frase fica só no painel. | igual a antes |
+| Cadastro, sob o título | *7* dias grátis, sem cartão. Comece a controlar seu estoque em minutos. | *7* dias grátis, sem cartão. A partir de *R$ 37,90* por mês. No celular, uma linha antes com a frase do produto. | igual a antes |
+| `/planos`, descrição da página | Estoque, reposição e lucro do Mercado Livre e do Bling num lugar só. Teste grátis, sem cartão. | Estoque, lucro e uma equipe de IA para a sua loja do Mercado Livre. A partir de *R$ 37,90* por mês. Teste grátis, sem cartão. | igual a antes |
+| `/planos`, título | o título da configuração ("Escolha o plano da sua loja") | Estoque, lucro e uma equipe de IA para a sua loja do Mercado Livre. O título da configuração desce para cima dos cartões dos planos. | igual a antes |
+| `/planos`, sob o título | o subtítulo da configuração | A partir de *R$ 37,90* por mês. E, embaixo, o subtítulo da configuração. | igual a antes |
+| `/planos`, três blocos | não havia | "O que vai faltar": A Reposição mostra o que acaba antes da próxima compra chegar, contando o estoque local, o Full e os pedidos em aberto. "Quanto sobra": O lucro de cada venda, já com tarifa, frete, imposto e o custo do produto. "Uma equipe de IA que espera o seu ok": *Kubo e Nina* já vêm na assinatura. O trabalho fica pronto e nada vai para o comprador sem passar por você ou pelo limite que você definiu. | não aparecem |
+| `/planos`, cartões Mensal e Anual | só os preços | mais a linha "*Kubo e Nina* incluídos, com *30* créditos por mês" | igual a antes |
+| `/planos`, Skubo IA | (cada pergunta usa 5) | (cada pergunta usa *5*), lido de `iaPesoPorRecurso.CHAT` | o mesmo, nos dois estados |
+| `/planos`, seção da Equipe IA | título "Equipe IA", só com "liberar todas" no admin. Texto: Agentes que respondem perguntas e organizam o trabalho da loja no Mercado Livre, dentro dos limites que você define. | título "Passo seguinte: os planos da Equipe IA". Texto: *Kubo e Nina* já vêm na assinatura. Os outros *5* agentes entram nos planos da Equipe IA. | igual a antes |
+| `/planos`, rodapé da seção | Contratação dentro do Skubo, além da assinatura. | Os planos da Equipe IA são contratados dentro do Skubo e somam à assinatura. | igual a antes |
+| Vitrine, sob os botões | não havia | *Kubo e Nina* já vêm na assinatura do Skubo, com *30* créditos por mês. A partir de *R$ 37,90* por mês. Os outros *5* agentes entram nos planos da Equipe IA. | não aparece |
+| Vitrine, aviso de liberação | A Equipe IA está sendo liberada aos poucos para as lojas do Skubo. O resto do Skubo você usa desde o primeiro dia. | não aparece | igual a antes |
+| Vitrine, planos | A Equipe IA é contratada à parte da assinatura do Skubo. | *Kubo e Nina* já vêm na assinatura do Skubo, com *30* créditos por mês. Os planos abaixo aumentam a equipe e os créditos. | igual a antes |
+| Vitrine, página da Nina | A cada 15 minutos confere as perguntas sem resposta e as mensagens de pós-venda. Quando o Mercado Livre avisa uma pergunta nova, começa na hora. | Confere as perguntas sem resposta e as mensagens de pós-venda ao longo do dia. Quando o Mercado Livre avisa uma pergunta nova, ela entra na fila da Nina. | o mesmo, nos dois estados |
+
+Dentro do app, "com a equipe" quer dizer conta que teria a Equipe IA com o Skubo em dia:
+
+| Tela | Antes | Com a equipe | Sem a equipe |
+|---|---|---|---|
+| Assinatura, cartões Mensal e Anual | só os preços | mais a linha "*Kubo e Nina* incluídos, com *30* créditos por mês" | igual a antes |
+| Assinatura, abaixo dos planos | não havia | Os outros *5* agentes entram nos planos da Equipe IA. Ver os planos da Equipe IA (abre `/equipe-ia/planos`; com o teste vencido abre a vitrine). Com a assinatura já ativa, a linha começa com "Sua assinatura traz *Kubo e Nina* incluídos, com *30* créditos por mês." | não aparece |
+| Planos da Equipe IA, "Seu plano agora" | Degustação: 30 créditos por mês incluídos no Skubo. | Degustação: *Kubo e Nina* incluídos na assinatura do Skubo, com *30* créditos por mês. | a tela não abre |
+| Tour, passo 1 | O estoque e o lucro da sua loja, num cubo só | Estoque, lucro e uma equipe de IA para a sua loja do Mercado Livre | igual a antes |
+| Tour, passo 2 (novo) | não havia | *Kubo e Nina* já fazem parte da sua assinatura. A equipe de IA deixa o trabalho pronto e espera o seu ok: nada vai para o comprador sem passar por você. São *30* créditos por mês: uma resposta gasta *1* crédito e um pedido ao Kubo gasta *5* créditos. Para começar, abra Equipe IA no menu. | não aparece |
+| Configurar minha loja, "O que você ganha" | quatro itens | mais "*Kubo e Nina* incluídos, com *30* créditos por mês.", com link para a Sala | igual a antes |
+| Sala, medidor de créditos | "24 de 30 créditos usados" | a partir de 80%: a barra muda de cor e aparece "Restam *6* créditos neste ciclo. Ver planos" | a tela não abre |
+| Sala, créditos zerados | botão "Ver pacotes" | botão "Ver planos" | a tela não abre |
+| Notificação, 80% dos créditos da equipe | Foram 24 de 30 créditos neste ciclo. Nada é cobrado a mais sem você pedir. | Foram 24 de 30 créditos neste ciclo. Quando acabam, a equipe avisa e para: nada é cobrado a mais. Em Planos dá para aumentar a equipe ou comprar um pacote. | não é criada |
+| Notificação, créditos da equipe zerados | As perguntas continuam chegando para você em Aprovações. Nada é cobrado a mais: compre um pacote ou troque de plano para a equipe voltar. | As perguntas continuam chegando para você em Aprovações. Nada é cobrado a mais. Em Planos dá para trocar de plano ou comprar um pacote para a equipe voltar. | não é criada |
+| Notificação, créditos do Skubo IA acabando | Garanta mais créditos para não ficar sem resposta. Abre `/ia`. | Em Planos dá para comprar um pacote ou aumentar a equipe antes de acabar. Abre `/equipe-ia/planos`. | igual a antes |
+| Notificação, créditos do Skubo IA zerados | Compre um pacote para continuar perguntando. Abre `/ia`. | Em Planos dá para comprar um pacote ou aumentar a equipe para continuar. Abre `/equipe-ia/planos`. | igual a antes |
+| Manual, Equipe IA | A Equipe IA está chegando às lojas aos poucos: se o menu não aparece, ela ainda não foi liberada para a sua. | Se o menu não aparece, a Equipe IA ainda não está liberada para a sua loja. | o mesmo, nos dois estados |
+| Perguntas frequentes | Ela está chegando às lojas aos poucos. Quando for liberada para a sua, o menu ganha a seção Equipe IA. A assinatura do Skubo precisa estar ativa. | A seção Equipe IA aparece no menu quando ela está liberada para a sua loja. A assinatura do Skubo precisa estar ativa. | o mesmo, nos dois estados |
+
+### De onde vem cada valor
+
+| Valor na tela | Fonte |
+|---|---|
+| R$ 37,90 | `precoMensalCentavos` da configuração comercial |
+| Kubo e Nina | plano com `incluido: true` da oferta da Equipe IA, pelos agentes do plano |
+| 30 créditos por mês | `creditosMes` desse plano |
+| os outros 5 agentes | sete agentes menos os do plano incluído |
+| 1 crédito por resposta, 5 por pedido ao Kubo | `gastoPorTrabalho.resposta` e `.ordem` da oferta |
+| 5 créditos por pergunta ao Skubo IA | `iaPesoPorRecurso.CHAT` |
+| 7 dias grátis | `diasTeste` |
+
+`comercial/__tests__/comunicacao.test.ts` varre `src` e falha se "37,90" ou "30 créditos" aparecer escrito num arquivo de tela ou de módulo.
+
+### O que a comunicação não promete
+
+Conferido por teste (`comunicacao.test.ts`) em todo texto novo: nada de resultado em vendas ou lucro, de tempo de resposta, de IA mudando preço ou campanha sem a pessoa, de parceria oficial com o Mercado Livre, de outro marketplace, nem dos sete agentes dentro da assinatura. A vitrine e `/planos` dizem quantos agentes ficam para os planos da Equipe IA logo ao lado de quem já vem. Duda e Téo seguem com "Por enquanto só sugere. Quem muda é você." na vitrine.
+
+Duas frases antigas continuam e ficam para o Lucas decidir, porque falam de quando o trabalho começa, não de quando a resposta sai: "O aviso do Mercado Livre chega ao Skubo na hora, de dia ou de madrugada." (vitrine) e "monta o dossiê na hora" (página do Caio).
+
+### Listado e não mexido
+
+- **E-mails de ciclo de vida** (`AUTOMACOES_PADRAO`): os textos vivem na tabela `AutomacaoEmail` e são editados no admin. Mudar o padrão no código não chega a um banco que já tem as linhas, e o texto do banco não segue a variável. Sugestão para o e-mail de boas-vindas, para colar no admin depois de ligar a variável: trocar o último parágrafo por "O Kubo e a Nina já vêm na sua assinatura, com créditos todo mês. Para ligar, abra Equipe IA no menu."
+- **Convite para a equipe** (`convite-equipe.ts`): é enviado para quem ainda não tem conta, sem saber se a loja tem a Equipe IA.
+- **Termos de uso**: mudar o texto mexe na versão que o cliente aceitou.
+- **Instruções para o modelo**: descrevem o sistema para a IA. Mudança ali pede as avaliações (`avaliar:agente`, `avaliar:equipe`).
+- **`textosOferta` da configuração comercial**: título, subtítulo e benefícios de `/planos` e `/assinatura` são do admin. Se quiser um benefício da equipe na lista, é em Admin › Preços, e vale nos dois estados.
+- **Sala, primeira visita** (`PaineisDaSala.tsx`): "Você ganha 60 créditos de teste por 7 dias." está escrito à mão. Fora do pedido.
+- **"A Equipe IA está em teste com lojas convidadas."** (`acesso.ts`): continua sendo a verdade com a variável desligada. Ligada, ninguém vê.
+
+### Prova
+
+Tudo rodou no worktree `estoque-api-1-oferta`, com banco descartável próprio (`skubo_oferta` e `skubo_oferta_teste`, na porta 5434) e servidor na porta 3210, para não cruzar com as outras sessões.
+
+| O quê | Resultado |
+|---|---|
+| `npx tsc --noEmit` | sem erro |
+| `npm run lint` | sem aviso |
+| `npm test`, com `TESTE_BANCO_URL` | 326 arquivos e 2.171 testes, todos passando |
+| e2e completo, build e servidor com a variável desligada | 142 passaram, 0 falharam, 74 pulados de propósito (testes de um tamanho só, o áudio do Kubo e o bloco da variável ligada). Rodou duas vezes, a segunda sobre o código final |
+| e2e completo, build e servidor com a variável ligada | 151 passaram na primeira rodada e 2 falharam, os dois no spec novo e por defeito do próprio teste (ver abaixo). Nenhum teste antigo falhou com a variável ligada |
+| `17-oferta-com-equipe` e `13-sem-rolagem-lateral`, variável ligada, sobre o código final | 27 passaram, 0 falharam, 15 pulados de propósito |
+| Capturas | 72, em 1440 × 900, 1366 × 680 e 390 × 844, claro e escuro, com a variável ligada: login, cadastro, `/planos`, vitrine, Configurar minha loja, tour, Assinatura (ativa e vencida), planos da Equipe IA e a Sala com 80% dos créditos usados. Ficam fora do git |
+
+**Testes novos.** `acesso.test.ts` (a variável, o site e a conta), `incluido.test.ts` (quem vem e com quantos créditos), `comunicacao.test.ts` (a frase, as frentes, o que não promete, nenhum valor escrito à mão, o passo do tour), `ofertaComEquipe.test.ts`, `avisoDeCreditos.test.ts`, `revalidarOferta.test.ts` (toda rota que grava a configuração refaz as telas de entrada), mais casos em `consumo.test.ts` e `vitrine.test.ts`. O e2e `17-oferta-com-equipe` tem um bloco para cada estado da variável.
+
+**O que a prova pegou e foi corrigido:**
+
+- No painel da entrada em 1366 × 680, o escritório passava por cima do preço e dos blocos, porque o título novo ocupa mais linhas. Entrou a decisão 8.
+- Dois testes do spec novo falharam na primeira rodada com a variável ligada. Um lia a configuração antes de o login do admin terminar; o outro quebrava quando o login da conta vencida era redirecionado no meio da navegação. Os dois eram defeito do teste e passaram depois do ajuste.
+- O preço trocado no admin não chegava ao login, que é estático. O teste "preço novo no admin chega à tela de entrada sem novo build" cobre a correção.
+
+**O que não foi provado:**
+
+- Nada rodou contra a produção. A variável não foi criada na Vercel.
+- O aviso de 80% na Sala foi conferido por teste unitário e por captura com dado posto à mão no banco descartável, não por um e2e.
+- As notificações de crédito foram conferidas por teste unitário. Não há e2e que gaste créditos até a faixa de aviso.
+- Os e-mails não mudaram, então não há prova deles.
+
+### O que fica com o Lucas
+
+1. **Ligar.** Gravar `EQUIPE_IA_DEGUSTACAO_GERAL=1` na produção e publicar de novo a partir do último commit (as telas de entrada leem a variável no build). Antes disso nada muda para quem não está na lista.
+2. **Custo ao ligar.** Toda loja com assinatura ativa passa a poder ligar a Nina. Pela oferta padrão, cada loja que liga recebe o teste de 7 dias com 60 créditos e depois 30 créditos por mês. O teto de custo por loja segue o da oferta, 4,5 centavos por crédito do ciclo: até R$ 4,05 no mês do teste (os 60 do teste mais os 30 incluídos entram na conta do teto) e R$ 1,35 por mês depois. O disjuntor da plataforma continua em R$ 50 por dia e R$ 500 por mês, que são os padrões do código. `EQUIPE_IA_ESCRITA` segue desligada: nada vai ao Mercado Livre.
+3. **E-mails.** Trocar no admin o texto de boas-vindas, se quiser que ele fale do Kubo e da Nina (sugestão em "Listado e não mexido").
+4. **Uma página inicial própria.** Hoje quem chega em `www.skuboapp.com` cai no login. A frase nova está no painel ao lado. Se quiser uma página de venda antes do login, é um trabalho à parte, com esboço em duas direções primeiro.
+5. **As duas frases com "na hora"** da vitrine, que ficaram como estavam.
