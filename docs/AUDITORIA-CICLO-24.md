@@ -491,3 +491,46 @@ Tudo rodou no worktree `estoque-api-1-oferta`, com banco descartável próprio (
 3. **E-mails.** Trocar no admin o texto de boas-vindas, se quiser que ele fale do Kubo e da Nina (sugestão em "Listado e não mexido").
 4. **Uma página inicial própria.** Hoje quem chega em `www.skuboapp.com` cai no login. A frase nova está no painel ao lado. Se quiser uma página de venda antes do login, é um trabalho à parte, com esboço em duas direções primeiro.
 5. **As duas frases com "na hora"** da vitrine, que ficaram como estavam.
+
+## Teste com cartão e oferta nova
+
+Ramo `ciclo-24-oferta`, em 21/12/2026, sobre `721ea33`. Duas decisões do Lucas:
+
+- **A.** O teste grátis de 7 dias pede cartão. Nenhum lugar do produto diz "sem cartão".
+- **B.** A comunicação é "Estoque, lucro e uma equipe de IA para a sua loja do Mercado Livre. A partir de R$ 37,90 por mês.", com o preço lido da configuração comercial.
+
+Sem deploy e sem mexer em variável de produção.
+
+### Etapa 1: levantamento
+
+**Onde o produto dizia "sem cartão".** Fora daqui ficam "cartão" no sentido de bloco da tela, os cartões da loja no Financeiro, os planos de ciclos antigos e as tabelas desta auditoria.
+
+| Onde aparece | Arquivo | Texto |
+|---|---|---|
+| Login e cadastro, sob o título | `src/components/entrada/diasDeTeste.ts:13` (`fraseDoTeste`) | *7* dias grátis, sem cartão. |
+| `/planos`, descrição da página (com e sem a oferta) | `src/app/(publico)/planos/page.tsx:23` | ... Teste grátis, sem cartão. |
+| `/planos` e `/assinatura`, subtítulo (padrão do código) | `src/modules/comercial/configuracao.ts:123` | 7 dias grátis, sem cartão. Depois, escolha como quer continuar. |
+| `/planos` e `/assinatura`, subtítulo (gravado no banco) | `prisma/migrations/20261108090200_ciclo16_fase1_comercial/migration.sql:124` | o mesmo texto, na versão 1 da configuração comercial |
+| Manual dentro do app | `src/app/(root)/ajuda/manual/page.tsx:361` | Toda loja começa com 7 dias grátis, sem cartão. |
+| Manual, origem (também base do Kubo e da Equipe IA) | `docs/MANUAL-DO-USUARIO.md:164` | o mesmo |
+| Perguntas frequentes (base do Kubo e da Equipe IA) | `docs/ajuda/perguntas-frequentes.md:156` | Toda loja começa com 7 dias grátis, sem cartão. |
+| Termos de uso | `docs/juridico/termos.md:22` | Toda loja nova tem um período de teste grátis, sem cartão. |
+
+**Como o teste funcionava.**
+
+- **Cadastro:** não pede cartão. `criarAssinaturaDaConta` (`conta/situacao.ts`) cria a `Subscription` em `TRIALING`, com o fim do teste em agora mais `diasTeste` da configuração comercial (7). A indicação pode somar `diasTesteExtra`.
+- **Provedor:** Mercado Pago, assinatura recorrente (Preapproval). Em `/assinatura`, `POST /api/mercadopago/subscribe` chama `MercadoPagoService.createPreapproval` (`POST /preapproval`, `status: "pending"`, `auto_recurring`) e manda a pessoa para o `init_point`. O cartão é digitado no Mercado Pago; o Skubo guarda só `mpPreapprovalId` e o e-mail do pagador.
+- **Primeira cobrança:** quem assina durante o teste ganha `start_date` igual ao fim do teste, e o Mercado Pago cobra nesse dia. Quem assina depois é cobrado na hora. O valor é o da primeira cobrança do plano (`precoDoPlano`, com o desconto do primeiro mês ou o cupom).
+- **Dia 8 sem cartão:** `calcularSituacao` dá `VENCIDA`. Com o Mercado Pago configurado, a conta para: as rotas respondem 402 `ASSINATURA_INATIVA` e o layout manda para `/assinatura`. Os dados ficam. Os e-mails "teste acabando" (2 dias antes), "teste terminou" (no dia seguinte) e os de volta (3 e 14 dias depois) saem pelo ciclo de vida.
+- **Furo:** ao autorizar durante o teste, o aviso do Mercado Pago marcava a assinatura `ACTIVE` com o período pago indo até o fim do teste mais um mês. Quem cancelava antes da primeira cobrança ficava `CANCELADA`, mas liberada até essa data, e o e-mail de cancelamento confirmava. Quem tinha a primeira cobrança recusada ficava `INADIMPLENTE` com a tolerância contada do fim desse mês. Nos dois casos, um mês sem pagar.
+- **Equipe IA:** tem teste próprio (`OFERTA_PADRAO.teste`: 7 dias, 60 créditos) com os sete agentes. Depois dele ficam Kubo e Nina.
+
+**Textos que falavam só de estoque ou tratavam a Equipe IA como lista de espera.** O levantamento da seção "Oferta" acima continua valendo; a maior parte já troca com `EQUIPE_IA_DEGUSTACAO_GERAL`. O que faltava:
+
+| Onde | Texto |
+|---|---|
+| `src/modules/equipeIa/acesso.ts:30` (tela vazia de `/equipe-ia`) | A Equipe IA está em teste com lojas convidadas. Sua loja entra na lista em breve. |
+| `src/components/equipeIa/PaginaDoAgente.tsx:115` | Chega em breve. |
+| `src/modules/comercial/comunicacao.ts` | três frentes; faltava a de anúncios e campanhas |
+| `src/app/(root)/indique/page.tsx:97` (texto para compartilhar) | Uso o Skubo pra controlar estoque, Full e lucro do Mercado Livre. |
+| vitrine e página do Caio | "na hora", promessa de tempo |
