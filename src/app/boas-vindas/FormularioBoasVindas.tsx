@@ -9,6 +9,11 @@ import {
   type Aceites,
   type DadosLoja,
 } from "@/components/cadastro/CamposLoja";
+import { TituloDaEntrada } from "@/components/entrada/partes";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 interface PerfilInicial {
   nomeLoja: string | null;
@@ -79,30 +84,20 @@ export function FormularioBoasVindas({
   const primeiroNome = nome?.trim().split(/\s+/)[0];
 
   return (
-    <form onSubmit={enviar} className="space-y-5" noValidate>
-      <div>
-        <h1 className="text-[23px] font-semibold leading-tight tracking-tight">
-          {primeiroNome ? `Boas-vindas, ${primeiroNome}!` : "Boas-vindas!"}
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          {dono ? "Falta pouco: conte um pouco da sua loja para o Skubo se ajustar a ela." : "Antes de entrar na equipe, confirme os termos."}
-        </p>
-      </div>
-
-      {erro && (
-        <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive-text">
-          {erro}
-        </div>
-      )}
+    <form onSubmit={enviar} className="space-y-5" noValidate data-alinhar="topo">
+      <TituloDaEntrada
+        titulo={primeiroNome ? `Boas-vindas, ${primeiroNome}!` : "Boas-vindas!"}
+        subtitulo={dono ? "Falta pouco: conte um pouco da sua loja para o Skubo se ajustar a ela." : "Antes de entrar na equipe, confirme os termos."}
+      />
 
       {dono && (
         <>
           <CamposLoja dados={loja} aoMudar={setLoja} />
-          <div>
-            <label htmlFor="whatsapp" className="mb-1 block text-sm font-medium text-foreground">
+          <div className="space-y-1.5">
+            <Label htmlFor="whatsapp">
               WhatsApp <span className="font-normal text-muted-foreground">(opcional)</span>
-            </label>
-            <input
+            </Label>
+            <Input
               id="whatsapp"
               type="tel"
               inputMode="tel"
@@ -110,7 +105,7 @@ export function FormularioBoasVindas({
               placeholder="(11) 99999-9999"
               value={whatsapp}
               onChange={(e) => setWhatsapp(e.target.value)}
-              className="auth-input h-11 w-full rounded-lg border pl-3"
+              altura="lg"
             />
           </div>
         </>
@@ -118,9 +113,11 @@ export function FormularioBoasVindas({
 
       <CamposAceite aceites={aceites} aoMudar={setAceites} />
 
-      <button type="submit" disabled={enviando} className="auth-button flex h-11 w-full items-center justify-center rounded-lg shadow-sm">
+      {erro && <Alert variant="destructive">{erro}</Alert>}
+
+      <Button type="submit" size="lg" disabled={enviando} className="w-full">
         {enviando ? "Salvando..." : "Continuar"}
-      </button>
+      </Button>
     </form>
   );
 }

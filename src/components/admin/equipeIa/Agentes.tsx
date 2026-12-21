@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { SelectNativo } from "@/components/ui/native-select";
+import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Switch } from "@/components/ui/switch";
@@ -24,7 +26,6 @@ interface Mudanca {
 
 const NIVEIS = ["OBSERVA", "SUGERE", "FAZ_COM_LIMITE"] as const;
 const ORDEM_NIVEL: Record<string, number> = { OBSERVA: 0, SUGERE: 1, FAZ_COM_LIMITE: 2 };
-const classeSelect = "h-9 rounded-lg border border-border bg-card px-2 text-sm text-foreground disabled:opacity-60";
 
 function minutos(valor: number | null): string {
   if (valor === null) return "-";
@@ -37,7 +38,7 @@ export function Agentes() {
   const { dados, erro, recarregar } = useAdminJson<Dados>(`/api/admin/equipe-ia/agentes?periodo=${periodo}`);
   const [mudanca, setMudanca] = useState<Mudanca | null>(null);
 
-  if (erro) return <p className="text-sm text-destructive-text">{erro}</p>;
+  if (erro) return <ErrorState title={erro} onRetry={recarregar} />;
   if (!dados) return <Skeleton className="h-96 rounded-card" />;
 
   const pedir = (agente: Dados["agentes"][number], nova: AgentePlataforma, descricao: string) =>
@@ -100,8 +101,7 @@ export function Agentes() {
                 {a.agente !== "kubo" && (
                   <label className="flex items-center gap-2 text-sm">
                     <span className="text-muted-foreground">Nível máximo</span>
-                    <select
-                      className={classeSelect}
+                    <SelectNativo
                       value={a.plataforma.nivelMaximo}
                       onChange={(e) => pedir(a, { ...a.plataforma, nivelMaximo: e.target.value as AgentePlataforma["nivelMaximo"] }, `Nível máximo de ${a.nome}: ${NOME_DO_NIVEL[e.target.value]}`)}
                     >
@@ -110,20 +110,19 @@ export function Agentes() {
                           {NOME_DO_NIVEL[nivel]}
                         </option>
                       ))}
-                    </select>
+                    </SelectNativo>
                   </label>
                 )}
                 {usaModelo && (
                   <label className="flex items-center gap-2 text-sm">
                     <span className="text-muted-foreground">Modelo da tarefa principal</span>
-                    <select
-                      className={classeSelect}
+                    <SelectNativo
                       value={a.plataforma.modelo}
                       onChange={(e) => pedir(a, { ...a.plataforma, modelo: e.target.value as AgentePlataforma["modelo"] }, `Modelo de ${a.nome}: ${nomeDoModelo(e.target.value as "RAPIDO" | "PRINCIPAL")}`)}
                     >
                       <option value="RAPIDO">{nomeDoModelo("RAPIDO")}</option>
                       <option value="PRINCIPAL">{nomeDoModelo("PRINCIPAL")}</option>
-                    </select>
+                    </SelectNativo>
                   </label>
                 )}
                 {travado && <StatusPill tone="warning">{a.motivosDaTrava.join(" ") || `Travado em ${NOME_DO_NIVEL[a.nivelMaximoPorCodigo]}`}</StatusPill>}

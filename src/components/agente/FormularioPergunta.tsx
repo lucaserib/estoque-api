@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useState } from "react";
+import { SelectNativo } from "@/components/ui/native-select";
 import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -152,7 +153,7 @@ export function FormularioPergunta({ formulario, tipoPergunta, carregando, aoEnv
 
   return (
     <form
-      className="space-y-3 rounded-xl border border-border bg-card p-3 sm:p-4"
+      className="space-y-3 rounded-card border border-border bg-card p-3 sm:p-4"
       onSubmit={(e) => {
         e.preventDefault();
         enviar();
@@ -197,9 +198,9 @@ export function FormularioPergunta({ formulario, tipoPergunta, carregando, aoEnv
             ) : campo.tipo === "produto" ? (
               <CampoProduto id={id} valor={textos[campo.nome] ?? ""} aoMudar={(valor) => setTextos((t) => ({ ...t, [campo.nome]: valor }))} />
             ) : campo.opcoes && campo.opcoes.length > 0 ? (
-              <select
+              <SelectNativo altura="lg"
                 id={id}
-                className="h-10 w-full rounded-md border border-input bg-background px-2 text-base sm:text-sm"
+                className="w-full sm:text-sm"
                 value={textos[campo.nome] ?? ""}
                 onChange={(e) => setTextos((t) => ({ ...t, [campo.nome]: e.target.value }))}
               >
@@ -209,7 +210,7 @@ export function FormularioPergunta({ formulario, tipoPergunta, carregando, aoEnv
                     {opcao.rotulo}
                   </option>
                 ))}
-              </select>
+              </SelectNativo>
             ) : (
               <div className="flex items-center gap-2">
                 {campo.tipo === "dinheiro" && <span className="text-sm text-muted-foreground">R$</span>}

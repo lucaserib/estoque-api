@@ -1,20 +1,21 @@
 "use client";
 
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { useEffect, useState } from "react";
 import { Loader2, X } from "lucide-react";
 import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import type { EstadoDaSala } from "@/modules/equipeIa/sala";
-import { contraste, letreiroComContraste } from "./cena/paleta";
+import { TOM_MENTA, ambienteDaCena, contraste, letreiroComContraste } from "./cena/paleta";
 import { PoliticasDaLoja } from "./PoliticasDaLoja";
 import { avisarQueASalaMudou } from "./useSala";
 
 const AMBIENTES = [
-  { id: "DIA", nome: "Dia", amostra: "#F4F1FE" },
-  { id: "NOITE", nome: "Noite", amostra: "#34296F" },
-  { id: "MENTA", nome: "Menta", amostra: "#D8F3EA" },
+  { id: "DIA", nome: "Padrão", amostra: "hsl(var(--primary-soft))" },
+  { id: "MENTA", nome: "Menta", amostra: TOM_MENTA },
   { id: "LOJA", nome: "Cor da loja", amostra: null },
 ];
 
@@ -42,7 +43,7 @@ interface Aprendizado {
 }
 
 export function Personalizar({ estado, aoFechar }: { estado: EstadoDaSala; aoFechar: () => void }) {
-  const [ambiente, setAmbiente] = useState(estado.config.ambiente);
+  const [ambiente, setAmbiente] = useState<string>(ambienteDaCena(estado.config.ambiente));
   const [corLoja, setCorLoja] = useState(estado.config.corLoja ?? "#5B3DF5");
   const [nomes, setNomes] = useState(estado.config.nomes);
   const [tom, setTom] = useState(estado.config.tom);
@@ -129,7 +130,8 @@ export function Personalizar({ estado, aoFechar }: { estado: EstadoDaSala; aoFec
       </div>
 
       <p className="mt-4 text-sm font-semibold text-foreground">Ambiente do escritório</p>
-      <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4" role="radiogroup" aria-label="Ambiente do escritório">
+      <p className="text-sm text-muted-foreground">O escritório segue o tema claro ou escuro do Skubo. O ambiente muda o tapete, as áreas do piso e a faixa das paredes.</p>
+      <div className="mt-2 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Ambiente do escritório">
         {AMBIENTES.map((opcao) => (
           <button
             key={opcao.id}
@@ -137,7 +139,7 @@ export function Personalizar({ estado, aoFechar }: { estado: EstadoDaSala; aoFec
             role="radio"
             aria-checked={ambiente === opcao.id}
             onClick={() => setAmbiente(opcao.id)}
-            className={cn("flex min-h-[44px] items-center gap-2 rounded-xl border px-3 text-sm", ambiente === opcao.id ? "border-primary font-semibold text-primary" : "border-border text-foreground")}
+            className={cn("flex min-h-[44px] items-center gap-2 rounded-lg border px-3 text-sm", ambiente === opcao.id ? "border-primary font-semibold text-primary" : "border-border text-foreground")}
           >
             <span aria-hidden className="h-4 w-4 rounded-full border border-border" style={{ background: opcao.amostra ?? corLoja }} />
             {opcao.nome}
@@ -150,20 +152,20 @@ export function Personalizar({ estado, aoFechar }: { estado: EstadoDaSala; aoFec
         {estado.agentes.map((agente) => (
           <label key={agente.id} className="text-sm">
             <span className="text-muted-foreground">{agente.papel}</span>
-            <input
+            <Input altura="lg"
               value={nomes[agente.id] ?? ""}
               maxLength={14}
               onChange={(e) => setNomes((atual) => ({ ...atual, [agente.id]: e.target.value }))}
-              className="mt-1 h-11 w-full rounded-lg border border-input bg-background px-3 text-foreground"
+              className="mt-1 w-full"
             />
           </label>
         ))}
       </div>
 
       <p className="mt-4 text-sm font-semibold text-foreground">Tom do atendimento</p>
-      <div className="mt-2 grid grid-cols-3 gap-1 rounded-xl bg-muted p-1" role="radiogroup" aria-label="Tom do atendimento">
+      <div className="mt-2 grid grid-cols-3 gap-1 rounded-lg bg-muted p-1" role="radiogroup" aria-label="Tom do atendimento">
         {TONS.map((opcao) => (
-          <button key={opcao.id} type="button" role="radio" aria-checked={tom === opcao.id} onClick={() => setTom(opcao.id)} className={cn("min-h-[40px] rounded-lg text-sm", tom === opcao.id ? "bg-card font-semibold text-foreground shadow-sm" : "text-fg2")}>
+          <button key={opcao.id} type="button" role="radio" aria-checked={tom === opcao.id} onClick={() => setTom(opcao.id)} className={cn("min-h-[40px] rounded-lg text-sm", tom === opcao.id ? "bg-card font-semibold text-foreground shadow-card" : "text-fg2")}>
             {opcao.nome}
           </button>
         ))}
@@ -172,9 +174,9 @@ export function Personalizar({ estado, aoFechar }: { estado: EstadoDaSala; aoFec
       <p className="mt-4 text-sm font-semibold text-foreground">Horário de silêncio</p>
       <p className="text-xs text-muted-foreground">Sem notificação neste intervalo. O trabalho continua.</p>
       <div className="mt-2 flex items-center gap-2 text-sm">
-        <input type="time" aria-label="Começo do silêncio" value={silencioInicio} onChange={(e) => setSilencioInicio(e.target.value)} className="h-11 rounded-lg border border-input bg-background px-3 text-foreground" />
+        <Input altura="lg" type="time" aria-label="Começo do silêncio" value={silencioInicio} onChange={(e) => setSilencioInicio(e.target.value)} />
         <span className="text-muted-foreground">até</span>
-        <input type="time" aria-label="Fim do silêncio" value={silencioFim} onChange={(e) => setSilencioFim(e.target.value)} className="h-11 rounded-lg border border-input bg-background px-3 text-foreground" />
+        <Input altura="lg" type="time" aria-label="Fim do silêncio" value={silencioFim} onChange={(e) => setSilencioFim(e.target.value)} />
       </div>
 
       <div className="mt-4 space-y-3">
@@ -190,9 +192,9 @@ export function Personalizar({ estado, aoFechar }: { estado: EstadoDaSala; aoFec
         )}
       </div>
 
-      <button type="button" onClick={salvar} disabled={salvando} className="mt-4 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-primary text-sm font-semibold text-primary-foreground disabled:opacity-50">
+      <Button size="lg" type="button" onClick={salvar} disabled={salvando} className="mt-4 w-full justify-center gap-2">
         {salvando && <Loader2 className="h-4 w-4 animate-spin" />} Salvar
-      </button>
+      </Button>
 
       <PoliticasDaLoja />
 
@@ -200,7 +202,7 @@ export function Personalizar({ estado, aoFechar }: { estado: EstadoDaSala; aoFec
         <p className="text-sm font-semibold text-foreground">Regras que a Nina segue</p>
         <p className="text-xs text-muted-foreground">Regra curta, em uma frase. Ex.: não ofereça brinde.</p>
         <div className="mt-2 flex gap-2">
-          <input value={novaRegra} onChange={(e) => setNovaRegra(e.target.value.slice(0, 500))} aria-label="Nova regra" className="h-11 min-w-0 flex-1 rounded-lg border border-input bg-background px-3 text-sm text-foreground" />
+          <Input altura="lg" value={novaRegra} onChange={(e) => setNovaRegra(e.target.value.slice(0, 500))} aria-label="Nova regra" className="min-w-0 flex-1" />
           <button type="button" onClick={ensinar} disabled={novaRegra.trim().length < 3} className="min-h-[44px] rounded-lg border border-primary/40 px-3 text-sm font-semibold text-primary disabled:opacity-50">
             Ensinar
           </button>

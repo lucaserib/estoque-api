@@ -406,7 +406,7 @@ export default function IntegracoesPage() {
               <MercadoLivreIcon width={26} height={26} className="object-contain" />
             </div>
             <div className="min-w-0 flex-1">
-              <h2 className="text-[16px] font-semibold text-foreground">Mercado Livre</h2>
+              <h2 className="font-display text-base font-semibold text-foreground">Mercado Livre</h2>
               <p className="mt-1 truncate text-xs text-faint">
                 {mlAccount?.userInfo?.nickname || mlAccount?.userInfo?.email || "Nenhuma conta conectada"}
               </p>
@@ -492,11 +492,11 @@ export default function IntegracoesPage() {
           className="overflow-hidden"
         >
           <div className="flex items-center gap-3 border-b border-divider p-5">
-            <div className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-md border border-border bg-info/10 text-[13px] font-semibold text-info">
+            <div className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-md border border-border bg-info/10 text-sm font-semibold text-info">
               BL
             </div>
             <div className="min-w-0 flex-1">
-              <h2 className="text-[16px] font-semibold text-foreground">Bling</h2>
+              <h2 className="font-display text-base font-semibold text-foreground">Bling</h2>
               <p className="mt-1 truncate text-xs text-faint">
                 {blingAccount
                   ? `Token ${blingAccount.tokenFormato === "jwt" ? "JWT" : "opaco"}`

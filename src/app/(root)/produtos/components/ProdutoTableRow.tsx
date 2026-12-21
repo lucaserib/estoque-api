@@ -2,8 +2,7 @@
 
 import React, { memo } from "react";
 import Link from "next/link";
-import { FaTrash, FaEdit, FaEye, FaLink, FaWarehouse } from "react-icons/fa";
-import { AlertTriangle, Archive, ArchiveRestore, TrendingUp, Loader2 } from "lucide-react";
+import { AlertTriangle, Archive, ArchiveRestore, Eye, Link2, Loader2, Pencil, Trash2, TrendingUp, Warehouse } from "lucide-react";
 import { Produto } from "../types";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -138,14 +137,14 @@ export const ProdutoTableRow = memo<ProdutoTableRowProps>(
                 {produto.sku}
                 {estado && estado !== "ATIVO" && (
                   <span title={estadoMotivo ?? undefined}>
-                    <StatusPill tone={TOM_ESTADO[estado]} className="px-2 py-0.5 text-[11px]">
+                    <StatusPill tone={TOM_ESTADO[estado]} className="px-2 py-0.5 text-xs">
                       {ROTULO_ESTADO[estado]}
                     </StatusPill>
                   </span>
                 )}
                 {inativoNoBling && (
                   <span title="O produto está inativo no Bling. Se ainda vende, o Skubo continua tratando como vivo.">
-                    <StatusPill tone="neutral" className="px-2 py-0.5 text-[11px]">
+                    <StatusPill tone="neutral" className="px-2 py-0.5 text-xs">
                       inativo no Bling
                     </StatusPill>
                   </span>
@@ -255,7 +254,7 @@ export const ProdutoTableRow = memo<ProdutoTableRowProps>(
               title="Ver ficha do produto"
             >
               <Link href={`/produtos/${produto.id}`}>
-                <FaEye className="w-4 h-4" />
+                <Eye className="w-4 h-4" />
               </Link>
             </Button>
             <Button
@@ -265,7 +264,7 @@ export const ProdutoTableRow = memo<ProdutoTableRowProps>(
               className={actionButtonClass}
               title="Editar produto"
             >
-              <FaEdit className="w-4 h-4" />
+              <Pencil className="w-4 h-4" />
             </Button>
             <Button
               variant="ghost"
@@ -274,7 +273,7 @@ export const ProdutoTableRow = memo<ProdutoTableRowProps>(
               className={actionButtonClass}
               title="Fornecedores"
             >
-              <FaLink className="w-4 h-4" />
+              <Link2 className="w-4 h-4" />
             </Button>
             <Button
               variant="ghost"
@@ -283,7 +282,7 @@ export const ProdutoTableRow = memo<ProdutoTableRowProps>(
               className={actionButtonClass}
               title="Estoque por armazém"
             >
-              <FaWarehouse className="w-4 h-4" />
+              <Warehouse className="w-4 h-4" />
             </Button>
             <Button
               variant="ghost"
@@ -313,7 +312,7 @@ export const ProdutoTableRow = memo<ProdutoTableRowProps>(
               className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive-text hover:bg-destructive/10"
               title="Excluir produto"
             >
-              <FaTrash className="w-4 h-4" />
+              <Trash2 className="w-4 h-4" />
             </Button>
           </div>
         </DataTableCell>

@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { Check, Circle, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import type { EstadoDaSala } from "@/modules/equipeIa/sala";
+import type { EstadoDaSala, PropostaPublica } from "@/modules/equipeIa/sala";
 import { avisarQueASalaMudou } from "./useSala";
 
 export const MOTIVOS_DE_RECUSA = ["Informação errada", "Não é o tom da loja", "Prefiro responder eu", "Outro motivo"];
@@ -27,7 +28,7 @@ export function formatarMinutos(minutos: number): string {
 }
 
 export function QuadradoDoAgente({ cor, className }: { cor: string; className?: string }) {
-  return <span aria-hidden className={cn("inline-block h-3.5 w-3.5 shrink-0 rounded-[4px]", className)} style={{ background: cor }} />;
+  return <span aria-hidden className={cn("inline-block h-3.5 w-3.5 shrink-0 rounded", className)} style={{ background: cor }} />;
 }
 
 async function decidir(url: string, corpo: unknown): Promise<{ ok: boolean; mensagem: string }> {
@@ -52,9 +53,72 @@ export async function recusarProposta(id: string, motivo: string, sucesso = "Rec
   return resultado.ok;
 }
 
+export function ItemDaProposta({ proposta, cor }: { proposta: PropostaPublica; cor: string }) {
+  const [ocupado, setOcupado] = useState(false);
+  const [recusando, setRecusando] = useState(false);
+  return (
+    <div data-proposta={proposta.id}>
+      <p className="flex items-start gap-2 text-sm font-semibold text-foreground">
+        <QuadradoDoAgente cor={cor} className="mt-0.5" />
+        <span className="min-w-0">{proposta.titulo}</span>
+      </p>
+      <p className="mt-1 line-clamp-3 text-sm text-muted-foreground">
+        {proposta.tipoAcao === "PEDIDO_PARA_PESSOA"
+          ? `Pedido da ${proposta.agenteNome}: ${proposta.motivo}`
+          : proposta.texto
+            ? `${proposta.agenteNome}: ${proposta.texto}`
+            : `${proposta.agenteNome}: ${proposta.risco ?? "Ficou para você responder."}`}
+      </p>
+      {recusando ? (
+        <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Motivo da recusa">
+          {MOTIVOS_DE_RECUSA.map((motivo) => (
+            <button
+              key={motivo}
+              type="button"
+              disabled={ocupado}
+              onClick={async () => {
+                setOcupado(true);
+                await recusarProposta(proposta.id, motivo);
+                setOcupado(false);
+                setRecusando(false);
+              }}
+              className="min-h-[36px] rounded-full border border-border px-3 text-xs hover:bg-muted"
+            >
+              {motivo}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <div className="mt-2 flex flex-wrap gap-2">
+          {proposta.texto && proposta.podeAprovar ? (
+            <Button
+              type="button"
+              disabled={ocupado}
+              onClick={async () => {
+                setOcupado(true);
+                await aprovarProposta(proposta.id);
+                setOcupado(false);
+              }}
+              className="gap-1.5">
+              {ocupado && <Loader2 className="h-4 w-4 animate-spin" />} Aprovar
+            </Button>
+          ) : (
+            <Link href={`/equipe-ia/aprovacoes?proposta=${proposta.id}`} className="inline-flex min-h-[40px] items-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground">
+              {proposta.tipoAcao === "PEDIDO_PARA_PESSOA" ? "Ver pedido" : proposta.texto ? "Ver" : "Responder"}
+            </Link>
+          )}
+          {proposta.podeAprovar && proposta.tipoAcao !== "PEDIDO_PARA_PESSOA" && (
+            <Button variant="outline" type="button" onClick={() => setRecusando(true)}>
+              Recusar
+            </Button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function EsperandoVoce({ estado }: { estado: EstadoDaSala }) {
-  const [ocupado, setOcupado] = useState<string | null>(null);
-  const [recusando, setRecusando] = useState<string | null>(null);
   const cores = Object.fromEntries(estado.agentes.map((a) => [a.id, a.cor]));
   return (
     <section aria-labelledby="titulo-esperando" className="rounded-card border border-border/80 bg-card p-4 shadow-card">
@@ -72,63 +136,7 @@ export function EsperandoVoce({ estado }: { estado: EstadoDaSala }) {
         <ul className="divide-y divide-divider">
           {estado.esperando.map((proposta) => (
             <li key={proposta.id} className="py-3">
-              <p className="flex items-start gap-2 text-sm font-semibold text-foreground">
-                <QuadradoDoAgente cor={cores[proposta.agente] ?? "#8B85A8"} className="mt-0.5" />
-                <span className="min-w-0">{proposta.titulo}</span>
-              </p>
-              <p className="mt-1 line-clamp-3 text-sm text-muted-foreground">
-                {proposta.tipoAcao === "PEDIDO_PARA_PESSOA"
-                  ? `Pedido da ${proposta.agenteNome}: ${proposta.motivo}`
-                  : proposta.texto
-                    ? `${proposta.agenteNome}: ${proposta.texto}`
-                    : `${proposta.agenteNome}: ${proposta.risco ?? "Ficou para você responder."}`}
-              </p>
-              {recusando === proposta.id ? (
-                <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Motivo da recusa">
-                  {MOTIVOS_DE_RECUSA.map((motivo) => (
-                    <button
-                      key={motivo}
-                      type="button"
-                      disabled={ocupado === proposta.id}
-                      onClick={async () => {
-                        setOcupado(proposta.id);
-                        await recusarProposta(proposta.id, motivo);
-                        setOcupado(null);
-                        setRecusando(null);
-                      }}
-                      className="min-h-[36px] rounded-full border border-border px-3 text-xs hover:bg-muted"
-                    >
-                      {motivo}
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {proposta.texto && proposta.podeAprovar ? (
-                    <button
-                      type="button"
-                      disabled={ocupado === proposta.id}
-                      onClick={async () => {
-                        setOcupado(proposta.id);
-                        await aprovarProposta(proposta.id);
-                        setOcupado(null);
-                      }}
-                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50"
-                    >
-                      {ocupado === proposta.id && <Loader2 className="h-4 w-4 animate-spin" />} Aprovar
-                    </button>
-                  ) : (
-                    <Link href={`/equipe-ia/aprovacoes?proposta=${proposta.id}`} className="inline-flex min-h-[40px] items-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground">
-                      {proposta.tipoAcao === "PEDIDO_PARA_PESSOA" ? "Ver pedido" : proposta.texto ? "Ver" : "Responder"}
-                    </Link>
-                  )}
-                  {proposta.podeAprovar && proposta.tipoAcao !== "PEDIDO_PARA_PESSOA" && (
-                    <button type="button" onClick={() => setRecusando(proposta.id)} className="min-h-[40px] rounded-lg border border-border px-4 text-sm font-medium text-foreground hover:bg-muted">
-                      Recusar
-                    </button>
-                  )}
-                </div>
-              )}
+              <ItemDaProposta proposta={proposta} cor={cores[proposta.agente] ?? "#8B85A8"} />
             </li>
           ))}
         </ul>
@@ -184,7 +192,7 @@ export function PrimeiraVisita({ estado }: { estado: EstadoDaSala }) {
   const [carregandoDemo, setCarregandoDemo] = useState(false);
   const passos = estado.primeiraVisita;
   const passo = (feito: boolean, titulo: string, corpo: React.ReactNode, ativo: boolean) => (
-    <li className={cn("rounded-xl border p-3", ativo ? "border-primary/40 bg-primary/[0.04]" : "border-border")}>
+    <li className={cn("rounded-lg border p-3", ativo ? "border-primary/40 bg-primary/[0.04]" : "border-border")}>
       <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
         {feito ? <Check className="h-4 w-4 text-success-text" aria-hidden /> : <Circle className="h-4 w-4 text-muted-foreground" aria-hidden />}
         {titulo}
@@ -212,7 +220,7 @@ export function PrimeiraVisita({ estado }: { estado: EstadoDaSala }) {
                   Li e aceito os <Link href="/termos" className="text-primary underline-offset-4 hover:underline">termos da Equipe IA</Link>.
                 </span>
               </label>
-              <button
+              <Button
                 type="button"
                 disabled={!aceito || ligando}
                 onClick={async () => {
@@ -224,10 +232,9 @@ export function PrimeiraVisita({ estado }: { estado: EstadoDaSala }) {
                   else toast.success("A Nina está ligada e foi buscar as perguntas dos últimos 7 dias.");
                   avisarQueASalaMudou();
                 }}
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50"
-              >
+                className="gap-1.5">
                 {ligando && <Loader2 className="h-4 w-4 animate-spin" />} Ligar a Nina
-              </button>
+              </Button>
             </div>
           ) : (
             <p>Peça para o administrador da loja ligar a Nina.</p>

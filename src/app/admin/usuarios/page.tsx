@@ -2,13 +2,12 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Search } from "lucide-react";
 import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusPill } from "@/components/ui/status-pill";
-import { DialogoAcaoAdmin, PainelAdmin, TabelaAdmin, chamarAdmin } from "@/components/admin/ui";
+import { BarraDeFiltros, CampoDeBusca, DialogoAcaoAdmin, PainelAdmin, TabelaAdmin, chamarAdmin } from "@/components/admin/ui";
 import { formatDateBR } from "@/lib/format";
 
 interface Usuario {
@@ -38,6 +37,7 @@ const TITULOS: Record<Acao, string> = {
 export default function AdminUsuariosPage() {
   const [busca, setBusca] = useState("");
   const [usuarios, setUsuarios] = useState<Usuario[] | null>(null);
+  const [falhou, setFalhou] = useState(false);
   const [acao, setAcao] = useState<{ tipo: Acao; usuario: Usuario } | null>(null);
 
   useEffect(() => {
@@ -46,8 +46,14 @@ export default function AdminUsuariosPage() {
   }, []);
 
   const carregar = useCallback(async (termo: string) => {
-    const resposta = await fetch(`/api/admin/usuarios${termo ? `?busca=${encodeURIComponent(termo)}` : ""}`);
-    if (resposta.ok) setUsuarios((await resposta.json()).usuarios);
+    try {
+      const resposta = await fetch(`/api/admin/usuarios${termo ? `?busca=${encodeURIComponent(termo)}` : ""}`);
+      if (!resposta.ok) throw new Error();
+      setUsuarios((await resposta.json()).usuarios);
+      setFalhou(false);
+    } catch {
+      setFalhou(true);
+    }
   }, []);
 
   useEffect(() => {
@@ -57,15 +63,14 @@ export default function AdminUsuariosPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Plataforma" title="Usuários" subtitle="Busca global por e-mail ou nome, em qualquer conta." />
-      <PainelAdmin titulo="Buscar">
-        <label className="relative block max-w-md">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="E-mail ou nome" className="pl-9" aria-label="Buscar usuário" />
-        </label>
-      </PainelAdmin>
+      <PageHeader title="Usuários" subtitle="Busca global por e-mail ou nome, em qualquer conta." />
       <PainelAdmin titulo="Resultado">
-        {!usuarios ? (
+        <BarraDeFiltros>
+          <CampoDeBusca valor={busca} aoMudar={setBusca} placeholder="E-mail ou nome" rotulo="Buscar usuário" className="sm:w-96" />
+        </BarraDeFiltros>
+        {!usuarios && falhou ? (
+          <ErrorState title="Não foi possível carregar os usuários." onRetry={() => carregar(busca)} />
+        ) : !usuarios ? (
           <Skeleton className="h-64 w-full" />
         ) : (
           <TabelaAdmin

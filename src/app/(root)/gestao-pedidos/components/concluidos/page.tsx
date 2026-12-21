@@ -5,6 +5,12 @@ import { ptBR } from "date-fns/locale";
 import { Pedido } from "../../types";
 import { useFetch } from "../../../../hooks/useFetch";
 import { formatBRL } from "@/utils/currency";
+import { ClipboardCheck, Search } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState } from "@/components/ui/error-state";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 
 const PedidosConcluidos = () => {
   const [refreshTrigger, setRefreshTrigger] = useState(0);
@@ -76,111 +82,88 @@ const PedidosConcluidos = () => {
 
   if (loading)
     return (
-      <div className="flex justify-center items-center p-8">
-        <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-indigo-500"></div>
-        <p className="ml-2 text-muted-foreground">
-          Carregando pedidos concluídos...
-        </p>
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3" aria-label="Carregando pedidos concluídos...">
+        {Array.from({ length: 3 }).map((_, i) => (
+          <Skeleton key={i} className="h-48 rounded-card" />
+        ))}
       </div>
     );
 
-  if (error)
-    return (
-      <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 p-4 rounded-md">
-        <p className="text-red-500 text-center">{error}</p>
-        <button
-          onClick={refreshData}
-          className="mt-2 mx-auto block px-4 py-2 bg-red-100 dark:bg-red-800 text-red-700 dark:text-red-200 rounded-md hover:bg-red-200 dark:hover:bg-red-700"
-        >
-          Tentar novamente
-        </button>
-      </div>
-    );
+  if (error) return <ErrorState title={String(error)} onRetry={refreshData} />;
 
   if (!pedidos || pedidos.length === 0)
     return (
-      <div className="bg-background border border-border p-8 rounded-xl text-center">
-        <h3 className="text-xl font-semibold mb-2 text-foreground">
-          Nenhum pedido concluído
-        </h3>
-        <p className="text-muted-foreground mb-4">
-          Os pedidos confirmados aparecerão aqui.
-        </p>
-        <button
-          onClick={refreshData}
-          className="px-4 py-2 bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 rounded-md hover:bg-indigo-200 dark:hover:bg-indigo-800/50"
-        >
-          Atualizar
-        </button>
-      </div>
+      <EmptyState
+        icon={ClipboardCheck}
+        title="Nenhum pedido concluído"
+        description="Os pedidos confirmados aparecerão aqui."
+        action={
+          <Button variant="outline" size="sm" onClick={refreshData}>
+            Atualizar
+          </Button>
+        }
+      />
     );
 
   return (
-    <div className="bg-card shadow-xl rounded-xl p-6">
-      <div className="flex justify-between mb-6">
-        <h2 className="text-2xl font-bold text-foreground tracking-tight">
+    <div className="rounded-card border border-border bg-card p-5 shadow-card">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-display text-lg font-semibold text-foreground">
           Pedidos Concluídos ({filteredPedidos.length})
         </h2>
-        <button
-          onClick={refreshData}
-          className="px-3 py-1 bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 rounded-md hover:bg-indigo-200 dark:hover:bg-indigo-800/50 text-sm"
-        >
+        <Button variant="outline" size="sm" onClick={refreshData}>
           Atualizar
-        </button>
+        </Button>
       </div>
 
-      <input
+      <Input
         type="text"
         value={search}
         onChange={handleSearchChange}
         placeholder="Pesquisar por fornecedor, ID ou produto"
-        className="w-full p-3 mb-6 bg-background border border-input rounded-lg text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500"
+        aria-label="Pesquisar pedidos concluídos"
+        className="mb-5"
       />
 
       {filteredPedidos.length === 0 ? (
-        <div className="bg-background border border-border p-6 rounded-lg text-center">
-          <p className="text-muted-foreground">
-            Nenhum pedido encontrado com os critérios de pesquisa.
-          </p>
-        </div>
+        <EmptyState icon={Search} title="Nenhum pedido encontrado com os critérios de pesquisa." />
       ) : (
-        <ul className="grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {filteredPedidos.map((pedido) => (
-            <li
-              key={pedido.id}
-              className="p-4 bg-muted rounded-lg shadow-md hover:shadow-lg transition-shadow duration-200"
-            >
-              <div className="flex justify-between items-center mb-2">
-                <h3 className="text-lg font-semibold text-foreground">
+            <li key={pedido.id} className="rounded-card border border-border bg-card p-4">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <h3 className="font-display text-base font-semibold text-foreground">
                   Pedido #{pedido.id}
                 </h3>
                 {pedido.dataConclusao && (
-                  <span className="text-sm text-muted-foreground">
+                  <span className="text-xs text-muted-foreground">
                     {format(new Date(pedido.dataConclusao), "dd/MM/yyyy", {
                       locale: ptBR,
                     })}
                   </span>
                 )}
               </div>
-              <p className="text-foreground">
-                <span className="font-medium">Fornecedor:</span>{" "}
-                {pedido.fornecedor.nome}
-              </p>
-              <p className="text-foreground">
-                <span className="font-medium">Comentários:</span>{" "}
-                {pedido.comentarios || "Nenhum"}
-              </p>
-              <p className="text-foreground mt-2">
-                <span className="font-medium">Valor Total:</span>{" "}
-                {formatBRL(calcularValorTotalPedido(pedido))}
-              </p>
+              <div className="space-y-1 text-sm text-foreground">
+                <p>
+                  <span className="font-medium">Fornecedor:</span>{" "}
+                  {pedido.fornecedor.nome}
+                </p>
+                <p>
+                  <span className="font-medium">Comentários:</span>{" "}
+                  {pedido.comentarios || "Nenhum"}
+                </p>
+                <p>
+                  <span className="font-medium">Valor Total:</span>{" "}
+                  <span className="tabular-nums">{formatBRL(calcularValorTotalPedido(pedido))}</span>
+                </p>
+              </div>
               <ul className="mt-3 space-y-2">
                 {pedido.produtos.map((produto) => (
                   <li
                     key={produto.produtoId}
-                    className="text-sm text-muted-foreground bg-background p-2 rounded-md"
+                    className="rounded-lg bg-muted p-2 text-xs text-muted-foreground"
                   >
-                    <span className="font-medium">{produto.produto?.sku}</span>{" "}
+                    <span className="font-medium text-foreground">{produto.produto?.sku}</span>{" "}
                     - {produto.produto?.nome}
                     <br />
                     Qtd: {produto.quantidade} | Custo:{" "}
@@ -204,10 +187,10 @@ const PedidosConcluidos = () => {
         </ul>
       )}
 
-      <div className="mt-6 p-4 bg-background rounded-lg">
-        <h3 className="text-lg font-semibold text-foreground">
+      <div className="mt-6">
+        <p className="font-display text-base font-semibold tabular-nums text-foreground">
           Total Geral: {formatBRL(calcularValorTotal())}
-        </h3>
+        </p>
       </div>
     </div>
   );

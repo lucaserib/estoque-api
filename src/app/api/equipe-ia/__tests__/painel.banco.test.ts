@@ -77,6 +77,8 @@ describe.skipIf(!URL_BANCO)("painel da Sala de comando", () => {
     expect(painel.semanas).toHaveLength(8);
     expect(painel.semanas.at(-1).custoCentavos).toBe(75);
     expect(painel.queVem.map((a: { id: string }) => a.id).sort()).toEqual(["beto", "caio", "duda", "lia", "teo"]);
+    const planos = Object.fromEntries(painel.queVem.map((a: { id: string; plano: string | null }) => [a.id, a.plano]));
+    expect(planos).toMatchObject({ caio: "Profissional", duda: "Escala", teo: "Escala" });
   });
 
   it("quem não vê custo recebe o tempo poupado sem nenhum real", async () => {

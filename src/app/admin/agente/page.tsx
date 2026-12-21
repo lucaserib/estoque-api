@@ -1,22 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ErrorState } from "@/components/ui/error-state";
+import { Segmentos } from "@/components/ui/segmentos";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Numero } from "@/components/admin/equipeIa/comum";
 import { PainelAdmin, TabelaAdmin } from "@/components/admin/ui";
 import { formatBRL } from "@/lib/format";
 import type { visaoGeralAgente } from "@/modules/admin/agente";
 
 type Visao = Awaited<ReturnType<typeof visaoGeralAgente>>;
-
-function Numero({ rotulo, valor, detalhe }: { rotulo: string; valor: string; detalhe?: string }) {
-  return (
-    <div className="rounded-card border border-border/80 bg-card p-4 shadow-card">
-      <p className="text-xs text-muted-foreground">{rotulo}</p>
-      <p className="mt-1 text-2xl font-semibold tabular-nums text-foreground">{valor}</p>
-      {detalhe && <p className="mt-0.5 text-xs text-muted-foreground">{detalhe}</p>}
-    </div>
-  );
-}
 
 const porcento = (valor: number | null) => (valor === null ? "sem dados" : `${valor.toLocaleString("pt-BR")}%`);
 const reais = (centavos: number | null) => (centavos === null ? "sem dados" : formatBRL(centavos));
@@ -25,9 +18,11 @@ export default function VisaoGeralAgentePage() {
   const [dados, setDados] = useState<Visao | null>(null);
   const [dias, setDias] = useState(30);
   const [erro, setErro] = useState<string | null>(null);
+  const [tentativa, setTentativa] = useState(0);
 
   useEffect(() => {
     setDados(null);
+    setErro(null);
     fetch(`/api/admin/agente/visao-geral?dias=${dias}`)
       .then(async (r) => {
         if (!r.ok) throw new Error((await r.json().catch(() => null))?.error ?? "Falhou");
@@ -35,9 +30,9 @@ export default function VisaoGeralAgentePage() {
       })
       .then(setDados)
       .catch((e: Error) => setErro(e.message));
-  }, [dias]);
+  }, [dias, tentativa]);
 
-  if (erro) return <p className="text-sm text-destructive">{erro}</p>;
+  if (erro) return <ErrorState title={erro} onRetry={() => setTentativa((n) => n + 1)} />;
   if (!dados) return <Skeleton className="h-96 rounded-card" />;
 
   const ultimosDias = dados.respostasPorDia.slice(-14).reverse();
@@ -46,13 +41,14 @@ export default function VisaoGeralAgentePage() {
     <div className="space-y-5">
       <div className="flex items-center gap-2 text-sm">
         <span className="text-muted-foreground">Período:</span>
-        {[7, 30, 90].map((d) => (
-          <button key={d} type="button" onClick={() => setDias(d)} className={d === dias ? "rounded-lg bg-primary/10 px-2 py-1 font-semibold text-primary" : "rounded-lg px-2 py-1 text-fg2 hover:bg-muted"}>
-            {d} dias
-          </button>
-        ))}
+        <Segmentos
+          rotulo="Período"
+          opcoes={[7, 30, 90].map((d) => ({ valor: String(d), rotulo: `${d} dias` }))}
+          valor={String(dias)}
+          aoMudar={(valor) => setDias(Number(valor))}
+        />
       </div>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <Numero rotulo="Contas atendidas" valor={String(dados.contasAtendidas)} />
         <Numero rotulo="Configuração média" valor={dados.percentualMedio === null ? "sem dados" : `${dados.percentualMedio}%`} />
         <Numero rotulo="Tempo até 100% (mediana)" valor={dados.tempoMedianoAte100Dias === null ? "sem dados" : `${dados.tempoMedianoAte100Dias.toFixed(1).replace(".", ",")} dias`} />

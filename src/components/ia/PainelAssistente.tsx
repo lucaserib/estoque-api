@@ -80,13 +80,13 @@ function novaChave() {
 
 function SaldoIa({ acesso }: { acesso: AcessoIaCliente }) {
   if (acesso.ilimitada) {
-    return <span className="text-[11px] text-muted-foreground">Uso liberado pela equipe Skubo</span>;
+    return <span className="text-xs text-muted-foreground">Uso liberado pela equipe Skubo</span>;
   }
   const baixo = acesso.saldo <= LIMIAR_SALDO_BAIXO;
   return (
     <span
       data-testid="saldo-ia"
-      className={cn("text-[11px] tabular-nums", baixo ? "font-medium text-warning-text" : "text-muted-foreground")}
+      className={cn("text-xs tabular-nums", baixo ? "font-medium text-warning-text" : "text-muted-foreground")}
       aria-label="Créditos disponíveis"
     >
       {acesso.saldo} {acesso.saldo === 1 ? "crédito" : "créditos"}
@@ -97,7 +97,7 @@ function SaldoIa({ acesso }: { acesso: AcessoIaCliente }) {
 function AvisoSaldoBaixo({ acesso }: { acesso: AcessoIaCliente }) {
   if (acesso.ilimitada || acesso.saldo > 3 || acesso.saldo === 0) return null;
   return (
-    <div className="mx-4 mt-3 space-y-2 rounded-xl border border-warning/30 bg-warning/[0.06] px-3 py-2 text-xs text-fg2">
+    <div className="mx-4 mt-3 space-y-2 rounded-lg border border-warning/30 bg-warning/[0.06] px-3 py-2 text-xs text-fg2">
       <p>
         Restam <strong className="text-foreground">{acesso.saldo}</strong> {acesso.saldo === 1 ? "crédito" : "créditos"} (cada pergunta usa 5). Garanta mais
         para não ficar sem resposta.
@@ -113,7 +113,7 @@ function Chip({ chip }: { chip: ChipFerramenta }) {
       data-testid="chip-ferramenta"
       data-estado={chip.estado}
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium",
+        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium",
         chip.estado === "erro"
           ? "border-destructive/30 bg-destructive/5 text-destructive-text"
           : chip.estado === "fim"
@@ -457,17 +457,15 @@ export function PainelAssistente({
           </div>
           <div className="grid gap-2" role="group" aria-label="Sugestões de pergunta">
             {sugestoes === null
-              ? Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-10 w-full rounded-xl" />)
+              ? Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-10 w-full rounded-lg" />)
               : sugestoes.map((s) => (
-                  <button
+                  <Button variant="outline"
                     key={s}
                     type="button"
                     onClick={() => enviar(s)}
-                    disabled={enviando || acesso.consumo.esgotado}
-                    className="rounded-xl border border-border bg-card px-3 py-2.5 text-left text-sm text-foreground transition-colors hover:border-primary/40 hover:bg-primary/5 disabled:opacity-50"
-                  >
+                    disabled={enviando || acesso.consumo.esgotado}>
                     {s}
-                  </button>
+                  </Button>
                 ))}
           </div>
         </div>
@@ -478,7 +476,7 @@ export function PainelAssistente({
         {mensagens.map((m, indice) =>
           m.papel === "usuario" ? (
             <li key={m.chave} className="flex justify-end">
-              <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-primary px-3.5 py-2 text-sm text-primary-foreground">
+              <p className="max-w-[85%] whitespace-pre-wrap rounded-card rounded-br-md bg-primary px-3.5 py-2 text-sm text-primary-foreground">
                 {m.conteudo}
               </p>
             </li>
@@ -502,7 +500,7 @@ export function PainelAssistente({
                 (m.erro.codigo === "LIMITE" ? (
                   <EstadoLimite acesso={acesso} />
                 ) : (
-                  <div className="flex flex-wrap items-center gap-2 rounded-xl border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive-text">
+                  <div className="flex flex-wrap items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive-text">
                     <AlertTriangle className="h-4 w-4 shrink-0" />
                     <span className="flex-1">{m.erro.mensagem}</span>
                     <Button size="sm" variant="outline" onClick={() => tentarDeNovo(indice)} disabled={enviando} className="gap-1.5">
@@ -603,7 +601,7 @@ export function PainelAssistente({
                 <li key={c.id} className={cn("flex items-center gap-2 px-3 py-2", c.id === conversaId && "bg-primary/5")}>
                   <button type="button" onClick={() => abrirConversa(c.id)} className="min-w-0 flex-1 text-left">
                     <p className="truncate text-sm font-medium text-foreground">{c.titulo || "Conversa"}</p>
-                    <p className="text-[11px] text-muted-foreground">{formatRelativeTime(c.updatedAt)}</p>
+                    <p className="text-xs text-muted-foreground">{formatRelativeTime(c.updatedAt)}</p>
                   </button>
                   <Button
                     variant={apagando === c.id ? "destructive" : "ghost"}
@@ -638,7 +636,7 @@ export function PainelAssistente({
 
       {podeEscrever && (
         <footer className="border-t border-border/70 p-3" style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
-          <div className="flex items-end gap-2 rounded-2xl border border-input bg-card p-2 focus-within:ring-1 focus-within:ring-ring">
+          <div className="flex items-end gap-2 rounded-card border border-input bg-card p-2 focus-within:ring-1 focus-within:ring-ring">
             <textarea
               ref={campo}
               value={texto}
@@ -651,7 +649,7 @@ export function PainelAssistente({
               style={{ fieldSizing: "content" } as React.CSSProperties}
             />
             {enviando ? (
-              <Button size="icon" variant="outline" onClick={parar} aria-label="Parar resposta" className="h-9 w-9 shrink-0 rounded-xl">
+              <Button size="icon" variant="outline" onClick={parar} aria-label="Parar resposta" className="h-9 w-9 shrink-0 rounded-lg">
                 <Square className="h-3.5 w-3.5 fill-current" />
               </Button>
             ) : (
@@ -660,13 +658,13 @@ export function PainelAssistente({
                 onClick={() => enviar(texto)}
                 disabled={!texto.trim()}
                 aria-label="Enviar pergunta"
-                className="h-9 w-9 shrink-0 rounded-xl"
+                className="h-9 w-9 shrink-0 rounded-lg"
               >
                 <ArrowUp className="h-4 w-4" />
               </Button>
             )}
           </div>
-          <p className="mt-1.5 flex items-center gap-1 px-1 text-[11px] text-muted-foreground">
+          <p className="mt-1.5 flex items-center gap-1 px-1 text-xs text-muted-foreground">
             <Check className="h-3 w-3" /> Enter envia · Shift+Enter quebra linha · a IA pode errar, confira na tela indicada
           </p>
         </footer>

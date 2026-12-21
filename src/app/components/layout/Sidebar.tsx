@@ -35,8 +35,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useLayout } from "../../context/LayoutContext";
+import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/brand/Logo";
 import { podeVer } from "@/lib/permissoes";
+import { ItemDeNavegacao, TituloDeGrupo, classeDoItemDeNavegacao } from "@/components/navegacao/ItemDeNavegacao";
 
 type Icone = React.ComponentType<{ className?: string }>;
 
@@ -72,15 +74,6 @@ function rotaAtiva(pathname: string, href: string, exata = false): boolean {
   return !exata && pathname.startsWith(`${href}/`);
 }
 
-const classeItem = (ativo: boolean, recolhida: boolean) =>
-  `relative mx-2 flex cursor-pointer items-center gap-2.5 rounded-xl transition-all duration-150 ${
-    recolhida ? "justify-center py-2.5" : "px-2.5 py-2"
-  } ${
-    ativo
-      ? "bg-gradient-to-r from-primary/15 via-primary/10 to-transparent font-semibold text-primary before:absolute before:-left-2 before:top-1.5 before:bottom-1.5 before:w-[3px] before:rounded-r-full before:bg-primary"
-      : "font-normal text-fg2 hover:bg-muted/80 hover:text-foreground"
-  }`;
-
 const SidebarLink = ({
   item,
   recolhida,
@@ -91,47 +84,30 @@ const SidebarLink = ({
   onNavegar: () => void;
 }) => {
   const pathname = usePathname();
-  const ativo = rotaAtiva(pathname, item.href, item.exata);
-  const Icon = item.icon;
-
   return (
-    <Link
+    <ItemDeNavegacao
       href={item.href}
-      onClick={onNavegar}
-      title={recolhida ? item.label : undefined}
-      data-tour={item.dataTour}
-    >
-      <div className={classeItem(ativo, recolhida)}>
-        <Icon className="h-[17px] w-[17px] shrink-0 opacity-90" />
-        {!recolhida && <span className="truncate text-[13.5px]">{item.label}</span>}
-        {!recolhida && item.selo && (
-          <span className="ml-auto shrink-0 rounded-full bg-success/[0.14] px-1.5 py-0.5 text-[10px] font-semibold leading-none text-success-text">
-            {item.selo}
-          </span>
-        )}
-      </div>
-    </Link>
+      icone={item.icon}
+      rotulo={item.label}
+      ativo={rotaAtiva(pathname, item.href, item.exata)}
+      recolhido={recolhida}
+      selo={item.selo}
+      dataTour={item.dataTour}
+      aoNavegar={onNavegar}
+    />
   );
 };
 
-const SubItemLink = ({ item, pathname }: { item: ItemMenu; pathname: string }) => {
-  const ativo = rotaAtiva(pathname, item.href, true);
-  const SubIcon = item.icon;
-  return (
-    <Link href={item.href}>
-      <div
-        className={`mx-2 flex cursor-pointer items-center gap-2.5 rounded-xl py-1.5 pl-8 pr-2.5 transition-colors ${
-          ativo
-            ? "bg-primary/10 font-semibold text-primary"
-            : "font-normal text-fg2 hover:bg-muted/80 hover:text-foreground"
-        }`}
-      >
-        <SubIcon className="h-4 w-4 shrink-0 opacity-90" />
-        <span className="truncate text-[13px]">{item.label}</span>
-      </div>
-    </Link>
-  );
-};
+const SubItemLink = ({ item, pathname, onNavegar }: { item: ItemMenu; pathname: string; onNavegar: () => void }) => (
+  <ItemDeNavegacao
+    href={item.href}
+    icone={item.icon}
+    rotulo={item.label}
+    ativo={rotaAtiva(pathname, item.href, true)}
+    recuado
+    aoNavegar={onNavegar}
+  />
+);
 
 const SidebarGrupo = ({
   icon: Icon,
@@ -160,11 +136,7 @@ const SidebarGrupo = ({
 
   if (recolhida) {
     return (
-      <Link href={folhas[0].href} onClick={onNavegar} title={label}>
-        <div className={classeItem(algumFilhoAtivo, true)}>
-          <Icon className="h-[17px] w-[17px] shrink-0 opacity-90" />
-        </div>
-      </Link>
+      <ItemDeNavegacao href={folhas[0].href} icone={Icon} rotulo={label} ativo={algumFilhoAtivo} recolhido aoNavegar={onNavegar} />
     );
   }
 
@@ -173,11 +145,11 @@ const SidebarGrupo = ({
       <button
         type="button"
         aria-expanded={aberto}
-        className={`${classeItem(algumFilhoAtivo && !aberto, false)} w-[calc(100%-1rem)] text-left`}
+        className={`${classeDoItemDeNavegacao({ ativo: algumFilhoAtivo && !aberto })} text-left`}
         onClick={() => setAberto((v) => !v)}
       >
-        <Icon className="h-[17px] w-[17px] shrink-0 opacity-90" />
-        <span className="truncate text-[13.5px]">{label}</span>
+        <Icon className="h-4 w-4 shrink-0" />
+        <span className="truncate">{label}</span>
         <ChevronDown
           className={`ml-auto h-4 w-4 shrink-0 opacity-60 transition-transform ${aberto ? "rotate-180" : ""}`}
         />
@@ -187,19 +159,17 @@ const SidebarGrupo = ({
           {visiveis.map((entrada) =>
             isCluster(entrada) ? (
               <div key={entrada.cluster}>
-                <p className="mx-2 px-6 pb-0.5 text-[11px] font-medium uppercase tracking-[0.06em] text-faint">
-                  {entrada.cluster}
-                </p>
+                <TituloDeGrupo recuado>{entrada.cluster}</TituloDeGrupo>
                 <div className="space-y-0.5">
                   {entrada.itens
                     .filter((i) => i.visivel !== false)
                     .map((item) => (
-                      <SubItemLink key={item.href} item={item} pathname={pathname} />
+                      <SubItemLink key={item.href} item={item} pathname={pathname} onNavegar={onNavegar} />
                     ))}
                 </div>
               </div>
             ) : (
-              <SubItemLink key={entrada.href} item={entrada} pathname={pathname} />
+              <SubItemLink key={entrada.href} item={entrada} pathname={pathname} onNavegar={onNavegar} />
             )
           )}
         </div>
@@ -208,14 +178,9 @@ const SidebarGrupo = ({
   );
 };
 
-const SectionLabel = ({ children, recolhida }: { children: React.ReactNode; recolhida: boolean }) => {
-  if (recolhida) return <div className="mx-4 my-3 h-px bg-border" />;
-  return (
-    <p className="px-4 pb-1.5 pt-5 text-[11px] font-medium uppercase tracking-[0.08em] text-faint">
-      {children}
-    </p>
-  );
-};
+const SectionLabel = ({ children, recolhida }: { children: React.ReactNode; recolhida: boolean }) => (
+  <TituloDeGrupo recolhido={recolhida}>{children}</TituloDeGrupo>
+);
 
 const Sidebar = () => {
   const { isSidebarCollapsed: recolhida, toggleSidebar, closeSidebarOnMobile, nomeLoja, logoUrl } =
@@ -281,22 +246,18 @@ const Sidebar = () => {
                 </>
               )}
               {!recolhida && nomeLoja && (
-                <span className="max-w-[90px] truncate text-[13px] font-medium text-muted-foreground">
+                <span className="max-w-[90px] truncate text-sm font-medium text-muted-foreground">
                   {nomeLoja}
                 </span>
               )}
             </div>
           </Link>
-          <button
-            className="rounded-full bg-muted p-2 hover:bg-accent md:hidden"
-            onClick={toggleSidebar}
-            aria-label="Fechar menu"
-          >
+          <Button variant="ghost" size="icon-sm" className="md:hidden" onClick={toggleSidebar} aria-label="Fechar menu">
             <X className="h-4 w-4" />
-          </button>
+          </Button>
         </div>
 
-        <nav className="mt-2 min-h-0 flex-1 overflow-y-auto overscroll-contain pb-4">
+        <nav className="mt-2 min-h-0 flex-1 space-y-0.5 overflow-y-auto overscroll-contain px-2 pb-4">
           <SectionLabel recolhida={recolhida}>Início</SectionLabel>
           <SidebarLink item={{ href: "/", icon: Layout, label: "Visão geral" }} recolhida={recolhida} onNavegar={closeSidebarOnMobile} />
           <SidebarLink item={{ href: "/controle", icon: ShieldCheck, label: "Central de controle" }} recolhida={recolhida} onNavegar={closeSidebarOnMobile} />
@@ -388,14 +349,14 @@ const Sidebar = () => {
           <button
             type="button"
             onClick={toggleSidebar}
-            className={`flex w-full items-center gap-2.5 rounded-lg py-2 text-fg2 hover:bg-muted hover:text-foreground ${
+            className={`flex w-full items-center gap-2.5 rounded-lg py-2 text-sm text-fg2 transition-colors duration-150 hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
               recolhida ? "justify-center" : "px-2.5"
             }`}
             aria-label={recolhida ? "Expandir menu" : "Recolher menu"}
             title={recolhida ? "Expandir menu" : "Recolher menu"}
           >
             {recolhida ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
-            {!recolhida && <span className="text-[13px]">Recolher menu</span>}
+            {!recolhida && <span>Recolher menu</span>}
           </button>
         </div>
       </aside>

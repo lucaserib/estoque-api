@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { Textarea } from "@/components/ui/textarea";
 import { useRouter } from "next/navigation";
 import { Link2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -117,7 +118,7 @@ function Formulario({
       )}
       <label className="block">
         <span className="mb-1 block text-xs font-medium text-muted-foreground">O que precisa ser feito</span>
-        <textarea
+        <Textarea
           value={titulo}
           onChange={(e) => setTitulo(e.target.value)}
           autoFocus
@@ -125,7 +126,7 @@ function Formulario({
           maxLength={300}
           placeholder="Ex.: Cobrar fornecedor amanhã @ana #compras !alta"
           aria-label="Título da tarefa"
-          className="w-full resize-none rounded-lg border border-input bg-background px-3 py-2 text-base sm:text-sm"
+          className="w-full resize-none sm:text-sm"
         />
       </label>
       {leitura.avisos.length > 0 && <p className="text-xs text-warning-text">{leitura.avisos.join(" ")}</p>}
@@ -194,12 +195,12 @@ function Formulario({
       </div>
       <label className="block">
         <span className="mb-1 block text-xs font-medium text-muted-foreground">Descrição (opcional)</span>
-        <textarea
+        <Textarea
           value={descricao}
           onChange={(e) => setDescricao(e.target.value)}
           rows={3}
           maxLength={10000}
-          className="w-full rounded-lg border border-input bg-background px-3 py-2 text-base sm:text-sm"
+          className="w-full sm:text-sm"
           aria-label="Descrição"
         />
       </label>

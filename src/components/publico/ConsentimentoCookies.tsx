@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import Script from "next/script";
 import Link from "next/link";
 import { COOKIE_CONSENTIMENTO } from "@/lib/origemCadastro";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 type Escolha = "todos" | "essenciais";
 const EVENTO = "skubo:cookies";
@@ -21,7 +23,7 @@ export function rastrearMeta(evento: string, idEvento: string, dados: Record<str
   if (typeof fbq === "function") fbq("track", evento, dados, { eventID: idEvento });
 }
 
-export function ConsentimentoCookies() {
+export function ConsentimentoCookies({ classeDaBarra }: { classeDaBarra?: string } = {}) {
   const [escolha, setEscolha] = useState<Escolha | null | "carregando">("carregando");
   const pixelId = process.env.NEXT_PUBLIC_META_PIXEL_ID;
 
@@ -46,36 +48,30 @@ export function ConsentimentoCookies() {
           {`!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','${pixelId.replace(/[^0-9]/g, "")}');fbq('track','PageView');`}
         </Script>
       )}
-      {escolha === null && <div aria-hidden className="h-52 w-full flex-none sm:h-36" />}
+      {escolha === null && <div aria-hidden className="h-36 w-full flex-none sm:h-20" />}
       {escolha === null && (
         <div
           role="dialog"
           aria-label="Aviso de cookies"
-          className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-xl rounded-xl border border-border bg-card p-4 text-sm shadow-lift sm:inset-x-6"
+          className={cn("fixed inset-x-0 bottom-0 z-50 border-t border-border bg-card px-5 py-3 text-sm shadow-lift sm:px-6", classeDaBarra)}
         >
-          <p className="text-foreground">
-            Usamos cookies essenciais para o Skubo funcionar e, se você aceitar, cookies de marketing para medir nossos
-            anúncios. Detalhes na{" "}
-            <Link href="/privacidade" className="font-medium text-primary hover:underline">
-              Política de Privacidade
-            </Link>
-            .
-          </p>
-          <div className="mt-3 flex flex-wrap justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => escolher("essenciais")}
-              className="rounded-lg border border-border px-3 py-2 font-medium text-foreground hover:bg-muted"
-            >
-              Só essenciais
-            </button>
-            <button
-              type="button"
-              onClick={() => escolher("todos")}
-              className="rounded-lg bg-primary px-3 py-2 font-medium text-primary-foreground hover:bg-primary/90"
-            >
-              Aceitar
-            </button>
+          <div className="mx-auto flex max-w-5xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-foreground">
+              Usamos cookies essenciais para o Skubo funcionar e, se você aceitar, cookies de marketing para medir nossos
+              anúncios. Detalhes na{" "}
+              <Link href="/privacidade" className="rounded-md font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background">
+                Política de Privacidade
+              </Link>
+              .
+            </p>
+            <div className="flex shrink-0 gap-2">
+              <Button type="button" variant="outline" size="sm" className="flex-1 sm:flex-none" onClick={() => escolher("essenciais")}>
+                Só essenciais
+              </Button>
+              <Button type="button" variant="outline" size="sm" className="flex-1 sm:flex-none" onClick={() => escolher("todos")}>
+                Aceitar
+              </Button>
+            </div>
           </div>
         </div>
       )}

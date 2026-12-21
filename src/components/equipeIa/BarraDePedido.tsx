@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { ArrowUp, Loader2 } from "lucide-react";
 import { LeitorSse } from "@/lib/sse";
 import { cn } from "@/lib/utils";
@@ -32,9 +33,10 @@ export interface PropsBarraDePedido {
   aoEnviar?: () => void;
   pedidoInicial?: { texto: string; chave: number } | null;
   textoInicial?: { texto: string; chave: number } | null;
+  focarAoPreencher?: boolean;
 }
 
-export function BarraDePedido({ audio, enviarAudioDireto, avisoDitadoVisto, pagina, compacta = false, nomes = {}, desabilitada = false, aoEnviar, pedidoInicial = null, textoInicial = null }: PropsBarraDePedido) {
+export function BarraDePedido({ audio, enviarAudioDireto, avisoDitadoVisto, pagina, compacta = false, nomes = {}, desabilitada = false, aoEnviar, pedidoInicial = null, textoInicial = null, focarAoPreencher = false }: PropsBarraDePedido) {
   const [texto, setTexto] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [ouvindo, setOuvindo] = useState(false);
@@ -43,6 +45,7 @@ export function BarraDePedido({ audio, enviarAudioDireto, avisoDitadoVisto, pagi
   const [aviso, setAviso] = useState<string | null>(null);
   const [pedindoAvisoDitado, setPedindoAvisoDitado] = useState(false);
   const avisoVisto = useRef(avisoDitadoVisto);
+  const campo = useRef<HTMLInputElement>(null);
   const resolverAviso = useRef<((ok: boolean) => void) | null>(null);
 
   const enviar = useCallback(
@@ -94,8 +97,13 @@ export function BarraDePedido({ audio, enviarAudioDireto, avisoDitadoVisto, pagi
   );
 
   useEffect(() => {
-    if (textoInicial) setTexto(textoInicial.texto);
-  }, [textoInicial]);
+    if (!textoInicial) return;
+    setTexto(textoInicial.texto);
+    if (!focarAoPreencher || !campo.current) return;
+    const alvo = campo.current;
+    alvo.focus();
+    requestAnimationFrame(() => alvo.setSelectionRange(textoInicial.texto.length, textoInicial.texto.length));
+  }, [textoInicial, focarAoPreencher]);
 
   const pedidoJaEnviado = useRef<number | null>(null);
   useEffect(() => {
@@ -143,7 +151,7 @@ export function BarraDePedido({ audio, enviarAudioDireto, avisoDitadoVisto, pagi
   return (
     <div className={cn("space-y-3", compacta && "space-y-2")}>
       {resposta && (
-        <div className="rounded-xl border border-border bg-card p-3 text-sm shadow-sm" aria-live="polite">
+        <div className="rounded-card border border-border bg-card p-3 text-sm shadow-card" aria-live="polite" data-resposta-do-kubo>
           <p className="mb-1 text-xs font-semibold text-primary">Kubo</p>
           {resposta.texto ? <p className="whitespace-pre-line text-foreground">{resposta.texto}</p> : !resposta.erro && <p className="text-muted-foreground">Lendo o pedido…</p>}
           {resposta.trabalhos.length > 0 && (
@@ -169,15 +177,15 @@ export function BarraDePedido({ audio, enviarAudioDireto, avisoDitadoVisto, pagi
       )}
 
       {pedindoAvisoDitado && (
-        <div className="rounded-xl border border-warning/40 bg-warning/[0.08] p-3 text-sm" role="alertdialog" aria-label="Aviso sobre o ditado">
+        <div className="rounded-lg border border-warning/40 bg-warning/[0.08] p-3 text-sm" role="alertdialog" aria-label="Aviso sobre o ditado">
           <p className="text-foreground">O ditado usa o reconhecimento de voz do seu navegador. Dependendo do navegador, o áudio pode ir para o fabricante dele (Google, Apple ou Microsoft) para virar texto. O Skubo não guarda o áudio.</p>
           <div className="mt-2 flex gap-2">
-            <button type="button" className="min-h-[36px] rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground" onClick={() => resolverAviso.current?.(true)}>
+            <Button size="sm" type="button" onClick={() => resolverAviso.current?.(true)}>
               Entendi, pode ouvir
-            </button>
-            <button type="button" className="min-h-[36px] rounded-md border border-border px-3 text-xs" onClick={() => resolverAviso.current?.(false)}>
+            </Button>
+            <Button variant="outline" size="sm" type="button" onClick={() => resolverAviso.current?.(false)}>
               Prefiro escrever
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -191,7 +199,7 @@ export function BarraDePedido({ audio, enviarAudioDireto, avisoDitadoVisto, pagi
           e.preventDefault();
           enviar(texto, doAudio ? "AUDIO" : "TEXTO");
         }}
-        className="flex items-center gap-2 rounded-2xl border border-border bg-card p-1.5 shadow-sm"
+        className="flex items-center gap-2 rounded-card border border-border bg-card p-1.5 shadow-card"
       >
         {audio && (
           <Microfone
@@ -208,6 +216,7 @@ export function BarraDePedido({ audio, enviarAudioDireto, avisoDitadoVisto, pagi
           />
         )}
         <input
+          ref={campo}
           value={texto}
           onChange={(e) => setTexto(e.target.value.slice(0, 1000))}
           disabled={desabilitada}

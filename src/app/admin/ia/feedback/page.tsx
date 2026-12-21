@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, ThumbsDown } from "lucide-react";
 import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatRelativeTime } from "@/lib/format";
 import type { PaginaFeedbackIa } from "@/modules/admin/feedbackIa";
@@ -11,11 +13,18 @@ import type { PaginaFeedbackIa } from "@/modules/admin/feedbackIa";
 export default function AdminFeedbackIaPage() {
   const [pagina, setPagina] = useState(1);
   const [dados, setDados] = useState<PaginaFeedbackIa | null>(null);
+  const [falhou, setFalhou] = useState(false);
 
   const carregar = useCallback(async (numero: number) => {
     setDados(null);
-    const resposta = await fetch(`/api/admin/ia/feedback?pagina=${numero}`);
-    if (resposta.ok) setDados(await resposta.json());
+    setFalhou(false);
+    try {
+      const resposta = await fetch(`/api/admin/ia/feedback?pagina=${numero}`);
+      if (!resposta.ok) throw new Error();
+      setDados(await resposta.json());
+    } catch {
+      setFalhou(true);
+    }
   }, []);
 
   useEffect(() => {
@@ -27,21 +36,20 @@ export default function AdminFeedbackIaPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Plataforma"
         title="Feedback da IA"
         subtitle="Respostas marcadas como não úteis, com a pergunta que as gerou. Use para ajustar o prompt."
       />
 
-      {!dados ? (
+      {!dados && falhou ? (
+        <ErrorState title="Não foi possível carregar o feedback da IA." onRetry={() => carregar(pagina)} />
+      ) : !dados ? (
         <div className="space-y-3">
           {Array.from({ length: 4 }).map((_, i) => (
             <Skeleton key={i} className="h-32 rounded-card" />
           ))}
         </div>
       ) : dados.itens.length === 0 ? (
-        <p className="rounded-card border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
-          Nenhuma resposta marcada com 👎 ainda.
-        </p>
+        <EmptyState icon={ThumbsDown} title="Nenhuma resposta marcada com 👎 ainda." />
       ) : (
         <ul className="space-y-3">
           {dados.itens.map((item) => (
@@ -53,11 +61,11 @@ export default function AdminFeedbackIaPage() {
                 {item.ferramentas.length > 0 && <span>· ferramentas: {item.ferramentas.join(", ")}</span>}
               </div>
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Pergunta</p>
+                <p className="text-xs font-medium text-muted-foreground">Pergunta</p>
                 <p className="mt-1 whitespace-pre-wrap text-sm text-foreground">{item.pergunta ?? "-"}</p>
               </div>
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Resposta</p>
+                <p className="text-xs font-medium text-muted-foreground">Resposta</p>
                 <p className="mt-1 max-h-60 overflow-y-auto whitespace-pre-wrap rounded-lg bg-muted/50 p-3 text-sm text-fg2">
                   {item.resposta}
                 </p>

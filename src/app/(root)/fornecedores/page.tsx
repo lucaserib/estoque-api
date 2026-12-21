@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
+import { Input } from "@/components/ui/input";
 import {
   PlusCircle,
   Search,
@@ -259,12 +260,12 @@ const FornecedoresPage = () => {
 
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div className="relative w-full sm:w-96">
-            <input
+            <Input
               type="text"
               placeholder="Buscar fornecedor..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border border-input rounded-lg bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+              className="w-full pl-10 pr-4"
             />
             <Search className="absolute left-3 top-2.5 text-faint h-5 w-5" />
           </div>
@@ -297,7 +298,7 @@ const FornecedoresPage = () => {
             <p className="text-destructive-text">{error}</p>
           </div>
         ) : fornecedores?.length === 0 ? (
-          <div className="bg-background rounded-lg shadow-sm p-8 text-center">
+          <div className="bg-background rounded-lg shadow-card p-8 text-center">
             <div className="mx-auto w-16 h-16 bg-muted rounded-full flex items-center justify-center mb-4">
               <Building className="h-8 w-8 text-muted-foreground" />
             </div>
@@ -307,13 +308,12 @@ const FornecedoresPage = () => {
             <p className="text-muted-foreground mb-6">
               Comece adicionando seu primeiro fornecedor ao sistema.
             </p>
-            <button
+            <Button
               onClick={() => setIsModalOpen(true)}
-              className="inline-flex items-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground px-4 py-2 rounded-lg transition-colors"
-            >
+              className="gap-2">
               <PlusCircle size={18} />
               <span>Adicionar Fornecedor</span>
-            </button>
+            </Button>
           </div>
         ) : (
           <div className="space-y-4">
@@ -361,7 +361,7 @@ const FornecedoresPage = () => {
               {filteredFornecedores.map((fornecedor) => (
                 <div
                   key={fornecedor.id}
-                  className="bg-card rounded-lg border border-border shadow-sm overflow-hidden hover:shadow-md transition-shadow group"
+                  className="bg-card rounded-card border border-border shadow-card overflow-hidden transition-shadow group"
                 >
                   <div className="flex items-start p-4 relative">
                     <div className="flex-1">
@@ -449,7 +449,7 @@ const FornecedoresPage = () => {
               onClick={() => setIsModalOpen(false)}
             ></div>
 
-            <div className="inline-block align-bottom bg-card rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
+            <div className="inline-block align-bottom bg-card rounded-card text-left overflow-hidden shadow-lift transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
               <div className="absolute top-0 right-0 pt-4 pr-4">
                 <button
                   onClick={() => setIsModalOpen(false)}
@@ -469,56 +469,56 @@ const FornecedoresPage = () => {
                     <label className="block text-sm font-medium text-foreground">
                       Nome
                     </label>
-                    <input
+                    <Input
                       type="text"
                       value={nome}
                       onChange={(e) => setNome(e.target.value)}
                       required
-                      className="w-full p-2 mt-1 border border-input rounded-md focus:outline-none focus:ring-2 focus:ring-ring"
+                      className="w-full mt-1"
                     />
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-foreground">
                       Inscrição Estadual
                     </label>
-                    <input
+                    <Input
                       type="text"
                       value={inscricaoEstadual}
                       onChange={(e) => setInscricaoEstadual(e.target.value)}
-                      className="w-full p-2 mt-1 border border-input rounded-md focus:outline-none focus:ring-2 focus:ring-ring"
+                      className="w-full mt-1"
                     />
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-foreground">
                       CNPJ
                     </label>
-                    <input
+                    <Input
                       type="text"
                       value={cnpj}
                       onChange={(e) => setCnpj(e.target.value)}
-                      className="w-full p-2 mt-1 border border-input rounded-md focus:outline-none focus:ring-2 focus:ring-ring"
+                      className="w-full mt-1"
                     />
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-foreground">
                       Contato
                     </label>
-                    <input
+                    <Input
                       type="text"
                       value={contato}
                       onChange={(e) => setContato(e.target.value)}
-                      className="w-full p-2 mt-1 border border-input rounded-md focus:outline-none focus:ring-2 focus:ring-ring"
+                      className="w-full mt-1"
                     />
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-foreground">
                       Endereço
                     </label>
-                    <input
+                    <Input
                       type="text"
                       value={endereco}
                       onChange={(e) => setEndereco(e.target.value)}
-                      className="w-full p-2 mt-1 border border-input rounded-md focus:outline-none focus:ring-2 focus:ring-ring"
+                      className="w-full mt-1"
                     />
                   </div>
 
@@ -535,19 +535,15 @@ const FornecedoresPage = () => {
                   )}
 
                   <div className="flex justify-end gap-3 pt-2">
-                    <button
+                    <Button variant="outline"
                       type="button"
-                      onClick={() => setIsModalOpen(false)}
-                      className="px-4 py-2 border border-input rounded-md text-foreground bg-card hover:bg-background"
-                    >
+                      onClick={() => setIsModalOpen(false)}>
                       Cancelar
-                    </button>
-                    <button
-                      type="submit"
-                      className="px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 transition-colors"
-                    >
+                    </Button>
+                    <Button
+                      type="submit">
                       Cadastrar
-                    </button>
+                    </Button>
                   </div>
                 </form>
               </div>

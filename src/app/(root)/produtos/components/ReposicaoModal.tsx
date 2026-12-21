@@ -200,8 +200,8 @@ export function ReposicaoModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto p-0 gap-0 bg-card/95 border border-border shadow-xl rounded-xl backdrop-blur-md">
-        <div className="sticky top-0 z-10 backdrop-blur-md bg-card/90 border-b border-border rounded-t-xl">
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto p-0 gap-0">
+        <div className="sticky top-0 z-10 backdrop-blur-md bg-card/90 border-b border-border rounded-t-card">
           <DialogHeader className="p-6 pb-4">
             <DialogTitle className="flex items-center gap-2 text-xl font-bold text-foreground">
               <TrendingUp className="h-5 w-5 text-primary" />
@@ -238,7 +238,7 @@ export function ReposicaoModal({
                   }
                   className={`px-4 py-2 rounded-lg font-medium transition-all ${
                     config.analysisPeriodDays === 30
-                      ? "bg-primary text-primary-foreground shadow-lg scale-105"
+                      ? "bg-primary text-primary-foreground"
                       : "bg-card text-foreground border border-input hover:border-primary/50"
                   }`}
                 >
@@ -251,7 +251,7 @@ export function ReposicaoModal({
                   }
                   className={`px-4 py-2 rounded-lg font-medium transition-all ${
                     config.analysisPeriodDays === 60
-                      ? "bg-primary text-primary-foreground shadow-lg scale-105"
+                      ? "bg-primary text-primary-foreground"
                       : "bg-card text-foreground border border-input hover:border-primary/50"
                   }`}
                 >
@@ -264,7 +264,7 @@ export function ReposicaoModal({
                   }
                   className={`px-4 py-2 rounded-lg font-medium transition-all ${
                     config.analysisPeriodDays === 90
-                      ? "bg-primary text-primary-foreground shadow-lg scale-105"
+                      ? "bg-primary text-primary-foreground"
                       : "bg-card text-foreground border border-input hover:border-primary/50"
                   }`}
                 >
@@ -389,7 +389,7 @@ export function ReposicaoModal({
                   <p className="text-xs text-muted-foreground mb-1">
                     Tipo
                   </p>
-                  <p className="text-lg font-bold text-foreground uppercase">
+                  <p className="text-lg font-bold text-foreground">
                     {sugestao.tipoAnuncio === "full"
                       ? "Full"
                       : sugestao.tipoAnuncio === "local"
@@ -789,7 +789,7 @@ export function ReposicaoModal({
           </div>
         </div>
 
-        <div className="sticky bottom-0 backdrop-blur-md bg-card/90 border-t border-border p-6 rounded-b-xl">
+        <div className="sticky bottom-0 backdrop-blur-md bg-card/90 border-t border-border p-6 rounded-b-card">
           <DialogFooter>
             <Button variant="outline" onClick={onClose}>
               Fechar

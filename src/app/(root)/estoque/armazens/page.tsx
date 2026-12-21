@@ -493,7 +493,7 @@ const EstoquePage = () => {
                     value={armazem.id}
                     className="mt-0"
                   >
-                    <Card className="border border-border shadow-sm">
+                    <Card className="border border-border shadow-card">
                       <CardHeader className="bg-background pb-2 flex flex-row justify-between items-center">
                         <CardTitle className="text-lg font-semibold flex items-center gap-2">
                           <Warehouse className="h-5 w-5 text-primary" />

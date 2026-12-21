@@ -41,7 +41,7 @@ const Navbar = () => {
   }, [isDropdownOpen]);
 
   return (
-    <div className="sticky top-3 z-30 mx-auto mb-6 flex h-[60px] w-full min-w-0 max-w-[1440px] items-center gap-2 rounded-2xl border border-border/70 bg-card/80 px-2.5 shadow-card backdrop-blur-xl supports-[backdrop-filter]:bg-card/70 sm:gap-3.5 sm:px-3">
+    <div className="sticky top-3 z-30 mx-auto mb-6 flex h-[60px] w-full min-w-0 max-w-[1440px] items-center gap-2 rounded-card border border-border/70 bg-card/80 px-2.5 shadow-card backdrop-blur-xl supports-[backdrop-filter]:bg-card/70 sm:gap-3.5 sm:px-3">
       <button
         className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-card text-fg2 hover:bg-muted md:hidden"
         onClick={toggleSidebar}
@@ -85,7 +85,7 @@ const Navbar = () => {
                     image={session?.user?.image}
                     size={28}
                   />
-                  <span className="text-[13px] font-medium text-foreground">
+                  <span className="text-sm font-medium text-foreground">
                     {session?.user?.name || session?.user?.email || "Convidado"}
                   </span>
                 </>

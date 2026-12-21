@@ -12,7 +12,7 @@ import { classeSituacao, rotuloPrazo } from "./formato";
 
 export function ChipEtiqueta({ etiqueta, className }: { etiqueta: EtiquetaDto; className?: string }) {
   return (
-    <span className={cn("inline-flex max-w-full items-center truncate rounded-full px-2 py-0.5 text-[11px] font-medium", CLASSES_COR[etiqueta.cor].chip, className)}>
+    <span className={cn("inline-flex max-w-full items-center truncate rounded-full px-2 py-0.5 text-xs font-medium", CLASSES_COR[etiqueta.cor].chip, className)}>
       {etiqueta.nome}
     </span>
   );
@@ -74,7 +74,7 @@ export function AvatarPessoa({ pessoa, tamanho = 22, className }: { pessoa: Pess
   if (!pessoa) return null;
   return (
     <span title={pessoa.nome} className={cn("inline-flex", className)}>
-      <UserAvatar name={pessoa.nome} image={pessoa.imagem} size={tamanho} className="text-[10px]" />
+      <UserAvatar name={pessoa.nome} image={pessoa.imagem} size={tamanho} className="text-xs" />
     </span>
   );
 }

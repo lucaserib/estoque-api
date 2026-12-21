@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { SelectNativo } from "@/components/ui/native-select";
+import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, Loader2, Send, Sparkles, Users } from "lucide-react";
@@ -9,9 +11,8 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
-import { DialogoAcaoAdmin, PainelAdmin, chamarAdmin } from "@/components/admin/ui";
+import { DialogoAcaoAdmin, EstadoDaCarga, PainelAdmin, chamarAdmin } from "@/components/admin/ui";
 import { PreviaEmail } from "@/components/admin/PreviaEmail";
 import { formatNumberBR } from "@/lib/format";
 
@@ -71,18 +72,20 @@ function Chips({ opcoes, valores, aoMudar }: { opcoes: ReadonlyArray<readonly [s
       {opcoes.map(([valor, rotulo]) => {
         const ativo = atuais.includes(valor);
         return (
-          <button
+          <Button
             key={valor}
             type="button"
+            variant="outline"
+            size="sm"
             aria-pressed={ativo}
             onClick={() => {
               const proximos = ativo ? atuais.filter((v) => v !== valor) : [...atuais, valor];
               aoMudar(proximos.length ? proximos : undefined);
             }}
-            className={`rounded-full border px-2.5 py-1 text-xs ${ativo ? "border-primary bg-primary/10 text-primary" : "border-border hover:bg-muted"}`}
+            className={cn(ativo && "border-primary bg-primary-soft text-primary-strong hover:bg-primary-soft")}
           >
             {rotulo}
-          </button>
+          </Button>
         );
       })}
     </div>
@@ -93,15 +96,15 @@ function SimNao({ valor, aoMudar, rotulo }: { valor: boolean | undefined; aoMuda
   return (
     <label className="text-xs text-muted-foreground">
       {rotulo}
-      <select
+      <SelectNativo
         value={valor === undefined ? "" : valor ? "sim" : "nao"}
         onChange={(e) => aoMudar(e.target.value === "" ? undefined : e.target.value === "sim")}
-        className="mt-0.5 h-9 w-full rounded-md border border-input bg-transparent px-2 text-sm text-foreground"
+        classeDoContorno="mt-0.5"
       >
         <option value="">Tanto faz</option>
         <option value="sim">Sim</option>
         <option value="nao">Não</option>
-      </select>
+      </SelectNativo>
     </label>
   );
 }
@@ -122,13 +125,17 @@ export default function EditorCampanhaPage() {
   const [salvando, setSalvando] = useState(false);
   const [envio, setEnvio] = useState<null | "enviar" | "cancelar">(null);
   const [agendarPara, setAgendarPara] = useState("");
+  const [falhou, setFalhou] = useState(false);
+  const [tentativa, setTentativa] = useState(0);
 
   useEffect(() => {
     if (nova) return;
+    setFalhou(false);
     fetch(`/api/admin/email/campanhas/${id}`)
       .then((r) => (r.ok ? r.json() : null))
-      .then((dados) => dados && setCampanha(dados.campanha));
-  }, [id, nova]);
+      .then((dados) => (dados ? setCampanha(dados.campanha) : setFalhou(true)))
+      .catch(() => setFalhou(true));
+  }, [id, nova, tentativa]);
 
   const calcularPublico = useCallback(async (atual: Campanha) => {
     try {
@@ -144,7 +151,7 @@ export default function EditorCampanhaPage() {
     return () => clearTimeout(espera);
   }, [campanha?.segmento, campanha?.categoria, calcularPublico]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!campanha) return <Skeleton className="h-96 w-full" />;
+  if (!campanha) return <EstadoDaCarga falhou={falhou} aoTentarDeNovo={() => setTentativa((n) => n + 1)} titulo="Não foi possível carregar a campanha." />;
   const editavel = nova || campanha.status === "RASCUNHO";
   const mudar = (parcial: Partial<Campanha>) => setCampanha({ ...campanha, ...parcial });
   const mudarSegmento = (parcial: Partial<Segmento>) => mudar({ segmento: { ...campanha.segmento, ...parcial } });
@@ -213,7 +220,7 @@ export default function EditorCampanhaPage() {
         actions={
           <div className="flex flex-wrap gap-2">
             {editavel && (
-              <Button onClick={salvar} disabled={salvando}>
+              <Button variant={!nova && campanha.status === "RASCUNHO" ? "outline" : "default"} onClick={salvar} disabled={salvando}>
                 {salvando && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Salvar rascunho
               </Button>
             )}
@@ -246,14 +253,14 @@ export default function EditorCampanhaPage() {
               </div>
               <label className="block text-sm">
                 Tipo
-                <select
+                <SelectNativo
                   value={campanha.categoria}
                   onChange={(e) => mudar({ categoria: e.target.value as Campanha["categoria"] })}
-                  className="mt-1 h-9 w-full rounded-md border border-input bg-transparent px-2 text-sm"
+                  classeDoContorno="mt-1"
                 >
                   <option value="MARKETING">Marketing (só quem consentiu)</option>
                   <option value="CICLO_DE_VIDA">Ciclo de vida (quem não se descadastrou)</option>
-                </select>
+                </SelectNativo>
               </label>
               <div className="space-y-1">
                 <Label htmlFor="assunto">Assunto</Label>
@@ -261,9 +268,9 @@ export default function EditorCampanhaPage() {
                 {assuntos.length > 1 && (
                   <div className="flex flex-wrap gap-1.5 pt-1">
                     {assuntos.map((a) => (
-                      <button key={a} type="button" onClick={() => mudar({ assunto: a })} className="rounded-full border border-border px-2.5 py-1 text-xs hover:bg-muted">
+                      <Button key={a} type="button" variant="outline" size="sm" onClick={() => mudar({ assunto: a })}>
                         {a}
-                      </button>
+                      </Button>
                     ))}
                   </div>
                 )}

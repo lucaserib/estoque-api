@@ -94,7 +94,7 @@ const NotificationsBell = () => {
         >
           <Bell className="text-muted-foreground" size={22} />
           {unreadCount > 0 && (
-            <span className="absolute -top-1 -right-1 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] font-semibold leading-none text-destructive-foreground bg-destructive rounded-full">
+            <span className="absolute -top-1 -right-1 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 text-xs font-semibold leading-none text-destructive-foreground bg-destructive rounded-full">
               {unreadCount > 9 ? "9+" : unreadCount}
             </span>
           )}
@@ -145,7 +145,7 @@ const NotificationsBell = () => {
                     <p className="text-xs text-muted-foreground line-clamp-2">
                       {notification.body}
                     </p>
-                    <p className="text-[11px] text-muted-foreground mt-1">
+                    <p className="text-xs text-muted-foreground mt-1">
                       {formatRelativeTime(notification.createdAt)}
                     </p>
                   </div>

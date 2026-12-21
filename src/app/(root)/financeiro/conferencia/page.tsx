@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { Input } from "@/components/ui/input";
 import Link from "next/link";
 import { toast } from "sonner";
 import { CheckCircle2, Loader2, Wrench } from "lucide-react";
@@ -197,11 +198,10 @@ export default function ConferenciaPage() {
         subtitle="Busca o mês direto no Mercado Livre e compara pedido a pedido com o que o app tem. Pedidos pela data de criação, fuso de Brasília."
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <input
+            <Input altura="lg"
               type="month"
               value={mes}
               onChange={(e) => setMes(e.target.value)}
-              className="h-10 rounded-md border border-input bg-card px-3 text-sm"
             />
             <Button variant="outline" size="sm" onClick={conferir} disabled={carregando}>
               {carregando ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}

@@ -92,13 +92,13 @@ export function PedidoDetalhesDialog({
       }}
     >
       <DialogContent
-        className="max-w-3xl max-h-[90vh] p-0 gap-0 bg-card/95 border border-border shadow-xl rounded-xl"
+        className="max-w-3xl max-h-[90vh] gap-0 overflow-hidden p-0"
         onEscapeKeyDown={onClose}
         onInteractOutside={onClose}
         onPointerDownOutside={onClose}
         aria-describedby="dialog-description"
       >
-        <div className="sticky top-0 z-10 bg-card/90 border-b border-border rounded-t-xl">
+        <div className="sticky top-0 z-10 bg-card/90 border-b border-border rounded-t-card">
           <DialogHeader className="p-6 pb-4">
             <div className="flex items-center justify-between">
               <DialogTitle className="text-xl font-bold flex items-center gap-2 text-foreground">

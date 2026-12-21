@@ -13,5 +13,5 @@ export default function QuadrosPage() {
     if (quadroPadrao) router.replace(`/operacao/quadros/${quadroPadrao.id}`);
   }, [quadroPadrao, router]);
 
-  return <Skeleton className="h-80 w-full rounded-2xl" />;
+  return <Skeleton className="h-80 w-full rounded-card" />;
 }

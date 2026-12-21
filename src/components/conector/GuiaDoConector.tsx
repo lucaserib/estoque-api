@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { Check, Copy, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { ErrorState } from "@/components/ui/error-state";
@@ -44,10 +45,10 @@ function BotaoCopiar({ texto, rotulo }: { texto: string; rotulo: string }) {
     }
   };
   return (
-    <button type="button" onClick={copiar} aria-label={rotulo} className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-lg border border-border px-3 text-sm font-medium text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+    <Button variant="outline" type="button" onClick={copiar} aria-label={rotulo} className="shrink-0 gap-1.5">
       {copiado ? <Check aria-hidden className="h-4 w-4 text-primary" /> : <Copy aria-hidden className="h-4 w-4" />}
       {copiado ? "Copiado" : "Copiar"}
-    </button>
+    </Button>
   );
 }
 
@@ -84,8 +85,8 @@ export function GuiaDoConector() {
   return (
     <div className="space-y-8">
       <div className="max-w-[64ch]">
-        <h1 className="font-display text-[28px] font-semibold leading-tight tracking-[-0.02em] text-foreground">Skubo na Claude</h1>
-        <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">
+        <h1 className="font-display text-2xl font-semibold text-foreground sm:text-title">Skubo na Claude</h1>
+        <p className="mt-2 text-base leading-relaxed text-muted-foreground">
           Converse com os números da loja na sua Claude. Ela consulta vendas, margem, estoque, reposição e anúncios direto do Skubo, com o seu papel: quem não vê custo aqui também não vê lá.
         </p>
       </div>
@@ -132,7 +133,7 @@ export function GuiaDoConector() {
                   </div>
                 </li>
               </ol>
-              <p className="mt-5 text-[13px] leading-relaxed text-muted-foreground">
+              <p className="mt-5 text-sm leading-relaxed text-muted-foreground">
                 Vale em todos os planos da Claude. No plano grátis, a Claude aceita um conector personalizado. Em Team e Enterprise, quem adiciona o conector é o dono da organização na Claude, e cada pessoa conecta a própria conta depois.
               </p>
             </div>
@@ -155,7 +156,7 @@ export function GuiaDoConector() {
             <ul className="mt-3 divide-y divide-divider border-y border-divider">
               {[...PERGUNTAS, ...(dados.equipe ? [PERGUNTA_COM_EQUIPE] : [])].map((pergunta) => (
                 <li key={pergunta} className="flex items-center justify-between gap-3 py-3">
-                  <p className="text-[15px] text-foreground">{pergunta}</p>
+                  <p className="text-sm text-foreground">{pergunta}</p>
                   <BotaoCopiar texto={pergunta} rotulo={`Copiar a pergunta: ${pergunta}`} />
                 </li>
               ))}
@@ -177,14 +178,14 @@ export function GuiaDoConector() {
                         {c.clienteNome}
                         {dados.administra && <span className="font-normal text-muted-foreground">, de {c.minha ? "você" : c.pessoa}</span>}
                       </p>
-                      <p className="text-[13px] text-muted-foreground">
+                      <p className="text-sm text-muted-foreground">
                         {c.escopos.map((e) => NOME_DO_ESCOPO[e] ?? e).join(" e ")}. Conectada em {formatDateBR(c.createdAt)}.{" "}
                         {c.ultimoUsoEm ? `Último uso ${formatRelativeTime(c.ultimoUsoEm)}` : "Ainda não usada"}, {c.chamadas30Dias.toLocaleString("pt-BR")} {c.chamadas30Dias === 1 ? "consulta" : "consultas"} em 30 dias.
                       </p>
                     </div>
-                    <button type="button" onClick={() => desconectar(c)} disabled={saindo !== null} className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-border px-3 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-50">
+                    <Button variant="outline" type="button" onClick={() => desconectar(c)} disabled={saindo !== null} className="gap-2">
                       {saindo === c.id && <Loader2 aria-hidden className="h-4 w-4 animate-spin" />} Desconectar
-                    </button>
+                    </Button>
                   </li>
                 ))}
               </ul>

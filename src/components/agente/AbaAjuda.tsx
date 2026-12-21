@@ -69,11 +69,11 @@ export function AbaAjuda({ itens, nome, imagemUrl, aoAbrirChamado, aoIrParaLoja,
       {itens.map((item) => (
         <div key={item.id} className="space-y-2">
           <div className="flex justify-end">
-            <p className="max-w-[85%] rounded-2xl rounded-br-md bg-primary px-3 py-2 text-sm text-primary-foreground">{item.pergunta}</p>
+            <p className="max-w-[85%] rounded-card rounded-br-md bg-primary px-3 py-2 text-sm text-primary-foreground">{item.pergunta}</p>
           </div>
           <div className="flex items-start gap-2" data-testid="resposta-ajuda">
             <AvatarKubo tamanho={26} imagemUrl={imagemUrl} nome={nome} estado={item.carregando ? "pensando" : "parado"} className="mt-0.5" />
-            <div className="max-w-[88%] space-y-2 rounded-2xl rounded-tl-md bg-muted px-3 py-2 text-sm text-foreground">
+            <div className="max-w-[88%] space-y-2 rounded-card rounded-tl-md bg-muted px-3 py-2 text-sm text-foreground">
               {item.carregando ? (
                 <p className="text-muted-foreground">Procurando no manual…</p>
               ) : item.erro ? (
@@ -131,7 +131,7 @@ export function AbaAjuda({ itens, nome, imagemUrl, aoAbrirChamado, aoIrParaLoja,
 
       {formularioAberto && (
         <form
-          className="space-y-2 rounded-xl border border-border bg-card p-3"
+          className="space-y-2 rounded-card border border-border bg-card p-3"
           onSubmit={async (e) => {
             e.preventDefault();
             setEnviando(true);
@@ -168,7 +168,7 @@ export function AbaAjuda({ itens, nome, imagemUrl, aoAbrirChamado, aoIrParaLoja,
 
       {chamados.length > 0 && (
         <section aria-label="Seus chamados" className="space-y-2 border-t border-border pt-3">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Seus chamados</p>
+          <p className="text-xs font-semibold text-muted-foreground">Seus chamados</p>
           {chamados.map((chamado) => (
             <div key={chamado.id} className="rounded-lg border border-border p-2.5 text-sm">
               <p className="line-clamp-2 text-foreground">{chamado.assunto}</p>

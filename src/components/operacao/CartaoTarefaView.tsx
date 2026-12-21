@@ -55,7 +55,7 @@ export const CartaoTarefaView = forwardRef<HTMLDivElement, CartaoTarefaViewProps
       data-testid="cartao-tarefa"
       data-tarefa-id={tarefa.id}
       className={cn(
-        "group relative overflow-hidden rounded-xl border border-l-[3px] border-border/80 bg-card p-3 text-left shadow-card transition-shadow",
+        "group relative overflow-hidden rounded-card border border-l-[3px] border-border/80 bg-card p-3 text-left shadow-card transition-shadow",
         BORDA_PRIORIDADE[tarefa.prioridade],
         arrastando && "rotate-[1.5deg] shadow-lift ring-2 ring-primary/40",
         fantasma && "opacity-40",
@@ -98,12 +98,12 @@ export const CartaoTarefaView = forwardRef<HTMLDivElement, CartaoTarefaViewProps
           className="min-w-0 flex-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-sm"
         >
           <span className="mb-1 flex flex-wrap items-center gap-1">
-            <span className="text-[11px] font-medium tabular-nums text-faint">#{tarefa.numero}</span>
-            {mostrarQuadro && <span className="truncate text-[11px] text-faint">· {mostrarQuadro}</span>}
+            <span className="text-xs font-medium tabular-nums text-faint">#{tarefa.numero}</span>
+            {mostrarQuadro && <span className="truncate text-xs text-faint">· {mostrarQuadro}</span>}
             {etiquetasVisiveis.map((etiqueta) => (
               <ChipEtiqueta key={etiqueta.id} etiqueta={etiqueta} />
             ))}
-            {extras > 0 && <span className="text-[11px] text-muted-foreground">+{extras}</span>}
+            {extras > 0 && <span className="text-xs text-muted-foreground">+{extras}</span>}
           </span>
           <span className={cn("line-clamp-3 block text-sm font-medium leading-snug text-foreground", concluida && "text-muted-foreground line-through")}>
             {tarefa.titulo}

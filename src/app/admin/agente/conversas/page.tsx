@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { Checkbox } from "@/components/ui/checkbox";
+import { SelectNativo } from "@/components/ui/native-select";
 import { Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -84,14 +86,14 @@ export default function ConversasAgentePage() {
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
       <PainelAdmin titulo="Conversas">
         <div className="mb-3 flex flex-wrap gap-2">
-          <Input placeholder="Conta, nome ou e-mail" value={busca} onChange={(e) => { setBusca(e.target.value); setPagina(1); }} className="h-9 max-w-xs" />
-          <select value={concluida} onChange={(e) => { setConcluida(e.target.value); setPagina(1); }} className="h-9 rounded-md border border-input bg-background px-2 text-sm">
+          <Input placeholder="Conta, nome ou e-mail" value={busca} onChange={(e) => { setBusca(e.target.value); setPagina(1); }} className="max-w-xs" />
+          <SelectNativo value={concluida} onChange={(e) => { setConcluida(e.target.value); setPagina(1); }}>
             <option value="">Todas</option>
             <option value="sim">Concluídas</option>
             <option value="nao">Em aberto</option>
-          </select>
-          <label className="flex items-center gap-1.5 text-sm">
-            <input type="checkbox" checked={comChamado} onChange={(e) => { setComChamado(e.target.checked); setPagina(1); }} />
+          </SelectNativo>
+          <label className="flex items-center gap-2 text-sm">
+            <Checkbox checked={comChamado} onCheckedChange={(marcado) => { setComChamado(marcado === true); setPagina(1); }} />
             Com chamado
           </label>
         </div>
@@ -132,7 +134,7 @@ export default function ConversasAgentePage() {
             <ol className="max-h-[420px] space-y-2 overflow-y-auto pr-1">
               {aberta.mensagens.map((m) => (
                 <li key={m.id} className={cn("rounded-lg px-3 py-2 text-sm", m.autor === "CLIENTE" ? "ml-8 bg-primary/10" : m.autor === "SISTEMA" ? "bg-success/10" : "mr-8 bg-muted")}>
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     {m.autor} · {m.tipo}
                     {m.canal ? ` · ${m.canal}` : ""} · {new Date(m.createdAt).toLocaleString("pt-BR")}
                   </p>

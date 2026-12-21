@@ -24,13 +24,13 @@ const Toaster = ({ ...props }: ToasterProps) => {
         duration: TOAST_DURATION,
         classNames: {
           toast:
-            "group toast flex w-full items-start gap-3 rounded-xl border border-border border-l-4 bg-card p-4 text-foreground shadow-xl",
+            "group toast flex w-full items-start gap-3 rounded-card border border-border border-l-4 bg-card p-4 text-foreground shadow-lift",
           title: "text-sm font-semibold text-foreground",
-          description: "mt-0.5 text-[13px] leading-snug text-muted-foreground",
+          description: "mt-0.5 text-sm leading-snug text-muted-foreground",
           actionButton:
-            "bg-primary text-primary-foreground text-xs font-medium py-1 px-3 rounded-md",
+            "bg-primary text-primary-foreground text-xs font-medium py-1 px-3 rounded-lg",
           cancelButton:
-            "bg-muted text-foreground text-xs font-medium py-1 px-3 rounded-md",
+            "bg-muted text-foreground text-xs font-medium py-1 px-3 rounded-lg",
           closeButton:
             "!border-border !bg-card !text-muted-foreground hover:!text-foreground",
           icon: "mt-0.5",

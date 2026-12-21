@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ErrorState } from "@/components/ui/error-state";
 import Link from "next/link";
 import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -13,7 +14,7 @@ import { NOME_DO_NIVEL, dataHora, reais, useAdminJson } from "./comum";
 export function ContasEquipe() {
   const [busca, setBusca] = useState("");
   const [termo, setTermo] = useState("");
-  const { dados, erro } = useAdminJson<{ contas: LinhaContaEquipe[] }>(`/api/admin/equipe-ia/contas${termo ? `?q=${encodeURIComponent(termo)}` : ""}`);
+  const { dados, erro, recarregar } = useAdminJson<{ contas: LinhaContaEquipe[] }>(`/api/admin/equipe-ia/contas${termo ? `?q=${encodeURIComponent(termo)}` : ""}`);
 
   return (
     <PainelAdmin
@@ -31,8 +32,8 @@ export function ContasEquipe() {
         </form>
       }
     >
-      {erro && <p className="text-sm text-destructive-text">{erro}</p>}
-      {!dados && !erro && <Skeleton className="h-64 rounded-xl" />}
+      {erro && <ErrorState title={erro} onRetry={recarregar} />}
+      {!dados && !erro && <Skeleton className="h-64 rounded-card" />}
       {dados && (
         <TabelaAdmin
           colunas={[

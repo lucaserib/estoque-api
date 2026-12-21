@@ -29,7 +29,7 @@ async function esperarProposta(page: Page, titulo: RegExp) {
 }
 
 async function abrirPainelDaNina(page: Page) {
-  await page.getByRole("button", { name: /^Nina,/ }).first().click();
+  await page.getByRole("region", { name: "Escritório da equipe" }).getByRole("button", { name: /^Nina, atendimento, / }).click();
   await expect(page.locator("#agente-ligado")).toBeVisible();
 }
 
@@ -51,9 +51,24 @@ test("primeira visita: liga a Nina, a resposta fica pronta e a aprovação publi
   await expect(page.getByRole("heading", { name: "Responder pergunta do anúncio" })).toBeVisible();
   await expect(page.locator("#texto-resposta")).not.toHaveValue("");
   await expect(page.getByText("Resposta publicada no Mercado Livre não tem desfazer.")).toBeVisible();
-  await page.getByRole("button", { name: "Aprovar e publicar" }).click();
-  await expect(page.getByText(/A resposta já aparece no Mercado Livre/)).toBeVisible({ timeout: 20_000 });
 
+  await page.goto("/equipe-ia");
+  const escritorio = page.getByRole("region", { name: "Escritório da equipe" });
+  const nina = escritorio.getByRole("button", { name: /^Nina, atendimento, / });
+  await expect(nina).toBeVisible({ timeout: 20_000 });
+  await expect(nina).toHaveAttribute("aria-pressed", "false");
+  await nina.click();
+  await expect(nina).toHaveAttribute("aria-pressed", "true");
+  const painel = page.locator("section[aria-labelledby='titulo-agente']");
+  await expect(painel.locator("[data-agora]")).toContainText("Agora:");
+  const item = painel.locator("[data-proposta]").filter({ hasText: "Tem estoque?" });
+  await item.getByRole("button", { name: "Aprovar" }).click();
+  await expect(page.getByText(/A resposta já aparece no Mercado Livre/)).toBeVisible({ timeout: 20_000 });
+  await expect(item).toHaveCount(0, { timeout: 15_000 });
+  await painel.getByRole("button", { name: "Fechar" }).click();
+  await expect(page.locator("section[aria-labelledby='titulo-esperando']")).not.toContainText("Tem estoque?", { timeout: 15_000 });
+
+  await page.goto("/equipe-ia/aprovacoes");
   await page.getByRole("tab", { name: "Decididas" }).click();
   await expect(page.getByRole("button", { name: /Tem estoque\?/ })).toContainText("executada");
 });
@@ -87,7 +102,7 @@ test("pedido por áudio: o Kubo transcreve, cria dois trabalhos e responde", asy
   const campo = page.getByRole("textbox", { name: "Peça algo para a equipe" });
   await expect(campo).toHaveValue(/Nina, responde as perguntas em aberto/);
   await page.getByRole("button", { name: "Enviar pedido" }).click();
-  const resposta = page.locator("[aria-live='polite']").filter({ hasText: "Kubo" }).first();
+  const resposta = page.locator("[data-resposta-do-kubo]");
   await expect(resposta.locator("li")).toHaveCount(2, { timeout: 30_000 });
   await expect(resposta).toContainText("Kubo: Resumo do dia");
   await expect(resposta).toContainText(/^Kubo[\s\S]+\S/);
@@ -104,7 +119,7 @@ test("Nina desligada não recebe trabalho", async ({ page }) => {
 
   await page.getByRole("textbox", { name: "Peça algo para a equipe" }).fill("Nina, responde as perguntas em aberto de hoje");
   await page.getByRole("button", { name: "Enviar pedido" }).click();
-  const resposta = page.locator("[aria-live='polite']").filter({ hasText: "Kubo" }).first();
+  const resposta = page.locator("[data-resposta-do-kubo]");
   await expect(resposta.locator("li")).toHaveCount(1, { timeout: 30_000 });
   await expect(resposta.locator("li")).toHaveText("Kubo: Resumo do dia");
 
@@ -300,6 +315,23 @@ test("as telas da equipe e do admin cabem na largura, sem rolagem lateral", asyn
   await page.context().clearCookies();
   await entrar(page, "e2e-admin@skubo.test");
   for (const rota of ["/admin/equipe-ia", "/admin/equipe-ia/agentes", "/admin/equipe-ia/planos", "/admin/equipe-ia/contas", "/admin/equipe-ia/prontidao"]) await semRolagem(rota);
+});
+
+test("o cartão da cena usa o mesmo fundo dos outros cartões, nos temas claro e escuro", async ({ page }) => {
+  test.setTimeout(90_000);
+  await entrar(page, dono());
+  for (const [esquema, tema] of [["light", "claro"], ["dark", "escuro"]] as const) {
+    await page.emulateMedia({ colorScheme: esquema });
+    await page.goto("/equipe-ia");
+    const cartao = page.locator("[data-cartao-cena]");
+    await expect(cartao.locator(`[data-tema='${tema}']`)).toBeVisible({ timeout: 20_000 });
+    const [daCena, doOutro] = await Promise.all([
+      cartao.evaluate((el) => getComputedStyle(el).backgroundColor),
+      page.locator("section[aria-labelledby='titulo-esperando']").evaluate((el) => getComputedStyle(el).backgroundColor),
+    ]);
+    expect(daCena).toBe(doOutro);
+  }
+  await page.emulateMedia({ colorScheme: "light" });
 });
 
 test("com movimento reduzido a Sala não anima nada", async ({ page }) => {

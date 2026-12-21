@@ -8,12 +8,14 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { DialogoAcaoAdmin, PainelAdmin, TabelaAdmin, baixarArquivo, chamarAdmin } from "@/components/admin/ui";
+import { BarraDeFiltros, CampoDeBusca, DialogoAcaoAdmin, PainelAdmin, TabelaAdmin, baixarArquivo, chamarAdmin } from "@/components/admin/ui";
 import { PreviaEmail } from "@/components/admin/PreviaEmail";
 import { formatDateBR, formatNumberBR } from "@/lib/format";
 
@@ -179,20 +181,26 @@ export default function AdminEmailsPage() {
   const [buscaSupressao, setBuscaSupressao] = useState("");
   const [supressaoAcao, setSupressaoAcao] = useState<{ email: string; tipo: "remover" | "adicionar" } | null>(null);
   const [novoSuprimido, setNovoSuprimido] = useState("");
+  const [falhou, setFalhou] = useState(false);
 
   const carregar = useCallback(async () => {
-    const [a, c, s] = await Promise.all([
-      fetch("/api/admin/email/automacoes"),
-      fetch("/api/admin/email/campanhas"),
-      fetch(`/api/admin/email/supressoes${buscaSupressao ? `?busca=${encodeURIComponent(buscaSupressao)}` : ""}`),
-    ]);
-    if (a.ok) {
-      const dados = await a.json();
-      setAutomacoes(dados.automacoes);
-      setVariaveis(dados.variaveis);
+    try {
+      const [a, c, s] = await Promise.all([
+        fetch("/api/admin/email/automacoes"),
+        fetch("/api/admin/email/campanhas"),
+        fetch(`/api/admin/email/supressoes${buscaSupressao ? `?busca=${encodeURIComponent(buscaSupressao)}` : ""}`),
+      ]);
+      if (a.ok) {
+        const dados = await a.json();
+        setAutomacoes(dados.automacoes);
+        setVariaveis(dados.variaveis);
+      }
+      if (c.ok) setCampanhas((await c.json()).campanhas);
+      if (s.ok) setSupressoes((await s.json()).supressoes);
+      setFalhou(!a.ok || !c.ok || !s.ok);
+    } catch {
+      setFalhou(true);
     }
-    if (c.ok) setCampanhas((await c.json()).campanhas);
-    if (s.ok) setSupressoes((await s.json()).supressoes);
   }, [buscaSupressao]);
 
   useEffect(() => {
@@ -201,14 +209,17 @@ export default function AdminEmailsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Plataforma" title="E-mails e campanhas" subtitle="Textos das automações, campanhas, supressões e contatos para anúncios." />
-      <div className="flex flex-wrap gap-2" role="tablist">
-        {ABAS.map((a) => (
-          <Button key={a.valor} role="tab" aria-selected={aba === a.valor} size="sm" variant={aba === a.valor ? "default" : "outline"} onClick={() => setAba(a.valor)}>
-            {a.rotulo}
-          </Button>
-        ))}
-      </div>
+      <PageHeader title="E-mails e campanhas" subtitle="Textos das automações, campanhas, supressões e contatos para anúncios." />
+      <Tabs value={aba} onValueChange={(valor) => setAba(valor as Aba)}>
+        <TabsList className="h-auto max-w-full flex-wrap justify-start">
+          {ABAS.map((a) => (
+            <TabsTrigger key={a.valor} value={a.valor}>
+              {a.rotulo}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
+      {falhou && <ErrorState title="Parte desta tela não carregou." onRetry={carregar} />}
 
       {aba === "automacoes" && (
         <PainelAdmin titulo="Automações do ciclo de vida">
@@ -275,13 +286,15 @@ export default function AdminEmailsPage() {
 
       {aba === "supressoes" && (
         <PainelAdmin titulo="Endereços que não recebem e-mail">
-          <div className="mb-4 flex flex-wrap gap-2">
-            <Input className="max-w-xs" placeholder="Buscar e-mail" value={buscaSupressao} onChange={(e) => setBuscaSupressao(e.target.value)} aria-label="Buscar supressão" />
-            <Input className="max-w-xs" placeholder="Suprimir manualmente: e-mail" value={novoSuprimido} onChange={(e) => setNovoSuprimido(e.target.value)} aria-label="E-mail para suprimir" />
-            <Button variant="outline" disabled={!novoSuprimido.includes("@")} onClick={() => setSupressaoAcao({ email: novoSuprimido, tipo: "adicionar" })}>
-              Suprimir
-            </Button>
-          </div>
+          <BarraDeFiltros>
+            <CampoDeBusca valor={buscaSupressao} aoMudar={setBuscaSupressao} placeholder="Buscar e-mail" rotulo="Buscar supressão" />
+            <div className="col-span-2 flex gap-2">
+              <Input className="sm:w-72" placeholder="Suprimir manualmente: e-mail" value={novoSuprimido} onChange={(e) => setNovoSuprimido(e.target.value)} aria-label="E-mail para suprimir" />
+              <Button variant="outline" disabled={!novoSuprimido.includes("@")} onClick={() => setSupressaoAcao({ email: novoSuprimido, tipo: "adicionar" })}>
+                Suprimir
+              </Button>
+            </div>
+          </BarraDeFiltros>
           {!supressoes ? (
             <Skeleton className="h-40 w-full" />
           ) : (

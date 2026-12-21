@@ -93,7 +93,7 @@ function LinhaColuna({
   };
 
   return (
-    <li className="space-y-2 rounded-xl border border-border p-3">
+    <li className="space-y-2 rounded-lg border border-border p-3">
       <div className="flex items-center gap-2">
         <input
           value={nome}

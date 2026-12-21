@@ -57,7 +57,7 @@ export function AssistenteIa() {
             aria-label="Abrir Skubo IA (Ctrl+J)"
             title="Skubo IA (Ctrl+J)"
             className={cn(
-              "fixed z-30 flex h-12 w-12 items-center justify-center rounded-full bg-hero text-white shadow-lift transition-transform hover:scale-105 active:scale-95 md:bottom-6 md:right-6 md:h-14 md:w-14",
+              "fixed z-30 flex h-12 w-12 items-center justify-center rounded-full bg-hero text-white shadow-lift transition-transform active:scale-95 md:bottom-6 md:right-6 md:h-14 md:w-14",
               comFabDaPagina ? "bottom-[5.25rem] right-[5.5rem]" : "bottom-[5.25rem] right-4"
             )}
             style={{ marginBottom: "env(safe-area-inset-bottom)" }}
@@ -70,7 +70,7 @@ export function AssistenteIa() {
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/30 backdrop-blur-[2px] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 md:bg-black/20" />
         <DialogPrimitive.Content
           aria-describedby={undefined}
-          className="fixed inset-0 z-50 flex flex-col border-l border-border bg-background shadow-2xl outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right md:inset-y-0 md:left-auto md:right-0 md:w-[440px]"
+          className="fixed inset-0 z-50 flex flex-col border-l border-border bg-background shadow-lift outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right md:inset-y-0 md:left-auto md:right-0 md:w-[440px]"
           style={{ paddingTop: "env(safe-area-inset-top)" }}
         >
           <DialogPrimitive.Title className="sr-only">Skubo IA</DialogPrimitive.Title>

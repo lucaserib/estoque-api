@@ -29,13 +29,13 @@ function Bolha({ mensagem, nome, imagemUrl, children }: { mensagem: MensagemVisi
   if (mensagem.autor === "CLIENTE") {
     return (
       <div className="flex justify-end" data-testid="mensagem-cliente">
-        <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-primary px-3 py-2 text-sm text-primary-foreground">{mensagem.conteudo}</p>
+        <p className="max-w-[85%] whitespace-pre-wrap rounded-card rounded-br-md bg-primary px-3 py-2 text-sm text-primary-foreground">{mensagem.conteudo}</p>
       </div>
     );
   }
   if (mensagem.autor === "SISTEMA") {
     return (
-      <div className="rounded-xl border border-success/40 bg-success/10 px-3 py-2 text-sm text-foreground" data-testid="mensagem-sistema">
+      <div className="rounded-lg border border-success/40 bg-success/10 px-3 py-2 text-sm text-foreground" data-testid="mensagem-sistema">
         <p className="mb-0.5 text-xs font-semibold text-success-text">Equipe do Skubo</p>
         <p className="whitespace-pre-wrap">{mensagem.conteudo}</p>
         {children}
@@ -45,7 +45,7 @@ function Bolha({ mensagem, nome, imagemUrl, children }: { mensagem: MensagemVisi
   return (
     <div className="flex items-start gap-2" data-testid="mensagem-kubo">
       <AvatarKubo tamanho={26} imagemUrl={imagemUrl} nome={nome} estado="parado" className="mt-0.5" />
-      <div className="max-w-[88%] rounded-2xl rounded-tl-md bg-muted px-3 py-2 text-sm text-foreground">
+      <div className="max-w-[88%] rounded-card rounded-tl-md bg-muted px-3 py-2 text-sm text-foreground">
         <p className="whitespace-pre-wrap">{mensagem.conteudo}</p>
         {children}
       </div>
@@ -132,7 +132,7 @@ export function AbaConfigurar({
       )}
 
       {estado.concluido ? (
-        <div className="space-y-3 rounded-xl border border-success/40 bg-success/10 p-4 text-center" data-testid="kubo-concluido">
+        <div className="space-y-3 rounded-lg border border-success/40 bg-success/10 p-4 text-center" data-testid="kubo-concluido">
           <AvatarKubo tamanho={64} imagemUrl={imagemUrl} nome={nome} estado="comemorando" className="mx-auto" />
           <p className="flex items-center justify-center gap-2 text-base font-semibold text-foreground">
             <PartyPopper className="h-5 w-5 text-success-text" />
@@ -196,7 +196,7 @@ export function AbaConfigurar({
       ) : (
         !estado.carregando &&
         estado.sessaoId && (
-          <p className="rounded-xl bg-muted px-3 py-2 text-sm text-fg2">Por agora não tenho mais perguntas. Se tiver dúvida, use a aba Ajuda.</p>
+          <p className="rounded-lg bg-muted px-3 py-2 text-sm text-fg2">Por agora não tenho mais perguntas. Se tiver dúvida, use a aba Ajuda.</p>
         )
       )}
 

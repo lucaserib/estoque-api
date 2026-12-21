@@ -29,7 +29,7 @@ export function OrigemDoValor({
       <PopoverTrigger asChild>
         <button
           type="button"
-          className={cn("cursor-help rounded-sm underline decoration-dotted decoration-muted-foreground/60 underline-offset-4 hover:decoration-foreground", className)}
+          className={cn("cursor-help rounded-md underline decoration-dotted decoration-muted-foreground/60 underline-offset-4 hover:decoration-foreground", className)}
           aria-label={`De onde veio: ${memoria.rotulo}`}
           onClick={(e) => e.stopPropagation()}
         >
@@ -56,7 +56,7 @@ export function OrigemDoValor({
               <div className="flex items-center justify-between gap-3">
                 <span className="text-xs text-muted-foreground">{parcela.fonte}</span>
                 {parcela.selo !== "confirmado" && (
-                  <span className={cn("text-[11px]", parcela.selo === "faltando" ? "text-destructive-text" : "text-warning-text")}>{parcela.selo}</span>
+                  <span className={cn("text-xs", parcela.selo === "faltando" ? "text-destructive-text" : "text-warning-text")}>{parcela.selo}</span>
                 )}
               </div>
             </li>

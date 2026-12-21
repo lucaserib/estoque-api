@@ -1,6 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
+import { Textarea } from "@/components/ui/textarea";
+import { SelectNativo } from "@/components/ui/native-select";
+import { Input } from "@/components/ui/input";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Loader2, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -107,7 +112,7 @@ function NovaRotina({ aberta, aoFechar, aoSalvar }: { aberta: boolean; aoFechar:
         <div className="space-y-3">
           <label className="block text-sm">
             <span className="text-foreground">O que e quando</span>
-            <textarea
+            <Textarea
               value={texto}
               onChange={(e) => {
                 setTexto(e.target.value.slice(0, 300));
@@ -117,38 +122,38 @@ function NovaRotina({ aberta, aoFechar, aoSalvar }: { aberta: boolean; aoFechar:
               }}
               rows={3}
               placeholder="Toda segunda me mostra o que está parado há 60 dias"
-              className="mt-1 w-full rounded-lg border border-input bg-background p-3 text-sm text-foreground"
+              className="mt-1 w-full"
             />
           </label>
           {!previa && !naoEntendi && (
-            <button type="button" onClick={entender} disabled={ocupado || texto.trim().length < 3} className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50">
+            <Button size="lg" type="button" onClick={entender} disabled={ocupado || texto.trim().length < 3} className="gap-2">
               {ocupado && <Loader2 className="h-4 w-4 animate-spin" />} Entender
-            </button>
+            </Button>
           )}
           {previa && entendida && (
-            <div className="rounded-xl border border-border bg-muted/40 p-4 text-sm" aria-live="polite">
+            <div className="rounded-lg border border-border bg-muted/40 p-4 text-sm" aria-live="polite">
               <p className="font-semibold text-foreground">{previa.titulo}</p>
               <p className="text-muted-foreground">
                 {previa.nomeAgente} manda: {previa.quando.toLowerCase()}.
               </p>
               <p className="mt-1 text-muted-foreground">{previa.gastoTexto}</p>
-              <button type="button" onClick={() => salvar(entendida)} disabled={ocupado} className="mt-3 inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50">
+              <Button size="lg" type="button" onClick={() => salvar(entendida)} disabled={ocupado} className="mt-3 gap-2">
                 {ocupado && <Loader2 className="h-4 w-4 animate-spin" />} Salvar rotina
-              </button>
+              </Button>
             </div>
           )}
           {naoEntendi && (
-            <div className="space-y-3 rounded-xl border border-border p-4 text-sm" aria-live="polite">
+            <div className="space-y-3 rounded-lg border border-border p-4 text-sm" aria-live="polite">
               <p className="text-foreground">Não entendi. Escolha aqui:</p>
               <label className="block">
                 <span className="text-muted-foreground">O que</span>
-                <select value={formulario.item} onChange={(e) => setFormulario({ ...formulario, item: e.target.value, parametro: e.target.value === "parados" ? 60 : e.target.value === "acabando" ? 7 : null })} className="mt-1 h-11 w-full rounded-lg border border-input bg-background px-3">
+                <SelectNativo altura="lg" value={formulario.item} onChange={(e) => setFormulario({ ...formulario, item: e.target.value, parametro: e.target.value === "parados" ? 60 : e.target.value === "acabando" ? 7 : null })} className="mt-1 w-full">
                   {O_QUE.map(([valor, rotulo]) => (
                     <option key={valor} value={valor}>
                       {rotulo}
                     </option>
                   ))}
-                </select>
+                </SelectNativo>
               </label>
               <fieldset>
                 <legend className="text-muted-foreground">Dias</legend>
@@ -171,12 +176,12 @@ function NovaRotina({ aberta, aoFechar, aoSalvar }: { aberta: boolean; aoFechar:
               </fieldset>
               <label className="block">
                 <span className="text-muted-foreground">Hora</span>
-                <input type="time" value={`${String(Math.floor(formulario.horaMin / 60)).padStart(2, "0")}:${String(formulario.horaMin % 60).padStart(2, "0")}`} onChange={(e) => { const [h, m] = e.target.value.split(":").map(Number); setFormulario({ ...formulario, horaMin: (h || 0) * 60 + (m || 0) }); }} className="mt-1 h-11 rounded-lg border border-input bg-background px-3" />
+                <Input altura="lg" type="time" value={`${String(Math.floor(formulario.horaMin / 60)).padStart(2, "0")}:${String(formulario.horaMin % 60).padStart(2, "0")}`} onChange={(e) => { const [h, m] = e.target.value.split(":").map(Number); setFormulario({ ...formulario, horaMin: (h || 0) * 60 + (m || 0) }); }} className="mt-1" />
               </label>
               <p className="text-muted-foreground">Custa 0 créditos: o relatório é feito por código.</p>
-              <button type="button" onClick={() => salvar(formulario)} disabled={ocupado || formulario.dias.length === 0} className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50">
+              <Button size="lg" type="button" onClick={() => salvar(formulario)} disabled={ocupado || formulario.dias.length === 0} className="gap-2">
                 {ocupado && <Loader2 className="h-4 w-4 animate-spin" />} Salvar rotina
-              </button>
+              </Button>
             </div>
           )}
         </div>
@@ -217,13 +222,12 @@ export function Agenda() {
   return (
     <div className="space-y-5">
       <MenuEquipe />
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-display text-[28px] font-semibold leading-tight tracking-[-0.02em] text-foreground">Agenda da equipe</h1>
-          <p className="mt-1 max-w-[62ch] text-sm text-muted-foreground">A rotina de cada agente e as tarefas que vieram deles, na mesma semana.</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center rounded-xl border border-border">
+      <PageHeader
+        title="Agenda da equipe"
+        subtitle="A rotina de cada agente e as tarefas que vieram deles, na mesma semana."
+        actions={
+          <>
+          <div className="flex items-center rounded-lg border border-border">
             <button type="button" aria-label="Semana anterior" onClick={() => setSemana(deslocar(dados.inicio, -7))} className="grid h-11 w-11 place-items-center text-foreground hover:bg-muted">
               <ChevronLeft className="h-4 w-4" />
             </button>
@@ -235,23 +239,24 @@ export function Agenda() {
             </button>
           </div>
           {dados.podeConfigurar && (
-            <button type="button" onClick={() => setNova(true)} className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground">
+            <Button size="lg" type="button" onClick={() => setNova(true)} className="gap-2">
               <Plus className="h-4 w-4" /> Nova rotina
-            </button>
+            </Button>
           )}
-        </div>
-      </div>
+          </>
+        }
+      />
 
       <section aria-label="Semana" className="min-w-0 overflow-hidden rounded-card border border-border/80 bg-card shadow-card">
         <div className="relative overflow-x-auto">
           <table className="w-full min-w-[880px] border-collapse text-sm">
             <thead>
               <tr className="border-b border-border">
-                <th scope="col" className="w-[170px] px-4 py-3 text-left text-[13px] font-medium text-muted-foreground">
+                <th scope="col" className="w-[170px] px-4 py-3 text-left text-xs font-medium text-muted-foreground">
                   Agente
                 </th>
                 {dados.dias.map((dia) => (
-                  <th key={dia.data} scope="col" className={cn("px-2 py-3 text-left text-[13px] font-medium", dia.hoje ? "text-primary" : "text-muted-foreground")}>
+                  <th key={dia.data} scope="col" className={cn("px-2 py-3 text-left text-xs font-medium", dia.hoje ? "text-primary" : "text-muted-foreground")}>
                     {dia.rotulo}
                     {dia.hoje && <span className="sr-only">, hoje</span>}
                   </th>
@@ -263,7 +268,7 @@ export function Agenda() {
                 <tr key={linha.agente} className="border-b border-divider align-top last:border-0">
                   <th scope="row" className="px-4 py-3 text-left font-normal">
                     <Link href={`/equipe-ia/agentes/${linha.agente}`} className="flex items-center gap-2.5 hover:underline">
-                      <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-[9px] font-display text-[13px] font-bold text-white" style={{ background: linha.cor }}>
+                      <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-lg font-display text-sm font-bold text-white" style={{ background: linha.cor }}>
                         {linha.nome.slice(0, 1)}
                       </span>
                       <span className="min-w-0">
@@ -280,8 +285,8 @@ export function Agenda() {
                             <span className="block font-medium text-foreground">
                               {o.hora} {o.titulo}
                             </span>
-                            {SITUACAO[o.situacao].texto && <span className={cn("mt-1 inline-block rounded-full px-1.5 py-0.5 text-[11px] font-medium", SITUACAO[o.situacao].classe)}>{SITUACAO[o.situacao].texto}</span>}
-                            {o.daLoja && <span className="ml-1 text-[11px] text-muted-foreground">da loja</span>}
+                            {SITUACAO[o.situacao].texto && <span className={cn("mt-1 inline-block rounded-full px-1.5 py-0.5 text-xs font-medium", SITUACAO[o.situacao].classe)}>{SITUACAO[o.situacao].texto}</span>}
+                            {o.daLoja && <span className="ml-1 text-xs text-muted-foreground">da loja</span>}
                           </li>
                         ))}
                       </ul>
@@ -321,7 +326,7 @@ export function Agenda() {
             </ul>
           )}
           {dados.silencio && (
-            <p className="mt-4 rounded-lg bg-muted px-3 py-2 text-[13px] text-muted-foreground">
+            <p className="mt-4 rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
               Horário de silêncio: das {hora(dados.silencio.inicioMin)} às {hora(dados.silencio.fimMin)} ninguém chama você. As rotinas desse horário esperam o fim do silêncio; só reclamação com prazo curto avisa na hora.
             </p>
           )}

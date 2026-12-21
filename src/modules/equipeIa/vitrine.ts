@@ -90,6 +90,35 @@ const ESTADO_DE_DEMONSTRACAO: Record<IdAgente, { estado: EstadoAgente; detalhe: 
 
 export const SEMANAS_DE_DEMONSTRACAO = [140, 210, 260, 330, 390, 455, 520, 610];
 
+export interface PropostaDeExemplo {
+  agente: IdAgente;
+  titulo: string;
+  horasAtePrazo: number | null;
+}
+
+export const ESPERANDO_DE_EXEMPLO: PropostaDeExemplo[] = [
+  { agente: "caio", titulo: "Reclamação 4182 vence amanhã, 14h.", horasAtePrazo: 20 },
+  { agente: "lia", titulo: "Descrição nova do kit potes.", horasAtePrazo: null },
+];
+
+export interface PassoDoCicloDeExemplo {
+  agente: IdAgente;
+  tipo: "TRABALHANDO" | "TRABALHO_CRIADO" | "RESUMO";
+  texto: string;
+  de?: IdAgente;
+}
+
+export const CICLO_DE_EXEMPLO: PassoDoCicloDeExemplo[] = [
+  { agente: "nina", tipo: "RESUMO", texto: "Respondi: cabe no porta-copo do carro." },
+  { agente: "beto", tipo: "TRABALHANDO", texto: "Garrafa: 8 no local, acaba no Full em 6 dias." },
+  { agente: "duda", tipo: "TRABALHO_CRIADO", de: "kubo", texto: "Duda, confere o preço do organizador?" },
+  { agente: "nina", tipo: "RESUMO", texto: "Respondi a voltagem da luminária." },
+  { agente: "teo", tipo: "TRABALHANDO", texto: "Este anúncio gasta mais do que lucra." },
+  { agente: "duda", tipo: "TRABALHANDO", texto: "Comparando com a referência do Mercado Livre." },
+  { agente: "beto", tipo: "TRABALHO_CRIADO", de: "kubo", texto: "Beto, quando chega a compra?" },
+  { agente: "nina", tipo: "RESUMO", texto: "Respondi o prazo para Recife." },
+];
+
 export function montarVitrine(oferta: Pick<OfertaEquipeIa, "planos" | "teste">, aberta: boolean): DadosDaVitrine {
   return {
     aberta,

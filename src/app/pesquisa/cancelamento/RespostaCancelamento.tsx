@@ -89,7 +89,7 @@ export function RespostaCancelamento() {
               role="radio"
               aria-checked={motivo === opcao.motivo}
               onClick={() => setMotivo(opcao.motivo)}
-              className={`rounded-xl border px-3 py-2.5 text-left text-sm ${
+              className={`rounded-lg border px-3 py-2.5 text-left text-sm transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
                 motivo === opcao.motivo ? "border-primary bg-primary/[0.08] text-primary" : "border-border hover:bg-muted"
               }`}
             >

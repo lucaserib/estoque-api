@@ -22,7 +22,7 @@ function Cartao({ titulo, id, auxiliar, children, className }: { titulo: string;
         <h2 id={id} className="font-display text-base font-semibold text-foreground">
           {titulo}
         </h2>
-        {auxiliar && <span className="text-[13px] text-muted-foreground">{auxiliar}</span>}
+        {auxiliar && <span className="text-sm text-muted-foreground">{auxiliar}</span>}
       </div>
       {children}
     </section>
@@ -91,11 +91,11 @@ export function PaginaDoAgente({ agente }: { agente: string }) {
 
       <section className="grid gap-5 rounded-card border border-border/80 bg-card p-5 shadow-card lg:grid-cols-[minmax(0,1fr)_340px]" aria-labelledby="titulo-pagina-agente">
         <div className="flex min-w-0 gap-4">
-          <span aria-hidden className={cn("grid h-14 w-14 shrink-0 place-items-center rounded-2xl font-display text-2xl font-bold", naEquipe ? "text-white" : "border border-dashed border-muted-foreground/60 bg-muted text-muted-foreground")} style={naEquipe ? { background: a.cor } : undefined}>
+          <span aria-hidden className={cn("grid h-14 w-14 shrink-0 place-items-center rounded-card font-display text-2xl font-bold", naEquipe ? "text-white" : "border border-dashed border-muted-foreground/60 bg-muted text-muted-foreground")} style={naEquipe ? { background: a.cor } : undefined}>
             {a.nome.slice(0, 1)}
           </span>
           <div className="min-w-0">
-            <h1 id="titulo-pagina-agente" className="font-display text-[26px] font-semibold leading-tight text-foreground">
+            <h1 id="titulo-pagina-agente" className="font-display text-2xl font-semibold text-foreground sm:text-title">
               {a.nome}
             </h1>
             <p className="text-sm text-muted-foreground">{a.papel}</p>
@@ -133,7 +133,7 @@ export function PaginaDoAgente({ agente }: { agente: string }) {
           <section aria-label="Hoje" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {numeros.map((n) => (
               <div key={n.rotulo} className="rounded-card border border-border/80 bg-card p-4 shadow-card">
-                <p className="text-[13px] text-muted-foreground">{n.rotulo}</p>
+                <p className="text-sm text-muted-foreground">{n.rotulo}</p>
                 <p className="font-display text-2xl font-semibold tabular-nums text-foreground">{n.valor}</p>
                 {n.nota && <p className="text-xs text-muted-foreground">{n.nota}</p>}
               </div>
@@ -153,11 +153,11 @@ export function PaginaDoAgente({ agente }: { agente: string }) {
                     {dados.decisoes.map((d) => (
                       <li key={d.id} className="py-3 text-sm">
                         <p className="text-foreground">{d.titulo}</p>
-                        <p className="mt-0.5 text-[13px]">
+                        <p className="mt-0.5 text-sm">
                           <span className={cn("font-medium", TOM[d.resultado.tom])}>{d.resultado.texto}</span>
                           <span className="text-muted-foreground"> {haQuanto(d.em)}</span>
                         </p>
-                        {d.motivo && <p className="mt-0.5 text-[13px] text-muted-foreground">Motivo: {d.motivo}</p>}
+                        {d.motivo && <p className="mt-0.5 text-sm text-muted-foreground">Motivo: {d.motivo}</p>}
                       </li>
                     ))}
                   </ul>
@@ -172,23 +172,23 @@ export function PaginaDoAgente({ agente }: { agente: string }) {
                 <dl className="grid grid-cols-2 gap-x-4 gap-y-3 px-5 pb-5 pt-3 text-sm">
                   {dados.limites && a.id !== "kubo" && (
                     <div className="flex flex-col">
-                      <dt className="order-2 text-[12.5px] text-muted-foreground">por dia, no Faz com limite</dt>
+                      <dt className="order-2 text-xs text-muted-foreground">por dia, no Faz com limite</dt>
                       <dd className="order-1 font-semibold tabular-nums text-foreground">{dados.limites.porDia === null ? "sem limite" : dados.limites.porDia}</dd>
                     </div>
                   )}
                   {dados.rotinas.map((r) => (
                     <div key={r.titulo} className="flex flex-col">
-                      <dt className="order-2 text-[12.5px] text-muted-foreground">{r.titulo}</dt>
+                      <dt className="order-2 text-xs text-muted-foreground">{r.titulo}</dt>
                       <dd className="order-1 font-semibold text-foreground">{r.ativa ? r.quando : "parada"}</dd>
                     </div>
                   ))}
                   <div className="flex flex-col">
-                    <dt className="order-2 text-[12.5px] text-muted-foreground">horário de silêncio</dt>
+                    <dt className="order-2 text-xs text-muted-foreground">horário de silêncio</dt>
                     <dd className="order-1 font-semibold tabular-nums text-foreground">{dados.silencio ? `${horaDoDia(dados.silencio.inicioMin)} às ${horaDoDia(dados.silencio.fimMin)}` : "sem silêncio"}</dd>
                   </div>
                   {dados.fatiaPercentual !== null && (
                     <div className="flex flex-col">
-                      <dt className="order-2 text-[12.5px] text-muted-foreground">fatia do orçamento da equipe</dt>
+                      <dt className="order-2 text-xs text-muted-foreground">fatia do orçamento da equipe</dt>
                       <dd className="order-1 font-semibold tabular-nums text-foreground">{dados.fatiaPercentual}%</dd>
                     </div>
                   )}

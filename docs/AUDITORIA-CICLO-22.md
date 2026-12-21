@@ -748,3 +748,13 @@ Não há SDK do MCP no projeto, então o servidor é sem estado, em JSON-RPC sob
 - Conferido depois: `/login`, `/planos`, `/planos/equipe-ia`, `/termos` e `/privacidade` respondem 200; `/.well-known/oauth-*` e `POST /api/mcp` respondem 404 (conector desligado); `/equipe-ia` e `/conector` pedem login; nenhum erro nem resposta 5xx nos primeiros 15 minutos; o cron `equipe-ia-fila` roda a cada minuto e responde 200 sem tocar no banco.
 - Nenhuma variável da Vercel foi mudada. `EQUIPE_IA`, `EQUIPE_IA_ESCRITA` e `CONECTOR_MCP` seguem vazias: a Equipe IA, a escrita no Mercado Livre e o conector estão desligados para todos.
 - Continua pendente: a Entrega 4 (prova da Fase 17 com `.env.producao`) e a lista "Pendências para a ida ao ar" de `docs/AUDITORIA-CICLO-21.md`, que vale para quando a Equipe for ligada.
+
+## Equipe IA e conector ligados na produção (14/12/2026)
+
+- A pedido do dono ("coloque tudo que temos também em produção rodando"), três variáveis novas na produção da Vercel: `EQUIPE_IA=1`, `CONECTOR_MCP=1` e `EQUIPE_IA_CONTAS_LIBERADAS` com o e-mail de login da loja do dono. Novo deploy da mesma versão (`estoque-api-pstock-bxalmp3e6`), sem código novo.
+- `EQUIPE_IA_ESCRITA` segue vazia: o que for aprovado vira execução `SIMULADA` e nada vai ao Mercado Livre. É o passo "uma semana na sua loja com `EQUIPE_IA_ESCRITA=0`" da lista de `docs/AUDITORIA-CICLO-21.md`.
+- A Equipe só aparece para a loja do dono: o interruptor da plataforma nasce ligado e `liberarTodas` nasce desligado. A vitrine `/planos/equipe-ia` e a oferta em `/planos` só aparecem quando o admin marcar "liberar todas".
+- O conector vale para todas as contas ativas: o cartão aparece em Integrações e `/conector` mostra o endereço.
+- Conferido depois: `/.well-known/oauth-protected-resource` e `/.well-known/oauth-authorization-server` respondem 200 com o endereço `https://www.skuboapp.com/api/mcp`; `POST /api/mcp` sem token responde 401 com `WWW-Authenticate` apontando para os metadados; `/equipe-ia` e `/conector` pedem login; nenhuma resposta 5xx.
+- Para a Nina e o Caio receberem avisos, os tópicos `questions`, `messages` e `claims` precisam estar assinados no DevCenter do Mercado Livre. As rotinas (Beto às 7h, Caio às 8h e 16h, Lia no domingo, reunião na sexta) rodam pelo cron.
+- Fica desligado por falta de credencial: microfone (`EQUIPE_IA_AUDIO`, `AGENTE_AUDIO`, precisa de `STT_PROVEDOR` com chave), compra de planos e créditos (precisa de `MP_ACCESS_TOKEN` e `MP_WEBHOOK_SECRET`) e nota fiscal de serviço (`NFSE_PROVEDOR`).

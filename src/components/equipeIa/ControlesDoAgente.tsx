@@ -39,14 +39,14 @@ export function ControlesDoAgente({ agente, podeConfigurar, progresso = null, ao
 
   return (
     <div>
-      <div className="flex items-center justify-between gap-3 rounded-xl border border-border p-3">
+      <div className="flex items-center justify-between gap-3 rounded-lg border border-border p-3">
         <label htmlFor="agente-ligado" className="text-sm font-medium text-foreground">
           {ehAgente(agente.id) ? ligadoDoAgente(agente.id, agente.ligado) : agente.ligado ? "Ligado" : "Desligado"}
         </label>
         <Switch id="agente-ligado" checked={agente.ligado} disabled={!podeConfigurar || salvando} onCheckedChange={(ligado) => mudar({ ligado })} />
       </div>
       <p className="mt-4 text-sm font-semibold text-foreground">Quanta liberdade</p>
-      <div className="mt-2 grid grid-cols-3 gap-1 rounded-xl bg-muted p-1" role="radiogroup" aria-label="Nível de liberdade">
+      <div className="mt-2 grid grid-cols-3 gap-1 rounded-lg bg-muted p-1" role="radiogroup" aria-label="Nível de liberdade">
         {NIVEIS.map((nivel) => {
           const acimaDoMaximo = ORDEM[nivel.id] > ORDEM[agente.nivelMaximo as keyof typeof ORDEM];
           const bloqueadoPelaRegra = nivel.id === "FAZ_COM_LIMITE" && agente.nivel !== "FAZ_COM_LIMITE" && !agente.ofereceFazComLimite;

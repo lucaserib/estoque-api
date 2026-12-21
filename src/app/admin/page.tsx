@@ -25,6 +25,8 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatCard } from "@/components/ui/stat-card";
+import { ErrorState } from "@/components/ui/error-state";
+import { PainelAdmin, TabelaAdmin } from "@/components/admin/ui";
 import { formatBRL, formatBRLReais, formatNumberBR, formatPercent, formatRelativeTime } from "@/lib/format";
 import { chartColor } from "@/lib/chart-colors";
 import { cn } from "@/lib/utils";
@@ -35,18 +37,6 @@ import { TesteConexaoIa } from "@/components/admin/TesteConexaoIa";
 
 function rotuloDia(iso: string) {
   return new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo" });
-}
-
-function Painel({ titulo, children, acao }: { titulo: string; children: React.ReactNode; acao?: React.ReactNode }) {
-  return (
-    <section className="rounded-card border border-border/80 bg-card p-5 shadow-card">
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <h2 className="text-[15px] font-semibold text-foreground">{titulo}</h2>
-        {acao}
-      </div>
-      {children}
-    </section>
-  );
 }
 
 function Linha({ icone: Icone, rotulo, valor, alerta }: { icone: LucideIcon; rotulo: string; valor: string; alerta?: boolean }) {
@@ -91,12 +81,17 @@ function GraficoArea({ dados, cor, formatar }: { dados: PontoSerie[]; cor: strin
 export default function AdminVisaoGeralPage() {
   const [dados, setDados] = useState<(MetricasPlataforma & { comercial: MetricasComerciais }) | null>(null);
   const [carregando, setCarregando] = useState(true);
+  const [falhou, setFalhou] = useState(false);
 
   const carregar = useCallback(async () => {
     setCarregando(true);
+    setFalhou(false);
     try {
       const resposta = await fetch("/api/admin/metricas");
       if (resposta.ok) setDados(await resposta.json());
+      else setFalhou(true);
+    } catch {
+      setFalhou(true);
     } finally {
       setCarregando(false);
     }
@@ -109,9 +104,8 @@ export default function AdminVisaoGeralPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Plataforma"
         title="Visão geral"
-        subtitle={dados ? `Atualizado ${formatRelativeTime(dados.geradoEm)}` : "Saúde do negócio Skubo em um lugar só."}
+        subtitle={dados ? `Saúde do negócio Skubo em um lugar só. Atualizado ${formatRelativeTime(dados.geradoEm)}.` : "Saúde do negócio Skubo em um lugar só."}
         actions={
           <Button variant="outline" size="sm" onClick={carregar} disabled={carregando} className="gap-2">
             <RefreshCw className={cn("h-4 w-4", carregando && "animate-spin")} />
@@ -120,8 +114,10 @@ export default function AdminVisaoGeralPage() {
         }
       />
 
-      {!dados ? (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {!dados && falhou ? (
+        <ErrorState title="Não foi possível carregar os números da plataforma." onRetry={carregar} />
+      ) : !dados ? (
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
           {Array.from({ length: 8 }).map((_, i) => (
             <Skeleton key={i} className="h-[120px] rounded-card" />
           ))}
@@ -129,11 +125,12 @@ export default function AdminVisaoGeralPage() {
       ) : (
         <>
           <PainelComercial comercial={dados.comercial} />
-          <h2 className="pt-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">Plataforma</h2>
-          <div className="grid gap-4 lg:grid-cols-[1.3fr_1fr_1fr]">
+          <h2 className="pt-2 font-display text-base font-semibold text-foreground">Plataforma</h2>
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-[1.3fr_1fr_1fr]">
             <StatCard
               highlight
               size="lg"
+              className="col-span-2 lg:col-span-1"
               icon={TrendingUp}
               label="MRR estimado (preço contratado)"
               value={formatBRLReais(dados.assinaturas.mrr)}
@@ -153,7 +150,7 @@ export default function AdminVisaoGeralPage() {
             />
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
             <StatCard icon={CreditCard} label="Assinaturas ativas" value={formatNumberBR(dados.assinaturas.ativas)} status="success"
               note={dados.assinaturas.conversao !== null ? `Conversão ${formatPercent(dados.assinaturas.conversao * 100, 0)}` : undefined} />
             <StatCard icon={Users} label="Em teste" value={formatNumberBR(dados.assinaturas.emTeste)}
@@ -166,10 +163,10 @@ export default function AdminVisaoGeralPage() {
           </div>
 
           <div className="grid gap-4 xl:grid-cols-2">
-            <Painel titulo="Volume vendido pelas lojas (GMV, 30 dias)" acao={<span className="text-sm font-semibold tabular-nums">{formatBRL(dados.operacao.gmv30d)}</span>}>
+            <PainelAdmin titulo="Volume vendido pelas lojas (GMV, 30 dias)" acao={<span className="text-sm font-semibold tabular-nums">{formatBRL(dados.operacao.gmv30d)}</span>}>
               <GraficoArea dados={dados.series.gmv} cor={chartColor(0)} formatar={(v) => formatBRL(v)} />
-            </Painel>
-            <Painel titulo="Novas lojas por dia (30 dias)" acao={<span className="text-sm font-semibold tabular-nums">{dados.contas.novas30d}</span>}>
+            </PainelAdmin>
+            <PainelAdmin titulo="Novas lojas por dia (30 dias)" acao={<span className="text-sm font-semibold tabular-nums">{dados.contas.novas30d}</span>}>
               <div className="h-[220px]">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={dados.series.cadastros} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
@@ -182,19 +179,19 @@ export default function AdminVisaoGeralPage() {
                   </BarChart>
                 </ResponsiveContainer>
               </div>
-            </Painel>
+            </PainelAdmin>
           </div>
 
           <section className="space-y-4" aria-labelledby="titulo-bloco-ia">
             <div className="flex items-center justify-between gap-3">
-              <h2 id="titulo-bloco-ia" className="flex items-center gap-2 text-base font-semibold text-foreground">
+              <h2 id="titulo-bloco-ia" className="flex items-center gap-2 font-display text-base font-semibold text-foreground">
                 <Sparkles className="h-4 w-4 text-primary" /> Skubo IA
               </h2>
               <Button asChild variant="outline" size="sm">
                 <Link href="/admin/ia/feedback">Ver respostas com 👎</Link>
               </Button>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
               <StatCard icon={Wallet} label="Receita de créditos de IA (mês)" value={formatBRLReais(dados.ia.receitaMensal)}
                 note={`${dados.ia.assinantes} conta(s) compraram em 30 dias`} />
               <StatCard icon={Activity} label="Custo estimado da IA (mês)" value={formatBRL(dados.ia.custoMesCentavos)}
@@ -207,7 +204,7 @@ export default function AdminVisaoGeralPage() {
                 note={`${dados.ia.testesIniciados} conta(s) com perguntas de teste`} />
             </div>
             <div className="grid gap-4 xl:grid-cols-[1.4fr_1fr]">
-              <Painel titulo="Perguntas ao assistente por dia (30 dias)"
+              <PainelAdmin titulo="Perguntas ao assistente por dia (30 dias)"
                 acao={<span className="text-sm font-semibold tabular-nums">{formatNumberBR(dados.ia.mensagensPorDia.reduce((t, p) => t + p.valor, 0))}</span>}>
                 <div className="h-[220px]">
                   <ResponsiveContainer width="100%" height="100%">
@@ -221,8 +218,8 @@ export default function AdminVisaoGeralPage() {
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
-              </Painel>
-              <Painel titulo="Qualidade e operação">
+              </PainelAdmin>
+              <PainelAdmin titulo="Qualidade e operação">
                 <Linha icone={ThumbsUp} rotulo="Respostas úteis (👍, 30 dias)"
                   valor={dados.ia.taxaPositiva !== null ? `${formatPercent(dados.ia.taxaPositiva * 100, 0)} de ${dados.ia.feedbacks30d}` : "Sem avaliações"} />
                 <Linha icone={Activity} rotulo="Chamadas à IA (24h)" valor={formatNumberBR(dados.ia.chamadas24h)} />
@@ -234,60 +231,45 @@ export default function AdminVisaoGeralPage() {
                 <div className="pt-3">
                   <TesteConexaoIa />
                 </div>
-              </Painel>
+              </PainelAdmin>
             </div>
-            <Painel titulo="Custo estimado por conta (mês)">
-              {dados.ia.custoPorConta.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Nenhum uso de IA neste mês.</p>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[480px] text-sm">
-                    <thead className="text-xs text-muted-foreground">
-                      <tr>
-                        <th className="py-2 text-left font-medium">Conta</th>
-                        <th className="py-2 text-right font-medium">Chamadas</th>
-                        <th className="py-2 text-right font-medium">Custo estimado</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {dados.ia.custoPorConta.map((c) => (
-                        <tr key={c.contaId} className="border-t border-divider">
-                          <td className="py-2">
-                            <p className="font-medium text-foreground">{c.nome || "Sem nome"}</p>
-                            <p className="text-xs text-muted-foreground">{c.email}</p>
-                          </td>
-                          <td className="py-2 text-right tabular-nums">{formatNumberBR(c.chamadas)}</td>
-                          <td className="py-2 text-right font-medium tabular-nums">{formatBRL(c.custoCentavos)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </Painel>
+            <PainelAdmin titulo="Custo estimado por conta (mês)">
+              <TabelaAdmin
+                colunas={[{ titulo: "Conta" }, { titulo: "Chamadas", alinhar: "direita" }, { titulo: "Custo estimado", alinhar: "direita" }]}
+                vazio="Nenhum uso de IA neste mês."
+                linhas={dados.ia.custoPorConta.map((c) => [
+                  <div key="c">
+                    <p className="font-medium text-foreground">{c.nome || "Sem nome"}</p>
+                    <p className="text-xs text-muted-foreground">{c.email}</p>
+                  </div>,
+                  formatNumberBR(c.chamadas),
+                  <span key="v" className="font-medium">{formatBRL(c.custoCentavos)}</span>,
+                ])}
+              />
+            </PainelAdmin>
           </section>
 
           <div className="grid gap-4 lg:grid-cols-3">
-            <Painel titulo="Operação das lojas">
+            <PainelAdmin titulo="Operação das lojas">
               <Linha icone={ShoppingCart} rotulo="Pedidos em 30 dias" valor={formatNumberBR(dados.operacao.pedidos30d)} />
               <Linha icone={Package} rotulo="Produtos ativos" valor={formatNumberBR(dados.operacao.produtosCadastrados)} />
               <Linha icone={TrendingUp} rotulo="Anúncios ativos" valor={formatNumberBR(dados.operacao.anunciosAtivos)} />
               <Linha icone={FileText} rotulo="Notas fiscais em 30 dias" valor={formatNumberBR(dados.operacao.notasFiscais30d)} />
               <Linha icone={Users} rotulo="Usuários (donos + equipe)" valor={`${formatNumberBR(dados.usuarios.total)} · ${dados.usuarios.membros} de equipe`} />
-            </Painel>
-            <Painel titulo="Integrações">
+            </PainelAdmin>
+            <PainelAdmin titulo="Integrações">
               <Linha icone={Plug} rotulo="Lojas com Mercado Livre" valor={formatNumberBR(dados.integracoes.contasComMl)} />
               <Linha icone={Plug} rotulo="Lojas com Bling" valor={formatNumberBR(dados.integracoes.contasComBling)} />
               <Linha icone={AlertTriangle} rotulo="Contas ML a reconectar" valor={formatNumberBR(dados.integracoes.mlInativas)} alerta={dados.integracoes.mlInativas > 0} />
               <Linha icone={AlertTriangle} rotulo="Contas Bling a reconectar" valor={formatNumberBR(dados.integracoes.blingInativas)} alerta={dados.integracoes.blingInativas > 0} />
-            </Painel>
-            <Painel titulo="Saúde técnica (24h)">
+            </PainelAdmin>
+            <PainelAdmin titulo="Saúde técnica (24h)">
               <Linha icone={Webhook} rotulo="Webhooks do ML" valor={`${formatNumberBR(dados.saude.webhooksMl24h)} · ${dados.saude.webhooksMlComErro24h} com erro`} alerta={dados.saude.webhooksMlComErro24h > 0} />
               <Linha icone={Webhook} rotulo="Webhooks do Bling" valor={`${formatNumberBR(dados.saude.webhooksBling24h)} · ${dados.saude.webhooksBlingComErro24h} com erro`} alerta={dados.saude.webhooksBlingComErro24h > 0} />
               <Linha icone={RefreshCw} rotulo="Sincronizações na fila" valor={formatNumberBR(dados.saude.tarefasPendentes)} />
               <Linha icone={AlertTriangle} rotulo="Sincronizações com erro" valor={formatNumberBR(dados.saude.tarefasComErro)} alerta={dados.saude.tarefasComErro > 0} />
               <Linha icone={AlertTriangle} rotulo="Vendas sem detalhe do pagamento" valor={formatNumberBR(dados.saude.vendasComFalhaDetalhe)} alerta={dados.saude.vendasComFalhaDetalhe > 0} />
-            </Painel>
+            </PainelAdmin>
           </div>
 
           <div className="flex justify-end">

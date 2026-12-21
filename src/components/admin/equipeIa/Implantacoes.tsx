@@ -1,6 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { Checkbox } from "@/components/ui/checkbox";
+import { SelectNativo } from "@/components/ui/native-select";
+import { ErrorState } from "@/components/ui/error-state";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -64,13 +67,13 @@ function CartaoImplantacao({ pedido, situacoes, aoSalvar }: { pedido: Pedido; si
               <Label htmlFor={`situacao-${pedido.id}`} className="text-xs text-muted-foreground">
                 Situação
               </Label>
-              <select id={`situacao-${pedido.id}`} className="h-9 w-full rounded-lg border border-border bg-card px-2 text-sm" value={situacao} onChange={(e) => setSituacao(e.target.value)}>
+              <SelectNativo id={`situacao-${pedido.id}`} value={situacao} onChange={(e) => setSituacao(e.target.value)}>
                 {situacoes.map((s) => (
                   <option key={s} value={s}>
                     {ROTULO[s]?.texto ?? s}
                   </option>
                 ))}
-              </select>
+              </SelectNativo>
             </div>
             <div className="space-y-1">
               <Label htmlFor={`responsavel-${pedido.id}`} className="text-xs text-muted-foreground">
@@ -94,11 +97,10 @@ function CartaoImplantacao({ pedido, situacoes, aoSalvar }: { pedido: Pedido; si
             {tarefas.map((tarefa, i) => (
               <li key={tarefa.texto}>
                 <label className="flex items-start gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    className="mt-0.5 h-4 w-4"
+                  <Checkbox
+                    className="mt-0.5"
                     checked={tarefa.feita}
-                    onChange={(e) => setTarefas(tarefas.map((t, j) => (j === i ? { ...t, feita: e.target.checked } : t)))}
+                    onCheckedChange={(marcado) => setTarefas(tarefas.map((t, j) => (j === i ? { ...t, feita: marcado === true } : t)))}
                   />
                   <span className={tarefa.feita ? "text-muted-foreground line-through" : "text-foreground"}>{tarefa.texto}</span>
                 </label>
@@ -134,7 +136,7 @@ function CartaoImplantacao({ pedido, situacoes, aoSalvar }: { pedido: Pedido; si
 
 export function Implantacoes() {
   const { dados, erro, recarregar } = useAdminJson<{ pedidos: Pedido[]; situacoes: string[] }>("/api/admin/equipe-ia/implantacoes");
-  if (erro) return <p className="text-sm text-destructive-text">{erro}</p>;
+  if (erro) return <ErrorState title={erro} onRetry={recarregar} />;
   if (!dados) return <Skeleton className="h-64 rounded-card" />;
   if (dados.pedidos.length === 0) {
     return (

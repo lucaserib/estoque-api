@@ -38,7 +38,7 @@ const BottomNav = () => {
           <Link
             key={item.href}
             href={item.href}
-            className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[11px] ${
+            className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-1 text-xs ${
               ativo ? "text-primary" : "text-fg2"
             }`}
           >
@@ -50,7 +50,7 @@ const BottomNav = () => {
       <button
         type="button"
         onClick={toggleSidebar}
-        className="flex min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[11px] text-fg2"
+        className="flex min-w-0 flex-1 flex-col items-center justify-center gap-1 text-xs text-fg2"
       >
         <Menu className="h-5 w-5" strokeWidth={1.75} />
         Mais

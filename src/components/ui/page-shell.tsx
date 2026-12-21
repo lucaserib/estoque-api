@@ -75,7 +75,7 @@ export function PageShell({
               <span className="text-muted-foreground">{title}</span>
             </div>
           )}
-          <h1 className="font-display text-[28px] font-semibold leading-tight tracking-[-0.02em] text-foreground">
+          <h1 className="font-display text-2xl font-semibold text-foreground sm:text-title">
             {title}
           </h1>
           {(subtitle || updatedAt) && (

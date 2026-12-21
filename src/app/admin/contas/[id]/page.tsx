@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusPill } from "@/components/ui/status-pill";
 import { DialogoAcaoAdmin, PainelAdmin, ROTULO_SITUACAO, TabelaAdmin, chamarAdmin } from "@/components/admin/ui";
@@ -56,7 +57,11 @@ export default function AdminContaDetalhePage() {
   const [campos, setCampos] = useState<Record<string, string>>({});
 
   const carregar = useCallback(async () => {
-    const resposta = await fetch(`/api/admin/contas/${id}`);
+    const resposta = await fetch(`/api/admin/contas/${id}`).catch(() => null);
+    if (!resposta) {
+      setErro("Não foi possível carregar a conta.");
+      return;
+    }
     if (!resposta.ok) {
       setErro((await resposta.json().catch(() => null))?.error ?? "Conta não encontrada");
       return;
@@ -101,11 +106,11 @@ export default function AdminContaDetalhePage() {
         <Link href="/admin/contas" className="inline-flex items-center gap-1 text-sm text-primary hover:underline">
           <ArrowLeft className="h-4 w-4" /> Contas
         </Link>
-        <p className="text-sm">{erro}</p>
+        <ErrorState title={erro} onRetry={() => { setErro(null); carregar(); }} />
       </div>
     );
   }
-  if (!detalhe) return <Skeleton className="h-96 w-full" />;
+  if (!detalhe) return <Skeleton className="h-96 w-full rounded-card" />;
 
   const { conta, perfil, situacao, assinatura, creditos, indicacoes } = detalhe;
   const rotuloSituacao = ROTULO_SITUACAO[situacao.status] ?? { texto: situacao.status, tom: "neutral" as const };

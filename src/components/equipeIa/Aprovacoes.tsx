@@ -1,6 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
+import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -104,11 +108,11 @@ function DetalheGenerico({ proposta, aoVoltar, aoDecidir }: { proposta: Proposta
         <div className="mt-3 grid gap-3 lg:grid-cols-2">
           <div>
             <p className="text-xs font-semibold text-muted-foreground">Hoje</p>
-            <p className="mt-1 max-h-72 overflow-auto whitespace-pre-wrap rounded-xl bg-muted/60 p-3 text-sm text-muted-foreground">{proposta.antes.trim() || "Sem descrição."}</p>
+            <p className="mt-1 max-h-72 overflow-auto whitespace-pre-wrap rounded-lg bg-muted/60 p-3 text-sm text-muted-foreground">{proposta.antes.trim() || "Sem descrição."}</p>
           </div>
           <div>
             <p className="text-xs font-semibold text-foreground">Depois</p>
-            <p className="mt-1 max-h-72 overflow-auto whitespace-pre-wrap rounded-xl border border-primary/30 bg-primary/[0.04] p-3 text-sm text-foreground">{proposta.texto}</p>
+            <p className="mt-1 max-h-72 overflow-auto whitespace-pre-wrap rounded-lg border border-primary/30 bg-primary/[0.04] p-3 text-sm text-foreground">{proposta.texto}</p>
           </div>
         </div>
       ) : (
@@ -139,33 +143,33 @@ function DetalheGenerico({ proposta, aoVoltar, aoDecidir }: { proposta: Proposta
       )}
 
       {!aberta ? (
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-muted px-3 py-2 text-sm text-foreground">
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-muted px-3 py-2 text-sm text-foreground">
           <p>
             Decidida: {situacaoLegivel(proposta.status)}.{proposta.motivoRecusa ? ` Motivo: ${proposta.motivoRecusa}` : ""}
           </p>
           {proposta.desfazerAte && new Date(proposta.desfazerAte).getTime() > Date.now() && proposta.podeAprovar && (
-            <button type="button" disabled={ocupado} onClick={desfazerAgora} className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-border bg-card px-4 font-medium hover:bg-muted disabled:opacity-50">
+            <Button variant="outline" type="button" disabled={ocupado} onClick={desfazerAgora} className="gap-2">
               {ocupado && <Loader2 className="h-4 w-4 animate-spin" />} Desfazer
-            </button>
+            </Button>
           )}
         </div>
       ) : proposta.podeAprovar ? (
         <div className="mt-5 space-y-3">
           <div className="flex flex-wrap gap-2">
-            <button type="button" disabled={ocupado} onClick={aprovar} className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground disabled:opacity-50">
+            <Button size="lg" type="button" disabled={ocupado} onClick={aprovar} className="gap-2">
               {ocupado && <Loader2 className="h-4 w-4 animate-spin" />}
               {acao.aprovar}
-            </button>
-            <button type="button" disabled={ocupado} onClick={() => setRecusando((v) => !v)} className="min-h-[44px] rounded-lg border border-border px-5 text-sm font-medium text-foreground hover:bg-muted">
+            </Button>
+            <Button variant="outline" size="lg" type="button" disabled={ocupado} onClick={() => setRecusando((v) => !v)}>
               Recusar
-            </button>
+            </Button>
           </div>
           {recusando && (
             <div className="flex gap-2" role="group" aria-label="Motivo da recusa">
-              <input value={outroMotivo} onChange={(e) => setOutroMotivo(e.target.value.slice(0, 300))} placeholder="Por que não agora?" aria-label="Motivo da recusa" className="h-11 min-w-0 flex-1 rounded-lg border border-input bg-background px-3 text-sm" />
-              <button type="button" disabled={!outroMotivo.trim() || ocupado} onClick={() => recusar(outroMotivo)} className="min-h-[44px] rounded-lg border border-border px-4 text-sm">
+              <Input altura="lg" value={outroMotivo} onChange={(e) => setOutroMotivo(e.target.value.slice(0, 300))} placeholder="Por que não agora?" aria-label="Motivo da recusa" className="min-w-0 flex-1" />
+              <Button variant="outline" size="lg" type="button" disabled={!outroMotivo.trim() || ocupado} onClick={() => recusar(outroMotivo)}>
                 Recusar
-              </button>
+              </Button>
             </div>
           )}
         </div>
@@ -209,30 +213,30 @@ function DetalheDoPedido({ proposta, aoVoltar, aoDecidir }: { proposta: Proposta
       </p>
       <p className="mt-4 text-base font-semibold text-foreground">{proposta.titulo}</p>
       <p className="mt-1 text-sm text-muted-foreground">{proposta.motivo}</p>
-      {proposta.texto && <p className="mt-3 whitespace-pre-line text-[15px] leading-relaxed text-foreground">{proposta.texto}</p>}
-      <p className="mt-4 rounded-xl bg-muted/60 px-3 py-2 text-sm text-foreground">
+      {proposta.texto && <p className="mt-3 whitespace-pre-line text-base leading-relaxed text-foreground">{proposta.texto}</p>}
+      <p className="mt-4 rounded-lg bg-muted/60 px-3 py-2 text-sm text-foreground">
         Faça isso no Mercado Livre ou no Skubo. Depois marque Feito para {artigoDoAgente(proposta.agente)} {proposta.agenteNome} saber. A equipe não faz esta parte sozinha.
       </p>
       {!aberta ? (
-        <p className="mt-5 rounded-xl bg-muted px-3 py-2 text-sm text-foreground">
+        <p className="mt-5 rounded-lg bg-muted px-3 py-2 text-sm text-foreground">
           {proposta.status === "APROVADA" ? "Feito." : `Dispensado.${proposta.motivoRecusa ? ` Motivo: ${proposta.motivoRecusa}` : ""}`}
         </p>
       ) : proposta.podeAprovar ? (
         <div className="mt-5 space-y-3">
           <div className="flex flex-wrap gap-2">
-            <button type="button" disabled={ocupado} onClick={feito} className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground disabled:opacity-50">
+            <Button size="lg" type="button" disabled={ocupado} onClick={feito} className="gap-2">
               {ocupado && !dispensando && <Loader2 className="h-4 w-4 animate-spin" />} Feito
-            </button>
-            <button type="button" disabled={ocupado} onClick={() => setDispensando((v) => !v)} className="min-h-[44px] rounded-lg border border-border px-5 text-sm font-medium text-foreground hover:bg-muted">
+            </Button>
+            <Button variant="outline" size="lg" type="button" disabled={ocupado} onClick={() => setDispensando((v) => !v)}>
               Dispensar
-            </button>
+            </Button>
           </div>
           {dispensando && (
             <div className="flex gap-2">
-              <input value={motivo} onChange={(e) => setMotivo(e.target.value.slice(0, 300))} placeholder="Motivo, se quiser" aria-label="Motivo para dispensar" className="h-11 min-w-0 flex-1 rounded-lg border border-input bg-background px-3 text-sm" />
-              <button type="button" disabled={ocupado} onClick={dispensar} className="min-h-[44px] rounded-lg border border-border px-4 text-sm">
+              <Input altura="lg" value={motivo} onChange={(e) => setMotivo(e.target.value.slice(0, 300))} placeholder="Motivo, se quiser" aria-label="Motivo para dispensar" className="min-w-0 flex-1" />
+              <Button variant="outline" size="lg" type="button" disabled={ocupado} onClick={dispensar}>
                 Dispensar pedido
-              </button>
+              </Button>
             </div>
           )}
         </div>
@@ -302,7 +306,7 @@ function Detalhe({ proposta, aoVoltar, aoDecidir }: { proposta: PropostaPublica;
       </p>
 
       {proposta.pergunta && (
-        <div className="mt-4 rounded-xl bg-muted/60 p-3">
+        <div className="mt-4 rounded-lg bg-muted/60 p-3">
           <p className="text-xs font-semibold text-muted-foreground">{(TITULO_DA_RESPOSTA[proposta.tipoAcao] ?? TITULO_DA_RESPOSTA.RESPONDER_PERGUNTA).entrada}</p>
           <p className="mt-1 text-sm text-foreground">{proposta.pergunta}</p>
           {proposta.anuncio && <p className="mt-1 text-xs text-muted-foreground">Anúncio: {proposta.anuncio}</p>}
@@ -312,14 +316,14 @@ function Detalhe({ proposta, aoVoltar, aoDecidir }: { proposta: PropostaPublica;
       <label htmlFor="texto-resposta" className="mt-4 block text-sm font-semibold text-foreground">
         {proposta.texto ? "Resposta" : "Sua resposta"}
       </label>
-      <textarea
+      <Textarea
         id="texto-resposta"
         value={texto}
         disabled={!aberta || !proposta.podeAprovar}
         onChange={(e) => setTexto(e.target.value.slice(0, limite))}
         rows={4}
         placeholder={proposta.texto ? undefined : "A equipe deixou esta para você. Escreva a resposta."}
-        className="mt-1 w-full rounded-xl border border-input bg-background p-3 text-sm text-foreground outline-none focus:ring-1 focus:ring-ring"
+        className="mt-1 w-full"
       />
       <p className="text-right text-xs text-muted-foreground tabular-nums">
         {texto.length} de {limite}
@@ -342,7 +346,7 @@ function Detalhe({ proposta, aoVoltar, aoDecidir }: { proposta: PropostaPublica;
             {fatos.map((fato, i) => {
               const [rotulo, ...resto] = fato.valor.split(": ");
               return (
-                <li key={`${fato.valor}-${i}`} className="rounded-lg border border-border px-2.5 py-1.5 text-[13px]">
+                <li key={`${fato.valor}-${i}`} className="rounded-lg border border-border px-2.5 py-1.5 text-sm">
                   <span className="font-semibold text-foreground">{resto.length ? resto.join(": ") : rotulo}</span>
                   {resto.length > 0 && <span className="block text-xs text-muted-foreground">{rotulo}</span>}
                 </li>
@@ -372,17 +376,17 @@ function Detalhe({ proposta, aoVoltar, aoDecidir }: { proposta: PropostaPublica;
       </p>
 
       {!aberta ? (
-        <p className="mt-5 rounded-xl bg-muted px-3 py-2 text-sm text-foreground">Decidida: {situacaoLegivel(proposta.status)}.{proposta.motivoRecusa ? ` Motivo: ${proposta.motivoRecusa}` : ""}</p>
+        <p className="mt-5 rounded-lg bg-muted px-3 py-2 text-sm text-foreground">Decidida: {situacaoLegivel(proposta.status)}.{proposta.motivoRecusa ? ` Motivo: ${proposta.motivoRecusa}` : ""}</p>
       ) : proposta.podeAprovar ? (
         <div className="mt-5 space-y-3">
           <div className="flex flex-wrap gap-2">
-            <button type="button" disabled={ocupado || !texto.trim()} onClick={aprovar} className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground disabled:opacity-50">
+            <Button size="lg" type="button" disabled={ocupado || !texto.trim()} onClick={aprovar} className="gap-2">
               {ocupado && <Loader2 className="h-4 w-4 animate-spin" />}
               {mudou ? "Aprovar com o meu texto" : "Aprovar e publicar"}
-            </button>
-            <button type="button" disabled={ocupado} onClick={() => setRecusando((v) => !v)} className="min-h-[44px] rounded-lg border border-border px-5 text-sm font-medium text-foreground hover:bg-muted">
+            </Button>
+            <Button variant="outline" size="lg" type="button" disabled={ocupado} onClick={() => setRecusando((v) => !v)}>
               Recusar
-            </button>
+            </Button>
           </div>
           {recusando && (
             <div className="space-y-2" role="group" aria-label="Motivo da recusa">
@@ -394,10 +398,10 @@ function Detalhe({ proposta, aoVoltar, aoDecidir }: { proposta: PropostaPublica;
                 ))}
               </div>
               <div className="flex gap-2">
-                <input value={outroMotivo} onChange={(e) => setOutroMotivo(e.target.value.slice(0, 300))} placeholder="Outro motivo" aria-label="Outro motivo" className="h-11 min-w-0 flex-1 rounded-lg border border-input bg-background px-3 text-sm" />
-                <button type="button" disabled={!outroMotivo.trim() || ocupado} onClick={() => recusar(outroMotivo)} className="min-h-[44px] rounded-lg border border-border px-4 text-sm">
+                <Input altura="lg" value={outroMotivo} onChange={(e) => setOutroMotivo(e.target.value.slice(0, 300))} placeholder="Outro motivo" aria-label="Outro motivo" className="min-w-0 flex-1" />
+                <Button variant="outline" size="lg" type="button" disabled={!outroMotivo.trim() || ocupado} onClick={() => recusar(outroMotivo)}>
                   Recusar
-                </button>
+                </Button>
               </div>
             </div>
           )}
@@ -412,13 +416,13 @@ function Detalhe({ proposta, aoVoltar, aoDecidir }: { proposta: PropostaPublica;
             Perguntar para {artigoDoAgente(proposta.agente)} {proposta.agenteNome}
           </label>
           <div className="mt-2 flex gap-2">
-            <input id="pergunta-agente" value={pergunta} onChange={(e) => setPergunta(e.target.value.slice(0, 400))} placeholder="Ex.: de onde veio essa medida?" className="h-11 min-w-0 flex-1 rounded-lg border border-input bg-background px-3 text-sm" />
+            <Input altura="lg" id="pergunta-agente" value={pergunta} onChange={(e) => setPergunta(e.target.value.slice(0, 400))} placeholder="Ex.: de onde veio essa medida?" className="min-w-0 flex-1" />
             <button type="button" disabled={pergunta.trim().length < 2 || perguntando} onClick={perguntar} className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-primary/40 px-4 text-sm font-semibold text-primary disabled:opacity-50">
               {perguntando && <Loader2 className="h-4 w-4 animate-spin" />} Perguntar
             </button>
           </div>
           <p className="mt-1 text-xs text-muted-foreground">Usa 1 crédito.</p>
-          {explicacao && <p className="mt-2 rounded-xl bg-muted/60 p-3 text-sm text-foreground">{explicacao}</p>}
+          {explicacao && <p className="mt-2 rounded-lg bg-muted/60 p-3 text-sm text-foreground">{explicacao}</p>}
         </div>
       )}
     </section>
@@ -437,21 +441,27 @@ export function Aprovacoes() {
   const [unica, setUnica] = useState<PropostaPublica | null>(null);
   const [filtro, setFiltro] = useState<Filtro>("TODAS");
 
+  const ultimaCarga = useRef(0);
+  const abaAtual = useRef(aba);
+  abaAtual.current = aba;
   const carregar = useCallback(async () => {
+    const carga = ++ultimaCarga.current;
     try {
-      const resposta = await fetch(`/api/equipe-ia/propostas${aba === "decididas" ? "?status=decididas" : ""}`, { cache: "no-store" });
+      const resposta = await fetch(`/api/equipe-ia/propostas${abaAtual.current === "decididas" ? "?status=decididas" : ""}`, { cache: "no-store" });
       const corpo = await resposta.json().catch(() => ({}));
+      if (carga !== ultimaCarga.current) return;
       if (!resposta.ok) throw new Error(corpo.error ?? "Não consegui abrir as aprovações.");
       setPropostas(corpo.propostas);
       setErro(null);
     } catch (error) {
+      if (carga !== ultimaCarga.current) return;
       setErro(error instanceof Error ? error.message : "Não consegui abrir as aprovações.");
     }
-  }, [aba]);
+  }, []);
 
   useEffect(() => {
     carregar();
-  }, [carregar]);
+  }, [aba, carregar]);
 
   useEffect(() => {
     if (selecionada || !propostas?.length || typeof window === "undefined") return;
@@ -491,22 +501,19 @@ export function Aprovacoes() {
   return (
     <div className="space-y-4">
       <MenuEquipe esperando={aba === "abertas" ? propostas?.length ?? 0 : undefined} />
-      <div>
-        <h1 className="font-display text-[28px] font-semibold leading-tight tracking-[-0.02em] text-foreground">Aprovações</h1>
-        <p className="mt-1 text-sm text-muted-foreground">O que sai do limite de cada agente para aqui, com a conta aberta. Aprovação só dentro do Skubo, nunca por link de e-mail.</p>
-      </div>
+      <PageHeader title="Aprovações" subtitle="O que sai do limite de cada agente para aqui, com a conta aberta. Aprovação só dentro do Skubo, nunca por link de e-mail." />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex gap-1 rounded-xl bg-muted p-1" role="tablist" aria-label="Situação">
+        <div className="flex gap-1 rounded-lg bg-muted p-1" role="tablist" aria-label="Situação">
           {(["abertas", "decididas"] as const).map((item) => (
-            <button key={item} type="button" role="tab" aria-selected={aba === item} onClick={() => { setAba(item); setPropostas(null); }} className={cn("min-h-[40px] rounded-lg px-4 text-sm", aba === item ? "bg-card font-semibold text-foreground shadow-sm" : "text-fg2")}>
+            <button key={item} type="button" role="tab" aria-selected={aba === item} onClick={() => { setAba(item); setPropostas(null); }} className={cn("min-h-[40px] rounded-lg px-4 text-sm", aba === item ? "bg-card font-semibold text-foreground shadow-card" : "text-fg2")}>
               {item === "abertas" ? "Esperando você" : "Decididas"}
             </button>
           ))}
         </div>
         {aba === "abertas" && marcadas.size > 0 && (
-          <button type="button" onClick={aprovarMarcadas} disabled={aprovandoVarias} className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50">
+          <Button size="lg" type="button" onClick={aprovarMarcadas} disabled={aprovandoVarias} className="gap-2">
             {aprovandoVarias && <Loader2 className="h-4 w-4 animate-spin" />} Aprovar {marcadas.size} {marcadas.size === 1 ? "resposta" : "respostas"}
-          </button>
+          </Button>
         )}
       </div>
 

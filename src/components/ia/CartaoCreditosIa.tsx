@@ -54,7 +54,7 @@ export function CartaoCreditosIa({ className }: { className?: string }) {
           <Sparkles className="h-5 w-5" />
           <p className="text-lg font-semibold">Skubo IA</p>
           {creditos && (
-            <span className="ml-auto rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold text-white ring-1 ring-inset ring-white/25 tabular-nums">
+            <span className="ml-auto rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-semibold text-white ring-1 ring-inset ring-white/25 tabular-nums">
               {creditos.ilimitada ? "Liberada pela equipe Skubo" : `${creditos.saldo} ${creditos.saldo === 1 ? "crédito" : "créditos"}`}
             </span>
           )}

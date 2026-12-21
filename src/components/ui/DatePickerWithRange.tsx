@@ -63,7 +63,7 @@ export function DatePickerWithRange({
             id="date"
             variant="outline"
             className={cn(
-              "w-full h-10 justify-start text-left font-normal bg-card border-input hover:bg-background",
+              "w-full h-9 justify-start text-left font-normal",
               !date && "text-muted-foreground"
             )}
           >
@@ -83,7 +83,7 @@ export function DatePickerWithRange({
           </Button>
         </PopoverTrigger>
         <PopoverContent
-          className="w-auto p-0 bg-card border-border shadow-lg rounded-lg"
+          className="w-auto p-0"
           align="center"
           sideOffset={4}
         >

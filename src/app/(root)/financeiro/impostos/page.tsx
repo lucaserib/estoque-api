@@ -116,7 +116,7 @@ function LinhaDoMes({ linha, editavel, aoSalvar }: { linha: LinhaMes; editavel: 
   };
 
   return (
-    <div className="rounded-xl border border-border/70 p-4">
+    <div className="rounded-lg border border-border/70 p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-sm font-semibold capitalize text-foreground">{rotuloMes(linha.competencia)}</p>
@@ -411,7 +411,7 @@ export default function ImpostosPage() {
           )}
         </div>
 
-        <div className="mt-6 rounded-xl border border-border/70 bg-muted/40 p-4">
+        <div className="mt-6 rounded-lg border border-border/70 bg-muted/40 p-4">
           <Label>Reforma tributária: opção para 2027</Label>
           <p className="mt-1 text-xs text-muted-foreground">
             A partir de 2027 a empresa do Simples escolhe recolher IBS e CBS dentro ou fora do DAS. O Skubo guarda a escolha, mas ainda não calcula IBS e CBS.

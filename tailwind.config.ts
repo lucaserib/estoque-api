@@ -84,6 +84,10 @@ export default {
         card: "var(--shadow-card)",
         lift: "var(--shadow-lift)",
       },
+      fontSize: {
+        title: ["1.75rem", { lineHeight: "2.125rem", letterSpacing: "-0.02em" }],
+        display: ["2.5rem", { lineHeight: "2.75rem", letterSpacing: "-0.025em" }],
+      },
       fontFamily: {
         sans: ["var(--font-inter)", "system-ui", "sans-serif"],
         display: ["var(--font-sora)", "system-ui", "sans-serif"],

@@ -30,7 +30,7 @@ export function PacotesIa({
             key={pacote.id}
             data-testid="pacote-ia"
             className={cn(
-              "flex items-center justify-between gap-3 rounded-xl border p-3",
+              "flex items-center justify-between gap-3 rounded-lg border p-3",
               pacote.destaque ? "border-primary/50 bg-primary/[0.04]" : "border-border"
             )}
           >

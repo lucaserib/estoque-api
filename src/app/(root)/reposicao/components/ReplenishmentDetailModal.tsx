@@ -243,8 +243,8 @@ export function ReplenishmentDetailModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto p-0 gap-0 bg-card/95 border border-border shadow-xl rounded-xl backdrop-blur-md">
-        <div className="sticky top-0 z-10 backdrop-blur-md bg-card/90 border-b border-border rounded-t-xl">
+      <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto p-0 gap-0">
+        <div className="sticky top-0 z-10 backdrop-blur-md bg-card/90 border-b border-border rounded-t-card">
           <DialogHeader className="p-6 pb-4">
             <div className="flex items-start justify-between">
               <div>
@@ -556,7 +556,7 @@ export function ReplenishmentDetailModal({
                       }}
                       className={`px-6 py-4 rounded-lg font-semibold text-lg transition-all ${
                         config.analysisPeriodDays === 30
-                          ? "bg-primary text-primary-foreground shadow-lg scale-105"
+                          ? "bg-primary text-primary-foreground"
                           : "bg-muted text-foreground border-2 border-input hover:border-primary/50"
                       }`}
                     >
@@ -570,7 +570,7 @@ export function ReplenishmentDetailModal({
                       }}
                       className={`px-6 py-4 rounded-lg font-semibold text-lg transition-all ${
                         config.analysisPeriodDays === 60
-                          ? "bg-primary text-primary-foreground shadow-lg scale-105"
+                          ? "bg-primary text-primary-foreground"
                           : "bg-muted text-foreground border-2 border-input hover:border-primary/50"
                       }`}
                     >
@@ -584,7 +584,7 @@ export function ReplenishmentDetailModal({
                       }}
                       className={`px-6 py-4 rounded-lg font-semibold text-lg transition-all ${
                         config.analysisPeriodDays === 90
-                          ? "bg-primary text-primary-foreground shadow-lg scale-105"
+                          ? "bg-primary text-primary-foreground"
                           : "bg-muted text-foreground border-2 border-input hover:border-primary/50"
                       }`}
                     >
@@ -731,7 +731,7 @@ export function ReplenishmentDetailModal({
           </Tabs>
         </div>
 
-        <div className="sticky bottom-0 backdrop-blur-md bg-card/90 border-t border-border p-6 rounded-b-xl">
+        <div className="sticky bottom-0 backdrop-blur-md bg-card/90 border-t border-border p-6 rounded-b-card">
           <DialogFooter className="flex items-center justify-between">
             <Button variant="outline" onClick={onClose}>
               Fechar

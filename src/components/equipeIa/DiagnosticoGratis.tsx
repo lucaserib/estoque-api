@@ -28,7 +28,7 @@ export function DiagnosticoGratis({ titulo = "O que a equipe encontraria na sua 
       </h2>
       <ul className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {dados.itens.map((item) => (
-          <li key={item.chave} className="rounded-xl border border-border p-3">
+          <li key={item.chave} className="rounded-lg border border-border p-3">
             <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
               <span aria-hidden className="h-2 w-2 rounded-full" style={{ background: item.cor }} />
               {item.nomeAgente} cuidaria disso

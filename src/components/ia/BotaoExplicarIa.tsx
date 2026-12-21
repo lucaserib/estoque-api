@@ -96,7 +96,7 @@ export function BotaoExplicarIa({
         </Button>
       </PopoverTrigger>
       <PopoverContent align={alinhamento} className="w-[min(92vw,380px)] space-y-3 p-4">
-        <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-primary">
+        <p className="flex items-center gap-1.5 text-xs font-semibold text-primary">
           <Sparkles className="h-3.5 w-3.5" /> Skubo IA
         </p>
         {carregando ? (
@@ -146,7 +146,7 @@ export function BotaoExplicarIa({
                 </ol>
               </>
             )}
-            <p className="text-[11px] text-muted-foreground">A IA pode errar: confira os números na própria tela.</p>
+            <p className="text-xs text-muted-foreground">A IA pode errar: confira os números na própria tela.</p>
           </div>
         ) : null}
         {perguntaAssistente && !carregando && (

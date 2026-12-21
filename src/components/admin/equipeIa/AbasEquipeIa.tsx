@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { cn } from "@/lib/utils";
+import { AbasDeNavegacao } from "@/components/navegacao/AbasDeNavegacao";
 
 const ABAS = [
   { href: "/admin/equipe-ia", rotulo: "Visão geral" },
@@ -20,21 +19,5 @@ export function AbasEquipeIa() {
   const semPrefixo = (href: string) => href.replace("/admin", "");
   const ativo = (href: string) =>
     href === "/admin/equipe-ia" ? caminho === href || caminho === semPrefixo(href) : caminho.startsWith(href) || caminho.startsWith(semPrefixo(href));
-  return (
-    <nav aria-label="Seções da Equipe IA" className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1">
-      {ABAS.map((aba) => (
-        <Link
-          key={aba.href}
-          href={aba.href}
-          aria-current={ativo(aba.href) ? "page" : undefined}
-          className={cn(
-            "inline-flex min-h-[40px] items-center whitespace-nowrap rounded-xl px-3 text-sm transition-colors",
-            ativo(aba.href) ? "bg-primary/10 font-semibold text-primary" : "text-fg2 hover:bg-muted hover:text-foreground"
-          )}
-        >
-          {aba.rotulo}
-        </Link>
-      ))}
-    </nav>
-  );
+  return <AbasDeNavegacao rotulo="Seções da Equipe IA" abas={ABAS} ativa={ativo} />;
 }

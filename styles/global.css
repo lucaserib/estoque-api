@@ -126,10 +126,6 @@
 }
 
 @layer utilities {
-  .text-display {
-    @apply font-display tracking-tight font-semibold;
-  }
-
   .text-eyebrow {
     @apply text-xs font-medium text-muted-foreground;
   }
@@ -153,12 +149,11 @@
   }
 
   .card-hover {
-    transition: box-shadow 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+    transition: border-color 0.15s ease;
   }
 
   .card-hover:hover {
-    box-shadow: var(--shadow-lift);
-    transform: translateY(-1px);
+    border-color: hsl(var(--primary) / 0.35);
   }
 }
 
@@ -309,6 +304,15 @@ textarea,
   z-index: 10;
 }
 
+input ~ svg.absolute,
+select ~ svg.absolute,
+textarea ~ svg.absolute,
+svg.absolute:has(~ input),
+svg.absolute:has(~ select),
+svg.absolute:has(~ textarea) {
+  z-index: 20;
+}
+
 *[class*="absolute"] {
   pointer-events: none;
 }
@@ -321,20 +325,6 @@ textarea,
 *[class*="absolute"] [role="button"],
 *[class*="absolute"] [tabindex="0"] {
   pointer-events: auto;
-}
-
-.auth-input {
-  @apply bg-card border-input text-foreground rounded-lg;
-  @apply focus:ring-ring focus:border-primary;
-}
-
-.auth-button {
-  @apply bg-primary hover:bg-primary/90 text-primary-foreground font-medium;
-  @apply transition-all duration-200 transform hover:scale-[1.02];
-}
-
-.auth-container {
-  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
 }
 
 .kubo-avatar .kubo-aro {
@@ -459,11 +449,148 @@ textarea,
   animation: eq-pulso 1.2s ease-in-out infinite;
 }
 
+@keyframes eq-respira {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(1.022);
+  }
+}
+
+@keyframes eq-tampa-sobe {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes eq-passo {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes eq-oi {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  30% {
+    transform: translateY(-12px) scale(1.04, 0.97);
+  }
+  60% {
+    transform: translateY(0) scale(0.97, 1.03);
+  }
+}
+
+@keyframes eq-tela {
+  50% {
+    opacity: 0.6;
+  }
+}
+
+@keyframes eq-sobe {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes eq-progride {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.eq-cubinho .eq-pula,
+.eq-cubinho .eq-corpo,
+.eq-cubinho .eq-tampa {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.eq-pose-parado .eq-corpo {
+  animation: eq-respira 3.4s ease-in-out infinite;
+}
+
+.eq-pose-trabalhando .eq-corpo {
+  animation: eq-trab 1.1s ease-in-out infinite;
+}
+
+.eq-pose-trabalhando .eq-tampa {
+  animation: eq-tampa-sobe 0.8s ease-in-out infinite;
+}
+
+.eq-pose-quieto .eq-olho {
+  animation: none;
+}
+
+.eq-pose-cabisbaixo .eq-corpo {
+  transform: translateY(2px) scaleY(0.95);
+}
+
+.eq-pose-apagado {
+  filter: grayscale(0.85);
+  opacity: 0.55;
+}
+
+.eq-oi .eq-pula {
+  animation: eq-oi 0.5s ease-out;
+}
+
+.eq-pose-andando .eq-pula {
+  animation: eq-passo 0.34s ease-in-out infinite;
+}
+
+.eq-pose-andando .eq-corpo {
+  animation: none;
+}
+
+.eq-tela-acesa {
+  animation: eq-tela 1.4s infinite;
+}
+
+.eq-anel-pulsa {
+  animation: eq-pulso 2s ease-in-out infinite;
+}
+
+.eq-camada {
+  transition-property: transform;
+  transition-timing-function: linear;
+}
+
+.eq-balao {
+  animation: eq-sobe 0.25s ease-out;
+}
+
+.eq-progride {
+  animation: eq-progride 1.6s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .eq-trabalhando,
   .eq-agora,
   .eq-olho,
-  .eq-luz-pausa {
+  .eq-luz-pausa,
+  [class*="eq-"],
+  [class*="eq-"] * {
     animation: none !important;
+    transition: none !important;
   }
 }

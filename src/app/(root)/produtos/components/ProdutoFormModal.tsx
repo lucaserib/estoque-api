@@ -19,7 +19,6 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { FaTimes } from "react-icons/fa";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 interface ProdutoFormModalProps {
@@ -188,7 +187,7 @@ const ProdutoFormModal = ({ onClose, onSave }: ProdutoFormModalProps) => {
       <div className="flex items-center justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
         <div className="fixed inset-0 bg-black/40 backdrop-blur-sm transition-opacity"></div>
 
-        <div className="inline-block align-bottom bg-card rounded-xl text-left shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-3xl w-full">
+        <div className="inline-block align-bottom bg-card rounded-card text-left shadow-lift transform transition-all sm:my-8 sm:align-middle sm:max-w-3xl w-full">
           <div className="flex justify-between items-center p-6 border-b border-border">
             <h2 className="text-xl font-bold text-foreground">
               Novo {formType === "kit" ? "Kit" : "Produto"}
@@ -455,7 +454,7 @@ const ProdutoFormModal = ({ onClose, onSave }: ProdutoFormModalProps) => {
                                         }
                                         className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive-text hover:bg-destructive/10"
                                       >
-                                        <FaTimes className="w-3 h-3" />
+                                        <X className="w-3 h-3" />
                                       </Button>
                                     </div>
                                   </div>

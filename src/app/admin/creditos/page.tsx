@@ -1,12 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Coins, MessageSquare, Receipt, TrendingUp } from "lucide-react";
 import { PageHeader } from "@/components/ui/page-header";
-import { Skeleton } from "@/components/ui/skeleton";
 import { StatCard } from "@/components/ui/stat-card";
-import { PainelAdmin, TabelaAdmin } from "@/components/admin/ui";
+import { EstadoDaCarga, PainelAdmin, TabelaAdmin } from "@/components/admin/ui";
 import { formatBRL, formatNumberBR } from "@/lib/format";
 
 interface Metricas {
@@ -18,20 +17,34 @@ interface Metricas {
 
 export default function AdminCreditosPage() {
   const [dados, setDados] = useState<Metricas | null>(null);
+  const [falhou, setFalhou] = useState(false);
 
-  useEffect(() => {
+  const carregar = useCallback(() => {
+    setFalhou(false);
     fetch("/api/admin/creditos")
-      .then((r) => (r.ok ? r.json() : null))
-      .then(setDados);
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then(setDados)
+      .catch(() => setFalhou(true));
   }, []);
 
-  if (!dados) return <Skeleton className="h-96 w-full" />;
+  useEffect(() => {
+    carregar();
+  }, [carregar]);
+
+  const cabecalho = <PageHeader title="Créditos de IA" subtitle="Pacotes vendidos, consumo, custo por crédito e margem." />;
+  if (!dados)
+    return (
+      <div className="space-y-6">
+        {cabecalho}
+        <EstadoDaCarga falhou={falhou} aoTentarDeNovo={carregar} titulo="Não foi possível carregar os créditos de IA." />
+      </div>
+    );
   const receita = dados.pacotes.reduce((t, p) => t + p.receitaCentavos, 0);
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Plataforma" title="Créditos de IA" subtitle="Pacotes vendidos, consumo, custo por crédito e margem." />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {cabecalho}
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <StatCard icon={Receipt} label="Receita com pacotes (total)" value={formatBRL(receita)} note={`${formatNumberBR(dados.pacotes.reduce((t, p) => t + p.vendas, 0))} venda(s)`} />
         <StatCard icon={MessageSquare} label="Créditos consumidos (mês)" value={formatNumberBR(dados.mes.perguntasConsumidas)} note={`${formatNumberBR(dados.mes.chamadasIa)} chamadas à IA`} />
         <StatCard

@@ -1,11 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { Loader2 } from "lucide-react";
+import { Inbox, Loader2, Search } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState } from "@/components/ui/error-state";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SectionCard } from "@/components/ui/section-card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 
@@ -21,13 +27,9 @@ export function PainelAdmin({
   className?: string;
 }) {
   return (
-    <section className={cn("min-w-0 rounded-card border border-border/80 bg-card p-5 shadow-card", className)}>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-[15px] font-semibold text-foreground">{titulo}</h2>
-        {acao}
-      </div>
+    <SectionCard title={titulo} actions={acao} className={cn("min-w-0", className)}>
       {children}
-    </section>
+    </SectionCard>
   );
 }
 
@@ -40,33 +42,91 @@ export function TabelaAdmin({
   linhas: React.ReactNode[][];
   vazio?: string;
 }) {
-  if (linhas.length === 0) return <p className="py-6 text-center text-sm text-muted-foreground">{vazio}</p>;
+  if (linhas.length === 0) return <EmptyState icon={Inbox} title={vazio} className="gap-2 px-4 py-6 [&_p:first-child]:text-sm" />;
   return (
-    <div className="-mx-5 overflow-x-auto px-5">
-      <table className="w-full min-w-[640px] text-sm">
-        <thead>
-          <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">
+    <div className="-mx-5">
+      <Table style={{ minWidth: Math.max(360, colunas.length * 120) }} className="[&_td:first-child]:pl-5 [&_td:last-child]:pr-5 [&_th:first-child]:pl-5 [&_th:last-child]:pr-5">
+        <TableHeader>
+          <TableRow className="hover:bg-transparent">
             {colunas.map((coluna) => (
-              <th key={coluna.titulo} className={cn("px-2 py-2 font-medium", coluna.alinhar === "direita" && "text-right")}>
+              <TableHead key={coluna.titulo} className={cn(coluna.alinhar === "direita" && "text-right")}>
                 {coluna.titulo}
-              </th>
+              </TableHead>
             ))}
-          </tr>
-        </thead>
-        <tbody>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {linhas.map((linha, i) => (
-            <tr key={i} className="border-b border-divider last:border-0">
+            <TableRow key={i}>
               {linha.map((celula, j) => (
-                <td key={j} className={cn("px-2 py-2 align-top", colunas[j]?.alinhar === "direita" && "text-right tabular-nums")}>
+                <TableCell key={j} className={cn("align-top", colunas[j]?.alinhar === "direita" && "text-right tabular-nums")}>
                   {celula}
-                </td>
+                </TableCell>
               ))}
-            </tr>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   );
+}
+
+export function BarraDeFiltros({ children, className }: { children: React.ReactNode; className?: string }) {
+  return (
+    <div
+      className={cn(
+        "-mx-5 -mt-5 mb-5 grid grid-cols-2 gap-x-3 gap-y-2 border-b border-divider px-5 py-4 sm:flex sm:flex-wrap sm:items-end",
+        className
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
+export function CampoDoFiltro({ rotulo, children, className }: { rotulo: string; children: React.ReactNode; className?: string }) {
+  return (
+    <label className={cn("grid min-w-0 gap-1 text-xs text-muted-foreground", className)}>
+      {rotulo}
+      {children}
+    </label>
+  );
+}
+
+export function CampoDeBusca({
+  valor,
+  aoMudar,
+  placeholder,
+  rotulo,
+  className,
+}: {
+  valor: string;
+  aoMudar: (valor: string) => void;
+  placeholder: string;
+  rotulo: string;
+  className?: string;
+}) {
+  return (
+    <label className={cn("relative col-span-2 block sm:w-72", className)}>
+      <Search className="pointer-events-none absolute left-3 top-1/2 z-20 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+      <Input value={valor} onChange={(e) => aoMudar(e.target.value)} placeholder={placeholder} className="pl-9" aria-label={rotulo} />
+    </label>
+  );
+}
+
+export function EstadoDaCarga({
+  falhou,
+  aoTentarDeNovo,
+  titulo = "Não foi possível carregar esta tela.",
+  className,
+}: {
+  falhou: boolean;
+  aoTentarDeNovo?: () => void;
+  titulo?: string;
+  className?: string;
+}) {
+  if (falhou) return <ErrorState title={titulo} onRetry={aoTentarDeNovo} />;
+  return <Skeleton className={cn("h-96 w-full rounded-card", className)} />;
 }
 
 export async function chamarAdmin<T = Record<string, unknown>>(
@@ -144,11 +204,7 @@ export function DialogoAcaoAdmin({
           <Button variant="outline" onClick={aoFechar} disabled={enviando}>
             Voltar
           </Button>
-          <Button
-            onClick={confirmar}
-            disabled={enviando || bloquearConfirmar}
-            className={cn(perigoso && "bg-destructive text-destructive-foreground hover:bg-destructive/90")}
-          >
+          <Button variant={perigoso ? "destructive" : "default"} onClick={confirmar} disabled={enviando || bloquearConfirmar}>
             {enviando && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {rotuloConfirmar}
           </Button>

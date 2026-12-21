@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusPill } from "@/components/ui/status-pill";
@@ -46,7 +47,6 @@ export default function AdminFinanceiroPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Plataforma"
         title="Financeiro"
         subtitle="Recálculo do Ciclo 19: o retrato de cada conta antes de reprocessar com as regras novas de frete, custo e imposto, e o retrato depois."
       />
@@ -66,9 +66,9 @@ export default function AdminFinanceiroPage() {
             ]}
             linhas={contas.flatMap((c) => {
               const principal = [
-                <button key="conta" type="button" className="text-left text-primary hover:underline" onClick={() => setAberta(aberta === c.contaId ? null : c.contaId)}>
+                <Button key="conta" type="button" variant="link" size="sm" aria-expanded={aberta === c.contaId} className="h-auto p-0 text-left" onClick={() => setAberta(aberta === c.contaId ? null : c.contaId)}>
                   {c.nomeLoja ?? c.email ?? c.contaId}
-                </button>,
+                </Button>,
                 c.terminou ? <StatusPill tone="success">reprocessada</StatusPill> : <StatusPill tone="warning">reprocessando</StatusPill>,
                 c.meses,
                 formatBRL(c.lucroAntes),

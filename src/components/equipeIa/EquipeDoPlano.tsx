@@ -23,7 +23,7 @@ export function EquipeDoPlano({ plano, anterior }: { plano: EquipeComNome; anter
               title={m.papel}
               className={cn("inline-flex items-center gap-1.5 rounded-full border py-1 pl-1 pr-2.5 text-xs", novo ? "border-primary/40 bg-primary/[0.06] font-semibold text-foreground" : "border-border/80 text-muted-foreground")}
             >
-              <span aria-hidden className="grid h-5 w-5 place-items-center rounded-full text-[10px] font-bold text-white" style={{ background: m.cor }}>
+              <span aria-hidden className="grid h-5 w-5 place-items-center rounded-full text-xs font-bold text-white" style={{ background: m.cor }}>
                 {m.nome.slice(0, 1)}
               </span>
               {m.nome}

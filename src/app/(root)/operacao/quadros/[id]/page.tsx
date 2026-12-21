@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useState } from "react";
+import { SelectNativo } from "@/components/ui/native-select";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { Plus, Settings2 } from "lucide-react";
@@ -27,7 +28,7 @@ function Quadro() {
   const quadro = inicio.quadros.find((q) => q.id === id);
   if (!quadro) {
     return (
-      <p className="rounded-xl border border-border p-4 text-sm text-fg2">
+      <p className="rounded-lg border border-border p-4 text-sm text-fg2">
         Esse quadro não existe mais ou foi arquivado.{" "}
         {quadroPadrao && (
           <Link href={`/operacao/quadros/${quadroPadrao.id}`} className="font-medium text-primary hover:underline">
@@ -43,11 +44,11 @@ function Quadro() {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <select
+        <SelectNativo altura="lg"
           value={quadro.id}
           onChange={(e) => (e.target.value === "__novo" ? setCriandoQuadro(true) : router.push(`/operacao/quadros/${e.target.value}`))}
           aria-label="Quadro"
-          className="h-10 min-w-0 max-w-full flex-1 rounded-lg border border-input bg-card px-3 text-sm font-semibold sm:h-9 sm:flex-none"
+          className="min-w-0 max-w-full flex-1 font-semibold sm:h-9 sm:flex-none"
         >
           {inicio.quadros.map((q) => (
             <option key={q.id} value={q.id}>
@@ -55,7 +56,7 @@ function Quadro() {
             </option>
           ))}
           {podeAdministrar && <option value="__novo">+ Novo quadro…</option>}
-        </select>
+        </SelectNativo>
         {podeAdministrar && (
           <Button variant="outline" size="icon" className="h-10 w-10 shrink-0 sm:h-9 sm:w-9" onClick={() => setConfigurando(true)} aria-label="Configurar quadro">
             <Settings2 className="h-4 w-4" />

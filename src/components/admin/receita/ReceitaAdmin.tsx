@@ -1,9 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/ui/page-header";
-import { DialogoAcaoAdmin, PainelAdmin, TabelaAdmin, chamarAdmin } from "@/components/admin/ui";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { CampoDoFiltro, DialogoAcaoAdmin, PainelAdmin, TabelaAdmin, chamarAdmin } from "@/components/admin/ui";
 import { Numero, dataHora, reais, useAdminJson } from "@/components/admin/equipeIa/comum";
 
 interface Linha {
@@ -64,30 +67,35 @@ export function ReceitaAdmin() {
   const { dados, erro, recarregar } = useAdminJson<DadosReceita>(`/api/admin/receita${competencia ? `?competencia=${competencia}` : ""}`);
   const [acao, setAcao] = useState<{ tipo: "reprocessar" | "conferida" | "alerta"; id: string } | null>(null);
 
-  if (erro) return <p className="text-sm text-destructive-text">{erro}</p>;
-  if (!dados) return <Skeleton className="h-96 rounded-card" />;
+  const cabecalho = (
+    <PageHeader title="Receita" subtitle="Cada linha de receita com o que entrou, o que saiu e o que sobrou, mais a conferência diária com o Mercado Pago." />
+  );
+  if (erro || !dados)
+    return (
+      <div className="space-y-5">
+        {cabecalho}
+        {erro ? <ErrorState title={erro} onRetry={recarregar} /> : <Skeleton className="h-96 rounded-card" />}
+      </div>
+    );
 
   const total = dados.linhas.reduce((t, l) => ({ receita: t.receita + l.receitaCentavos, margem: t.margem + l.margemCentavos }), { receita: 0, margem: 0 });
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Receita" subtitle="Cada linha de receita com o que entrou, o que saiu e o que sobrou, mais a conferência diária com o Mercado Pago." />
+      {cabecalho}
       <div className="flex flex-wrap items-end gap-3">
-        <label className="text-sm">
-          <span className="block text-xs text-muted-foreground">Mês</span>
-          <input type="month" value={competencia || dados.competencia} onChange={(e) => setCompetencia(e.target.value)} className="mt-1 h-10 rounded-lg border border-input bg-background px-3 text-sm" />
-        </label>
+        <CampoDoFiltro rotulo="Mês">
+          <Input type="month" value={competencia || dados.competencia} onChange={(e) => setCompetencia(e.target.value)} className="w-44" />
+        </CampoDoFiltro>
         {!dados.nfseLigada && <p className="text-xs text-muted-foreground">Nota fiscal de serviço desligada (sem NFSE_PROVEDOR).</p>}
       </div>
 
-      <PainelAdmin titulo="Resumo">
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <Numero rotulo="Receita no mês" valor={reais(total.receita)} />
-          <Numero rotulo="Sobra no mês" valor={reais(total.margem)} tom={total.margem < 0 ? "ruim" : "neutro"} />
-          <Numero rotulo="MRR do Skubo" valor={reais(dados.skubo.mrrCentavos)} detalhe={`${dados.skubo.pagantes} pagantes`} />
-          <Numero rotulo="MRR da Equipe IA" valor={reais(dados.equipe.mrrCentavos)} detalhe={`${dados.equipe.ativas} ativas, ${dados.equipe.canceladasNoMes} canceladas no mês`} />
-        </div>
-      </PainelAdmin>
+      <section aria-label="Resumo" className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <Numero rotulo="Receita no mês" valor={reais(total.receita)} />
+        <Numero rotulo="Sobra no mês" valor={reais(total.margem)} tom={total.margem < 0 ? "ruim" : "neutro"} />
+        <Numero rotulo="MRR do Skubo" valor={reais(dados.skubo.mrrCentavos)} detalhe={`${dados.skubo.pagantes} pagantes`} />
+        <Numero rotulo="MRR da Equipe IA" valor={reais(dados.equipe.mrrCentavos)} detalhe={`${dados.equipe.ativas} ativas, ${dados.equipe.canceladasNoMes} canceladas no mês`} />
+      </section>
 
       <PainelAdmin titulo="Por linha">
         <TabelaAdmin
@@ -107,13 +115,13 @@ export function ReceitaAdmin() {
             d.mpPaymentId,
             retrato(d.noMp),
             retrato(d.noSkubo),
-            <div key="a" className="flex gap-2">
-              <button type="button" className="text-sm font-medium text-primary hover:underline" onClick={() => setAcao({ tipo: "reprocessar", id: d.id })}>
+            <div key="a" className="flex gap-1">
+              <Button size="sm" variant="ghost" onClick={() => setAcao({ tipo: "reprocessar", id: d.id })}>
                 Reprocessar
-              </button>
-              <button type="button" className="text-sm font-medium text-muted-foreground hover:underline" onClick={() => setAcao({ tipo: "conferida", id: d.id })}>
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => setAcao({ tipo: "conferida", id: d.id })}>
                 Marcar conferida
-              </button>
+              </Button>
             </div>,
           ])}
         />
@@ -128,9 +136,9 @@ export function ReceitaAdmin() {
             a.tipo,
             a.mpPaymentId ?? "-",
             <span key="r" className="break-all text-xs">{a.referencia ?? "-"}</span>,
-            <button key="b" type="button" className="text-sm font-medium text-primary hover:underline" onClick={() => setAcao({ tipo: "alerta", id: a.id })}>
+            <Button key="b" size="sm" variant="ghost" onClick={() => setAcao({ tipo: "alerta", id: a.id })}>
               Resolver
-            </button>,
+            </Button>,
           ])}
         />
       </PainelAdmin>

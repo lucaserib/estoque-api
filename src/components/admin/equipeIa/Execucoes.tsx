@@ -1,6 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { Checkbox } from "@/components/ui/checkbox";
+import { SelectNativo } from "@/components/ui/native-select";
+import { ErrorState } from "@/components/ui/error-state";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -32,7 +35,6 @@ const TOM: Record<string, "success" | "warning" | "critical" | "neutral" | "info
   DEVOLVIDA: "warning",
 };
 
-const classeSelect = "h-9 rounded-lg border border-border bg-card px-2 text-sm text-foreground";
 
 export function Execucoes() {
   const [status, setStatus] = useState("");
@@ -47,32 +49,32 @@ export function Execucoes() {
       <div className="flex flex-wrap items-center gap-3 text-sm">
         <label className="flex items-center gap-2">
           <span className="text-muted-foreground">Situação</span>
-          <select className={classeSelect} value={status} onChange={(e) => setStatus(e.target.value)}>
+          <SelectNativo value={status} onChange={(e) => setStatus(e.target.value)}>
             {STATUS.map((s) => (
               <option key={s.valor} value={s.valor}>
                 {s.rotulo}
                 {s.valor && dados?.contagem[s.valor] ? ` (${dados.contagem[s.valor]})` : ""}
               </option>
             ))}
-          </select>
+          </SelectNativo>
         </label>
         <label className="flex items-center gap-2">
           <span className="text-muted-foreground">Tipo</span>
-          <select className={classeSelect} value={tipo} onChange={(e) => setTipo(e.target.value)}>
+          <SelectNativo value={tipo} onChange={(e) => setTipo(e.target.value)}>
             <option value="">Todos</option>
             <option value="PERGUNTA">Resposta de pergunta</option>
             <option value="MENSAGEM">Mensagem de pós-venda</option>
-          </select>
+          </SelectNativo>
         </label>
         <label className="flex items-center gap-2">
-          <input type="checkbox" className="h-4 w-4" checked={comErro} onChange={(e) => setComErro(e.target.checked)} />
+          <Checkbox checked={comErro} onCheckedChange={(marcado) => setComErro(marcado === true)} />
           Só com erro
         </label>
       </div>
 
       <PainelAdmin titulo="Envios ao Mercado Livre">
-        {erro && <p className="text-sm text-destructive-text">{erro}</p>}
-        {!dados && !erro && <Skeleton className="h-64 rounded-xl" />}
+        {erro && <ErrorState title={erro} onRetry={recarregar} />}
+        {!dados && !erro && <Skeleton className="h-64 rounded-card" />}
         {dados && (
           <TabelaAdmin
             colunas={[

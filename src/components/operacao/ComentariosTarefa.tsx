@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { Loader2, Send } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -125,7 +126,7 @@ function EditorComentario({
           ))}
         </ul>
       )}
-      <div className="flex items-end gap-2 rounded-xl border border-input bg-background p-1.5 focus-within:border-primary">
+      <div className="flex items-end gap-2 rounded-lg border border-input bg-background p-1.5 focus-within:border-primary">
         <textarea
           ref={campo}
           value={texto}
@@ -146,14 +147,13 @@ function EditorComentario({
               Cancelar
             </button>
           )}
-          <button
+          <Button
             type="submit"
             disabled={!texto.trim() || enviando}
             aria-label={rotulo}
-            className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-primary-foreground disabled:bg-muted disabled:text-muted-foreground"
-          >
+            className="justify-center">
             {enviando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-          </button>
+          </Button>
         </div>
       </div>
     </form>
@@ -227,7 +227,7 @@ export function ComentariosTarefa({
                   aoCancelar={() => setEditando(null)}
                 />
               ) : (
-                <div className="mt-0.5 rounded-xl rounded-tl-sm bg-muted/60 px-3 py-2">
+                <div className="mt-0.5 rounded-lg rounded-tl-sm bg-muted/60 px-3 py-2">
                   <CorpoComentario corpo={comentario.corpo} />
                 </div>
               )}

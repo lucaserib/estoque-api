@@ -268,7 +268,7 @@ const BarcodeScannerConferencia = ({
       </div>
 
       {mostrarConfirmacao && (
-        <div className="absolute z-10 top-full mt-2 right-0 bg-card rounded-lg shadow-lg border border-destructive/30 p-3 w-64">
+        <div className="absolute z-10 top-full mt-2 right-0 bg-card rounded-lg shadow-lift border border-destructive/30 p-3 w-64">
           <p className="text-sm text-destructive-text mb-2">
             Tem certeza? Você perderá todos os {calcularTotalContado()} itens
             contados.

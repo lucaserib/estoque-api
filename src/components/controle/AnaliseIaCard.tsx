@@ -94,7 +94,7 @@ export function AnaliseIaCard() {
         <div className="flex items-center gap-2">
           <Sparkles className="h-4 w-4" />
           <p className="text-sm font-semibold">Análise com IA</p>
-          <span className="ml-auto rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-medium">Plano com IA</span>
+          <span className="ml-auto rounded-full bg-white/15 px-2 py-0.5 text-xs font-medium">Plano com IA</span>
         </div>
         <p className="mt-1 text-xs text-white/80">Um analista que lê seus números e diz o que fazer primeiro.</p>
       </div>
@@ -149,7 +149,7 @@ export function AnaliseIaCard() {
               {ultima.conteudo.prioridades.length > 0 && (
                 <ol className="space-y-3">
                   {ultima.conteudo.prioridades.map((p, i) => (
-                    <li key={`${p.titulo}-${i}`} className="rounded-xl border border-border/70 p-3">
+                    <li key={`${p.titulo}-${i}`} className="rounded-lg border border-border/70 p-3">
                       <div className="flex items-start justify-between gap-2">
                         <p className="text-sm font-semibold text-foreground">
                           {i + 1}. {p.titulo}
@@ -169,7 +169,7 @@ export function AnaliseIaCard() {
                 .filter((bloco) => bloco.itens.length > 0)
                 .map((bloco) => (
                   <div key={bloco.titulo}>
-                    <p className={cn("text-xs font-semibold uppercase tracking-wide", bloco.cor)}>{bloco.titulo}</p>
+                    <p className={cn("text-xs font-semibold", bloco.cor)}>{bloco.titulo}</p>
                     <ul className="mt-1.5 list-disc space-y-1 pl-4 text-xs text-fg2">
                       {bloco.itens.map((t) => (
                         <li key={t}>{t}</li>

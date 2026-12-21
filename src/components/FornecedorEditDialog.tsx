@@ -79,7 +79,7 @@ export function FornecedorEditDialog({
           onClick={onClose}
         ></div>
 
-        <div className="inline-block align-bottom bg-card rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
+        <div className="inline-block align-bottom bg-card rounded-card text-left overflow-hidden shadow-lift transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
           <div className="absolute top-0 right-0 pt-4 pr-4">
             <button
               onClick={onClose}
@@ -99,72 +99,68 @@ export function FornecedorEditDialog({
                 <label className="block text-sm font-medium text-foreground">
                   Nome
                 </label>
-                <input
+                <Input
                   type="text"
                   value={nome}
                   onChange={(e) => setNome(e.target.value)}
                   required
-                  className="w-full p-2 mt-1 border border-input rounded-md focus:outline-none focus:ring-2 focus:ring-ring"
+                  className="w-full mt-1"
                 />
               </div>
               <div>
                 <label className="block text-sm font-medium text-foreground">
                   Inscrição Estadual
                 </label>
-                <input
+                <Input
                   type="text"
                   value={inscricaoEstadual}
                   onChange={(e) => setInscricaoEstadual(e.target.value)}
-                  className="w-full p-2 mt-1 border border-input rounded-md focus:outline-none focus:ring-2 focus:ring-ring"
+                  className="w-full mt-1"
                 />
               </div>
               <div>
                 <label className="block text-sm font-medium text-foreground">
                   CNPJ
                 </label>
-                <input
+                <Input
                   type="text"
                   value={cnpj}
                   onChange={(e) => setCnpj(e.target.value)}
-                  className="w-full p-2 mt-1 border border-input rounded-md focus:outline-none focus:ring-2 focus:ring-ring"
+                  className="w-full mt-1"
                 />
               </div>
               <div>
                 <label className="block text-sm font-medium text-foreground">
                   Contato
                 </label>
-                <input
+                <Input
                   type="text"
                   value={contato}
                   onChange={(e) => setContato(e.target.value)}
-                  className="w-full p-2 mt-1 border border-input rounded-md focus:outline-none focus:ring-2 focus:ring-ring"
+                  className="w-full mt-1"
                 />
               </div>
               <div>
                 <label className="block text-sm font-medium text-foreground">
                   Endereço
                 </label>
-                <input
+                <Input
                   type="text"
                   value={endereco}
                   onChange={(e) => setEndereco(e.target.value)}
-                  className="w-full p-2 mt-1 border border-input rounded-md focus:outline-none focus:ring-2 focus:ring-ring"
+                  className="w-full mt-1"
                 />
               </div>
 
               <div className="flex justify-end gap-3 pt-2">
-                <button
+                <Button variant="outline"
                   type="button"
-                  onClick={onClose}
-                  className="px-4 py-2 border border-input rounded-md text-foreground bg-card hover:bg-background"
-                >
+                  onClick={onClose}>
                   Cancelar
-                </button>
-                <button
+                </Button>
+                <Button
                   type="submit"
-                  disabled={isSubmitting}
-                  className="px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                >
+                  disabled={isSubmitting}>
                   {isSubmitting ? (
                     <span className="flex items-center gap-2">
                       <Loader2 className="h-4 w-4 animate-spin" />
@@ -173,7 +169,7 @@ export function FornecedorEditDialog({
                   ) : (
                     "Salvar"
                   )}
-                </button>
+                </Button>
               </div>
             </form>
           </div>

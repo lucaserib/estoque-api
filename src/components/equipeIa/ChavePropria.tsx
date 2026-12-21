@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { ErrorState } from "@/components/ui/error-state";
@@ -93,7 +95,7 @@ export function ChavePropria() {
     <div className="space-y-5">
       <MenuEquipe />
       <div className="max-w-[64ch]">
-        <h1 className="font-display text-[28px] font-semibold leading-tight tracking-[-0.02em] text-foreground">Chave própria da Anthropic</h1>
+        <h1 className="font-display text-2xl font-semibold text-foreground sm:text-title">Chave própria da Anthropic</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           A equipe usa a sua chave de API: o custo de IA sai do seu saldo na Anthropic e o trabalho não gasta crédito do Skubo.{" "}
           {dados.oferta.ativo ? `O plano custa ${formatBRL(dados.oferta.precoCentavos)} por mês, com todos os agentes e até ${dados.oferta.contasMl} contas do Mercado Livre.` : "O plano ainda não está à venda."}
@@ -133,20 +135,20 @@ export function ChavePropria() {
             )}
             <label className="mt-3 block text-sm">
               <span className="text-foreground">{dados.temChave ? "Trocar a chave" : "Chave de API"}</span>
-              <input type="password" autoComplete="off" value={chave} onChange={(e) => setChave(e.target.value)} placeholder="sk-ant-api..." className="mt-1 h-11 w-full rounded-lg border border-input bg-background px-3 font-mono text-sm text-foreground" />
+              <Input altura="lg" type="password" autoComplete="off" value={chave} onChange={(e) => setChave(e.target.value)} placeholder="sk-ant-api..." className="mt-1 w-full font-mono" />
             </label>
             <label className="mt-3 block text-sm">
               <span className="text-foreground">Limite da equipe por mês, em dólar (opcional)</span>
-              <input type="number" min={1} inputMode="decimal" value={limite} onChange={(e) => setLimite(e.target.value)} className="mt-1 h-11 w-40 rounded-lg border border-input bg-background px-3 text-sm text-foreground" />
+              <Input altura="lg" type="number" min={1} inputMode="decimal" value={limite} onChange={(e) => setLimite(e.target.value)} className="mt-1 w-40" />
             </label>
             <div className="mt-4 flex flex-wrap gap-2">
-              <button type="button" onClick={salvar} disabled={chave.trim().length < 20 || ocupado !== null} className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50">
+              <Button size="lg" type="button" onClick={salvar} disabled={chave.trim().length < 20 || ocupado !== null} className="gap-2">
                 {ocupado === "salvar" && <Loader2 className="h-4 w-4 animate-spin" />} Testar e salvar
-              </button>
+              </Button>
               {dados.temChave && (
-                <button type="button" onClick={apagar} className="inline-flex min-h-[44px] items-center rounded-lg border border-border px-4 text-sm font-medium text-foreground hover:bg-muted">
+                <Button variant="outline" size="lg" type="button" onClick={apagar}>
                   Apagar a chave
-                </button>
+                </Button>
               )}
             </div>
             {dados.oferta.ativo && dados.situacao === "ATIVA" && !dados.assinada && (

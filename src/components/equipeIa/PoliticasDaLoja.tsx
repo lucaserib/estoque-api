@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Textarea } from "@/components/ui/textarea";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -60,13 +61,13 @@ export function PoliticasDaLoja() {
         {POLITICAS.map((politica) => (
           <label key={politica.tipo} className="block text-sm">
             <span className="text-foreground">{politica.nome}</span>
-            <textarea
+            <Textarea
               value={textos[politica.tipo]}
               onChange={(e) => setTextos((atual) => ({ ...atual, [politica.tipo]: e.target.value.slice(0, 1000) }))}
               placeholder={politica.exemplo}
               rows={2}
               disabled={carregando}
-              className="mt-1 w-full resize-y rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground disabled:opacity-60"
+              className="mt-1 w-full resize-y disabled:opacity-60"
             />
           </label>
         ))}

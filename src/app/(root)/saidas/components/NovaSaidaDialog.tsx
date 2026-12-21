@@ -326,11 +326,11 @@ export function NovaSaidaDialog({
         }
       }}
     >
-      <DialogContent className="max-w-3xl max-h-[90vh] p-0 gap-0 bg-card/95 border border-border shadow-xl rounded-xl backdrop-blur-md">
-        <div className="sticky top-0 z-10 backdrop-blur-md bg-card/90 border-b border-border rounded-t-xl">
+      <DialogContent className="max-h-[90vh] max-w-3xl gap-0 overflow-hidden p-0">
+        <div className="border-b border-border bg-card">
           <DialogHeader className="p-6 pb-4">
             <div className="flex items-center justify-between">
-              <DialogTitle className="text-xl font-bold flex items-center gap-2 text-foreground">
+              <DialogTitle className="flex items-center gap-2">
                 <Package className="h-5 w-5 text-primary" />
                 Registrar Nova Saída
               </DialogTitle>
@@ -340,7 +340,7 @@ export function NovaSaidaDialog({
                     variant="outline"
                     size="sm"
                     onClick={toggleScannerMode}
-                    className="flex items-center gap-1.5 h-8 text-primary hover:bg-primary/10"
+                    className="gap-1.5"
                   >
                     {modoBarcodeScanner ? (
                       <>
@@ -357,11 +357,10 @@ export function NovaSaidaDialog({
                 )}
                 <Button
                   variant="ghost"
-                  size="icon"
+                  size="icon-sm"
                   onClick={onClose}
                   disabled={isSubmitting}
                   aria-label="Fechar"
-                  className="h-8 w-8 rounded-full border border-border"
                 >
                   <X className="h-4 w-4" />
                 </Button>
@@ -389,7 +388,7 @@ export function NovaSaidaDialog({
             <div>
               <Label
                 htmlFor="armazem"
-                className="text-base font-medium text-foreground mb-1 flex items-center gap-2"
+                className="mb-1 flex items-center gap-2"
               >
                 <Warehouse className="h-4 w-4 text-primary" />
                 Armazém
@@ -399,7 +398,7 @@ export function NovaSaidaDialog({
                 onValueChange={(value) => setArmazemId(value)}
                 disabled={isSubmitting}
               >
-                <SelectTrigger className="w-full h-10 bg-card border-input">
+                <SelectTrigger className="w-full">
                   <SelectValue placeholder="Selecione um armazém" />
                 </SelectTrigger>
                 <SelectContent>
@@ -417,7 +416,7 @@ export function NovaSaidaDialog({
                 </SelectContent>
               </Select>
               {!armazemId && (
-                <p className="mt-1 text-sm text-warning-text">
+                <p className="mt-1 text-xs text-warning-text">
                   Selecione um armazém para continuar
                 </p>
               )}
@@ -437,7 +436,7 @@ export function NovaSaidaDialog({
                   <div className="md:col-span-4">
                     <Label
                       htmlFor="produto"
-                      className="text-base font-medium text-foreground mb-1"
+                      className="mb-1"
                     >
                       Produto ou Kit (SKU ou Nome)
                     </Label>
@@ -447,7 +446,7 @@ export function NovaSaidaDialog({
                           variant="outline"
                           role="combobox"
                           disabled={!armazemId || isSubmitting}
-                          className={`w-full justify-between h-10 bg-card border-input ${
+                          className={`w-full justify-between ${
                             !armazemId ? "opacity-50" : ""
                           }`}
                         >
@@ -501,7 +500,7 @@ export function NovaSaidaDialog({
                   <div className="md:col-span-2">
                     <Label
                       htmlFor="quantidade"
-                      className="text-base font-medium text-foreground mb-1"
+                      className="mb-1"
                     >
                       Quantidade
                     </Label>
@@ -512,7 +511,7 @@ export function NovaSaidaDialog({
                       value={quantidade}
                       onChange={(e) => setQuantidade(Number(e.target.value))}
                       disabled={!armazemId || isSubmitting}
-                      className="h-10 bg-card border-input"
+                      
                     />
                   </div>
                 </div>
@@ -533,12 +532,12 @@ export function NovaSaidaDialog({
 
             {!modoBarcodeScanner && saidaProdutos.length > 0 && (
               <div>
-                <h3 className="text-lg font-semibold text-foreground mb-3 flex items-center gap-2">
+                <h3 className="mb-3 flex items-center gap-2 font-display text-base font-semibold text-foreground">
                   <Package className="h-5 w-5 text-primary" />
                   Itens na Saída
                 </h3>
 
-                <div className="border border-border rounded-lg overflow-hidden">
+                <div className="overflow-hidden rounded-lg border border-border">
                   <DataTable>
                     <DataTableHeader>
                       <DataTableRow className="hover:bg-transparent">
@@ -596,14 +595,13 @@ export function NovaSaidaDialog({
             )}
           </div>
 
-          <DialogFooter className="sticky bottom-0 bg-card/90 border-t border-border p-4 rounded-b-xl">
+          <DialogFooter className="border-t border-border bg-card p-4">
             <div className="flex justify-between w-full">
               <Button
                 type="button"
                 variant="outline"
                 onClick={onClose}
                 disabled={isSubmitting}
-                className="border-input"
               >
                 Cancelar
               </Button>

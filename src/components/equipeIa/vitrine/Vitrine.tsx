@@ -1,13 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useTheme } from "next-themes";
 import { BellOff, Ban, CircleDollarSign, Undo2 } from "lucide-react";
 import { formatBRL } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { LOJAS_DE_DEMONSTRACAO, type DadosDaVitrine } from "@/modules/equipeIa/vitrine";
+import { buttonVariants } from "@/components/ui/button";
+import { ESPERANDO_DE_EXEMPLO, LOJAS_DE_DEMONSTRACAO, type DadosDaVitrine } from "@/modules/equipeIa/vitrine";
 import { Cena } from "../cena/Cena";
+import { useMovimentoDaCena } from "../cena/useMovimentoDaCena";
+import { useCicloDaVitrine } from "./useCicloDaVitrine";
 import { EquipeDoPlano } from "../EquipeDoPlano";
 
 const PASSOS = [
@@ -26,23 +30,30 @@ const GARANTIAS = [
 
 export function Vitrine({ vitrine, destino }: { vitrine: DadosDaVitrine; destino: string }) {
   const [lojaId, setLojaId] = useState(LOJAS_DE_DEMONSTRACAO[0].id);
+  const { resolvedTheme } = useTheme();
+  const [selecionado, setSelecionado] = useState<string | null>(null);
+  const eventos = useCicloDaVitrine();
+  const esperando = useMemo(() => ESPERANDO_DE_EXEMPLO.map((p) => ({ agente: p.agente, titulo: p.titulo, expiraEm: p.horasAtePrazo === null ? null : new Date(p.horasAtePrazo * 3_600_000).toISOString() })), []);
+  const emMovimento = useMemo(() => vitrine.agentes.map((a) => ({ id: a.id, estado: a.estado })), [vitrine.agentes]);
+  const movimento = useMovimentoDaCena({ agentes: emMovimento, esperando, eventos });
+  const prazoDoCaio = ESPERANDO_DE_EXEMPLO.find((p) => p.agente === "caio")?.horasAtePrazo;
   const loja = LOJAS_DE_DEMONSTRACAO.find((l) => l.id === lojaId) ?? LOJAS_DE_DEMONSTRACAO[0];
 
   return (
     <div className="space-y-16 sm:space-y-20">
       <section aria-labelledby="titulo-vitrine" className="space-y-8">
         <div className="max-w-[62ch]">
-          <h1 id="titulo-vitrine" className="text-balance font-display text-[32px] font-semibold leading-[1.1] tracking-[-0.025em] text-foreground sm:text-[46px]">
+          <h1 id="titulo-vitrine" className="text-balance font-display text-title font-semibold text-foreground sm:text-display">
             Uma equipe de IA com o uniforme da sua loja
           </h1>
           <p className="mt-4 text-base leading-relaxed text-muted-foreground sm:text-lg">
             Sete agentes trabalham no seu Mercado Livre: respondem perguntas, preparam a resposta da reclamação e revisam preço, Mercado Ads, anúncio e estoque. Nada sai para o comprador sem passar por você ou pelo limite que você definiu.
           </p>
           <div className="mt-6 flex flex-wrap items-center gap-3">
-            <Link href={destino} className="inline-flex min-h-[48px] items-center rounded-xl bg-primary px-6 text-base font-semibold text-primary-foreground hover:bg-primary/90">
+            <Link href={destino} className={buttonVariants({ size: "lg" })}>
               Começar grátis
             </Link>
-            <a href="#planos" className="inline-flex min-h-[48px] items-center rounded-xl border border-border px-5 text-base font-medium text-foreground hover:bg-muted">
+            <a href="#planos" className={buttonVariants({ variant: "outline", size: "lg" })}>
               Ver os planos
             </a>
           </div>
@@ -51,7 +62,7 @@ export function Vitrine({ vitrine, destino }: { vitrine: DadosDaVitrine; destino
           )}
         </div>
 
-        <figure className="overflow-hidden rounded-[22px] border border-border/80 bg-card shadow-card">
+        <figure className="overflow-hidden rounded-card border border-border/80 bg-card shadow-card">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-border/70 px-4 py-3 sm:px-5">
             <p className="text-sm font-semibold text-foreground">Veja com a cara da sua loja</p>
             <div role="group" aria-label="Loja de exemplo" className="flex flex-wrap gap-2">
@@ -64,7 +75,7 @@ export function Vitrine({ vitrine, destino }: { vitrine: DadosDaVitrine; destino
                     aria-pressed={ativa}
                     onClick={() => setLojaId(l.id)}
                     className={cn(
-                      "inline-flex min-h-[40px] items-center gap-2 rounded-full border py-1 pl-1 pr-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      "inline-flex min-h-[44px] items-center gap-2 rounded-full border py-1 pl-1 pr-3 text-sm transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
                       ativa ? "border-transparent font-semibold text-white" : "border-border text-foreground hover:bg-muted"
                     )}
                     style={ativa ? { background: l.cor } : undefined}
@@ -78,15 +89,20 @@ export function Vitrine({ vitrine, destino }: { vitrine: DadosDaVitrine; destino
           </div>
           <div className="px-2 pb-2 pt-3 sm:px-4">
             <Cena
-              agentes={vitrine.agentes.map((a) => ({ id: a.id, nome: a.nome, cor: a.cor, corEscura: a.corEscura, estado: a.estado, detalhe: a.detalhe }))}
+              agentes={vitrine.agentes.map((a) => ({ id: a.id, nome: a.nome, papel: a.papel, cor: a.cor, corEscura: a.corEscura, estado: a.estado, detalhe: a.detalhe, abertas: ESPERANDO_DE_EXEMPLO.filter((p) => p.agente === a.id).length }))}
+              tema={resolvedTheme === "dark" ? "escuro" : "claro"}
               ambiente="LOJA"
               corLoja={loja.cor}
               loja={{ nome: loja.nome, logoUrl: loja.logoUrl }}
-              semanas={vitrine.semanas}
-              agoraHora={10.4}
+              selecionado={selecionado}
+              aoEscolher={(id) => setSelecionado((atual) => (atual === id ? null : id))}
+              lugares={movimento.lugares}
+              baloes={movimento.baloes}
+              simulacaoNaSaida={movimento.simulacaoNaSaida}
+              prazoDoCaio={prazoDoCaio ? `${prazoDoCaio} h` : null}
             />
           </div>
-          <figcaption className="border-t border-border/70 px-4 py-3 text-[13px] text-muted-foreground sm:px-5">
+          <figcaption className="border-t border-border/70 px-4 py-3 text-xs text-muted-foreground sm:px-5">
             Demonstração com uma loja de exemplo, {loja.segmento.toLowerCase()}. Na sua conta entram a sua logo e a sua cor, e o escritório mostra o que cada agente está fazendo agora.
           </figcaption>
         </figure>
@@ -94,7 +110,7 @@ export function Vitrine({ vitrine, destino }: { vitrine: DadosDaVitrine; destino
 
       <section aria-labelledby="titulo-quem" className="space-y-6">
         <div className="max-w-[62ch]">
-          <h2 id="titulo-quem" className="font-display text-2xl font-semibold tracking-[-0.02em] text-foreground sm:text-[30px]">
+          <h2 id="titulo-quem" className="font-display text-2xl font-semibold text-foreground sm:text-title">
             Quem trabalha na sua loja
           </h2>
           <p className="mt-2 text-muted-foreground">Cada agente tem um trabalho, um limite e uma lista do que nunca faz. A lista está no código, não no pedido feito ao modelo.</p>
@@ -103,7 +119,7 @@ export function Vitrine({ vitrine, destino }: { vitrine: DadosDaVitrine; destino
           {vitrine.agentes.map((a) => (
             <li key={a.id} className="grid gap-x-8 gap-y-2 py-5 md:grid-cols-[minmax(0,200px)_minmax(0,1fr)_minmax(0,1fr)]">
               <div className="flex items-center gap-3">
-                <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-[13px] font-display text-lg font-bold text-white" style={{ background: a.cor }}>
+                <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-lg font-display text-lg font-bold text-white" style={{ background: a.cor }}>
                   {a.nome.slice(0, 1)}
                 </span>
                 <div className="min-w-0">
@@ -111,11 +127,11 @@ export function Vitrine({ vitrine, destino }: { vitrine: DadosDaVitrine; destino
                   <p className="text-sm text-muted-foreground">{a.papel}</p>
                 </div>
               </div>
-              <p className="text-[15px] leading-relaxed text-foreground">
+              <p className="text-base leading-relaxed text-foreground">
                 {a.faz}
                 {a.soSugere && <span className="mt-1 block text-sm text-muted-foreground">Por enquanto só sugere. Quem muda é você.</span>}
               </p>
-              <p className="text-[15px] leading-relaxed text-muted-foreground">
+              <p className="text-base leading-relaxed text-muted-foreground">
                 <span className="font-semibold text-foreground">Nunca: </span>
                 {a.nunca.charAt(0).toLowerCase() + a.nunca.slice(1)}
               </p>
@@ -125,7 +141,7 @@ export function Vitrine({ vitrine, destino }: { vitrine: DadosDaVitrine; destino
       </section>
 
       <section aria-labelledby="titulo-caminho" className="space-y-6">
-        <h2 id="titulo-caminho" className="max-w-[62ch] font-display text-2xl font-semibold tracking-[-0.02em] text-foreground sm:text-[30px]">
+        <h2 id="titulo-caminho" className="max-w-[62ch] font-display text-2xl font-semibold text-foreground sm:text-title">
           Como uma pergunta vira resposta
         </h2>
         <ol className="grid gap-6 md:grid-cols-4 md:gap-5">
@@ -139,13 +155,13 @@ export function Vitrine({ vitrine, destino }: { vitrine: DadosDaVitrine; destino
         </ol>
       </section>
 
-      <section aria-labelledby="titulo-garantias" className="rounded-[22px] bg-primary/[0.06] p-6 sm:p-8">
+      <section aria-labelledby="titulo-garantias" className="rounded-card bg-primary-soft p-6 sm:p-8">
         <h2 id="titulo-garantias" className="font-display text-2xl font-semibold tracking-[-0.02em] text-foreground">
           O que continua com você
         </h2>
         <ul className="mt-5 grid gap-4 sm:grid-cols-2">
           {GARANTIAS.map(({ icone: Icone, texto }) => (
-            <li key={texto} className="flex gap-3 text-[15px] leading-relaxed text-foreground">
+            <li key={texto} className="flex gap-3 text-base leading-relaxed text-foreground">
               <Icone aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
               {texto}
             </li>
@@ -155,7 +171,7 @@ export function Vitrine({ vitrine, destino }: { vitrine: DadosDaVitrine; destino
 
       <section id="planos" aria-labelledby="titulo-planos" className="scroll-mt-6 space-y-6">
         <div className="max-w-[62ch]">
-          <h2 id="titulo-planos" className="font-display text-2xl font-semibold tracking-[-0.02em] text-foreground sm:text-[30px]">
+          <h2 id="titulo-planos" className="font-display text-2xl font-semibold text-foreground sm:text-title">
             Escolha o tamanho da equipe
           </h2>
           <p className="mt-2 text-muted-foreground">
@@ -179,7 +195,7 @@ export function Vitrine({ vitrine, destino }: { vitrine: DadosDaVitrine; destino
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-4 border-t border-divider pt-6">
-          <Link href={destino} className="inline-flex min-h-[48px] items-center rounded-xl bg-primary px-6 text-base font-semibold text-primary-foreground hover:bg-primary/90">
+          <Link href={destino} className={buttonVariants({ size: "lg" })}>
             Começar grátis
           </Link>
           <p className="text-sm text-muted-foreground">Crie a conta do Skubo, conecte o Mercado Livre e ligue a equipe na tela Equipe IA.</p>

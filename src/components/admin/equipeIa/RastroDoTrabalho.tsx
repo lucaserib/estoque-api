@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusPill } from "@/components/ui/status-pill";
 import { PainelAdmin } from "@/components/admin/ui";
@@ -26,10 +27,10 @@ function duracao(ms: number): string {
 }
 
 export function RastroDoTrabalho({ trabalhoId }: { trabalhoId: string }) {
-  const { dados, erro } = useAdminJson<Rastro>(`/api/admin/equipe-ia/rastro/${trabalhoId}`);
+  const { dados, erro, recarregar } = useAdminJson<Rastro>(`/api/admin/equipe-ia/rastro/${trabalhoId}`);
 
-  if (erro) return <p className="rounded-card border border-border bg-card p-5 text-sm text-destructive-text">{erro}</p>;
-  if (!dados) return <Skeleton className="h-64 w-full" />;
+  if (erro) return <ErrorState title={erro} onRetry={recarregar} />;
+  if (!dados) return <Skeleton className="h-64 w-full rounded-card" />;
 
   const { trabalho, passos } = dados;
   return (
@@ -44,14 +45,15 @@ export function RastroDoTrabalho({ trabalhoId }: { trabalhoId: string }) {
           {trabalho.agente} · {trabalho.tipo} · criado {dataHora(trabalho.criadoEm)}
           {trabalho.concluidoEm ? ` · concluído ${dataHora(trabalho.concluidoEm)}` : ""}
         </p>
-        <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
-          <Numero rotulo="Situação" valor={trabalho.status.toLowerCase().replace(/_/g, " ")} />
-          <Numero rotulo="Passos" valor={String(passos.length)} />
-          <Numero rotulo="Tempo somado" valor={duracao(dados.totalMs)} />
-          <Numero rotulo="Custo de IA" valor={reais(dados.custoCentavos)} />
-        </div>
         {trabalho.erro && <p className="mt-3 rounded-lg bg-destructive/10 p-3 text-sm text-destructive-text">{trabalho.erro}</p>}
       </PainelAdmin>
+
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+        <Numero rotulo="Situação" valor={trabalho.status.toLowerCase().replace(/_/g, " ")} />
+        <Numero rotulo="Passos" valor={String(passos.length)} />
+        <Numero rotulo="Tempo somado" valor={duracao(dados.totalMs)} />
+        <Numero rotulo="Custo de IA" valor={reais(dados.custoCentavos)} />
+      </div>
 
       <PainelAdmin titulo="Passo a passo">
         {passos.length === 0 ? (

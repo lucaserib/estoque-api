@@ -85,8 +85,8 @@ export default function MercadoLivrePage() {
     return (
       <div className="mx-auto w-full max-w-[1100px] space-y-6">
         <PageHeader title="Saúde dos anúncios" subtitle="Mercado Livre" />
-        <Skeleton className="h-40 rounded-xl" />
-        <Skeleton className="h-40 rounded-xl" />
+        <Skeleton className="h-40 rounded-card" />
+        <Skeleton className="h-40 rounded-card" />
       </div>
     );
   }
@@ -141,9 +141,9 @@ export default function MercadoLivrePage() {
 
       {carregando && !dados ? (
         <>
-          <Skeleton className="h-28 rounded-xl" />
-          <Skeleton className="h-28 rounded-xl" />
-          <Skeleton className="h-28 rounded-xl" />
+          <Skeleton className="h-28 rounded-card" />
+          <Skeleton className="h-28 rounded-card" />
+          <Skeleton className="h-28 rounded-card" />
         </>
       ) : semProblemas ? (
         <Card>

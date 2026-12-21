@@ -1,6 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
+import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Check, Loader2 } from "lucide-react";
@@ -84,19 +88,19 @@ function FormularioImplantacao({ aoEnviar }: { aoEnviar: () => void }) {
     >
       <label className="block text-sm">
         <span className="text-foreground">Telefone ou e-mail para falarmos com você</span>
-        <input required value={contato} onChange={(e) => setContato(e.target.value.slice(0, 120))} className="mt-1 h-11 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground" />
+        <Input altura="lg" required value={contato} onChange={(e) => setContato(e.target.value.slice(0, 120))} className="mt-1 w-full" />
       </label>
       <label className="block text-sm">
         <span className="text-foreground">Melhor horário (opcional)</span>
-        <input value={horario} onChange={(e) => setHorario(e.target.value.slice(0, 120))} className="mt-1 h-11 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground" />
+        <Input altura="lg" value={horario} onChange={(e) => setHorario(e.target.value.slice(0, 120))} className="mt-1 w-full" />
       </label>
       <label className="block text-sm">
         <span className="text-foreground">Algo que devemos saber (opcional)</span>
-        <textarea value={observacao} onChange={(e) => setObservacao(e.target.value.slice(0, 600))} rows={2} className="mt-1 w-full rounded-lg border border-input bg-background p-3 text-sm text-foreground" />
+        <Textarea value={observacao} onChange={(e) => setObservacao(e.target.value.slice(0, 600))} rows={2} className="mt-1 w-full" />
       </label>
-      <button type="submit" disabled={enviando || contato.trim().length < 5} className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50">
+      <Button size="lg" type="submit" disabled={enviando || contato.trim().length < 5} className="gap-2">
         {enviando && <Loader2 className="h-4 w-4 animate-spin" />} Continuar para o pagamento
-      </button>
+      </Button>
     </form>
   );
 }
@@ -159,10 +163,7 @@ export function Planos() {
   return (
     <div className="space-y-6">
       <MenuEquipe />
-      <div>
-        <h1 className="font-display text-[28px] font-semibold leading-tight tracking-[-0.02em] text-foreground">{dados.textos.titulo}</h1>
-        <p className="mt-1 max-w-[70ch] text-sm text-muted-foreground">{dados.textos.subtitulo}</p>
-      </div>
+      <PageHeader title={dados.textos.titulo} subtitle={dados.textos.subtitulo} />
 
       <section aria-label="Seu plano agora" className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-border/80 bg-card p-4 shadow-card">
         <div className="text-sm">
@@ -182,9 +183,9 @@ export function Planos() {
           </p>
         </div>
         {assinaturaVigente && !dados.assinatura!.canceladaEm && dados.podeAssinar && (
-          <button type="button" onClick={cancelar} disabled={ocupado === "cancelar"} className="min-h-[44px] rounded-lg border border-border px-4 text-sm font-medium text-foreground hover:bg-muted">
+          <Button variant="outline" size="lg" type="button" onClick={cancelar} disabled={ocupado === "cancelar"}>
             Cancelar plano
-          </button>
+          </Button>
         )}
       </section>
 

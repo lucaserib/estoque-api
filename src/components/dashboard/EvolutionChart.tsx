@@ -69,7 +69,7 @@ const ChartTooltip = ({ active, label, payload }: ChartTooltipProps) => {
   const point = payload[0].payload;
 
   return (
-    <div className="rounded-md border bg-card px-3 py-2 shadow-md text-xs space-y-1">
+    <div className="space-y-1 rounded-lg border border-border bg-card px-3 py-2 text-xs shadow-lift">
       <p className="font-medium">{formatDay(label ?? "")}</p>
       <p className="text-muted-foreground">
         Receita:{" "}
@@ -175,7 +175,7 @@ const EvolutionChart = ({ data, bare = false, metric: controlledMetric }: Evolut
           </AreaChart>
         </ResponsiveContainer>
       )}
-      <p className="text-[11px] text-muted-foreground mt-2">
+      <p className="text-xs text-muted-foreground mt-2">
         Linha tracejada: média móvel de {MOVING_AVERAGE_WINDOW} dias
       </p>
     </>
@@ -186,7 +186,7 @@ const EvolutionChart = ({ data, bare = false, metric: controlledMetric }: Evolut
   }
 
   return (
-    <Card className="rounded-xl">
+    <Card>
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
         <CardTitle className="flex items-center gap-2 text-base">
           <TrendingUp className="h-4 w-4 text-muted-foreground" />

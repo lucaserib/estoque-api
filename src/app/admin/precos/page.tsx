@@ -1,17 +1,17 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { SelectNativo } from "@/components/ui/native-select";
 import { Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Skeleton } from "@/components/ui/skeleton";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { DialogoAcaoAdmin, PainelAdmin, TabelaAdmin, chamarAdmin } from "@/components/admin/ui";
+import { DialogoAcaoAdmin, EstadoDaCarga, PainelAdmin, TabelaAdmin, chamarAdmin } from "@/components/admin/ui";
 import { formatBRL, formatDateBR } from "@/lib/format";
 import type { ConfiguracaoComercial, DadosConfiguracaoComercial } from "@/modules/comercial/configuracao";
 
@@ -98,7 +98,7 @@ function Previa({ config }: { config: Config }) {
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="rounded-lg border border-border p-3">
           <p className="text-sm font-medium">Mensal</p>
-          <p className="text-2xl font-bold tabular-nums">
+          <p className="font-display text-2xl font-semibold tabular-nums">
             {formatBRL(primeiro ?? config.precoMensalCentavos)}
             <span className="text-xs font-normal text-muted-foreground">{primeiro !== null ? " no 1º mês" : " /mês"}</span>
           </p>
@@ -108,7 +108,7 @@ function Previa({ config }: { config: Config }) {
           <p className="flex items-center justify-between text-sm font-medium">
             Anual {config.textosOferta.seloAnual && <span className="text-xs text-primary">{config.textosOferta.seloAnual}</span>}
           </p>
-          <p className="text-2xl font-bold tabular-nums">
+          <p className="font-display text-2xl font-semibold tabular-nums">
             {formatBRL(config.precoAnualCentavos)}
             <span className="text-xs font-normal text-muted-foreground"> /ano</span>
           </p>
@@ -138,9 +138,16 @@ export default function AdminPrecosPage() {
   const [reajuste, setReajuste] = useState<null | { plano: "MONTHLY" | "ANNUAL"; preco: string; aplicarEm: string; motivoCliente: string }>(null);
   const [afetados, setAfetados] = useState<number | null>(null);
   const [cancelarReajuste, setCancelarReajuste] = useState<Reajuste | null>(null);
+  const [falhou, setFalhou] = useState(false);
 
   const carregar = useCallback(async () => {
-    const [c, u, r] = await Promise.all([fetch("/api/admin/comercial/configuracao"), fetch("/api/admin/comercial/cupons"), fetch("/api/admin/comercial/reajustes")]);
+    setFalhou(false);
+    const [c, u, r] = await Promise.all([fetch("/api/admin/comercial/configuracao"), fetch("/api/admin/comercial/cupons"), fetch("/api/admin/comercial/reajustes")]).catch(() => [null, null, null]);
+    if (!c || !u || !r) {
+      setFalhou(true);
+      return;
+    }
+    if (!c.ok) setFalhou(true);
     if (c.ok) {
       const dados = await c.json();
       setConfig(Object.fromEntries(Object.entries(dados.atual).filter(([chave]) => !METADADOS.includes(chave))) as Config);
@@ -172,13 +179,18 @@ export default function AdminPrecosPage() {
     [versoes]
   );
 
-  if (!config) return <Skeleton className="h-96 w-full" />;
+  if (!config)
+    return (
+      <div className="space-y-6">
+        <PageHeader title="Preços e ofertas" subtitle="Salvar cria uma nova versão. Vale para novas assinaturas; quem já assina mantém o preço contratado até um reajuste." />
+        <EstadoDaCarga falhou={falhou} aoTentarDeNovo={carregar} titulo="Não foi possível carregar a configuração comercial." />
+      </div>
+    );
   const mudar = (parcial: Partial<Config>) => setConfig({ ...config, ...parcial });
 
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Plataforma"
         title="Preços e ofertas"
         subtitle="Salvar cria uma nova versão. Vale para novas assinaturas; quem já assina mantém o preço contratado até um reajuste."
         actions={<Button onClick={() => setSalvar(true)}>Salvar nova versão</Button>}
@@ -448,10 +460,10 @@ export default function AdminPrecosPage() {
             </div>
             <label className="text-sm">
               Tipo
-              <select value={novoCupom.tipo} onChange={(e) => setNovoCupom({ ...novoCupom, tipo: e.target.value as "PERCENTUAL" | "FIXO" })} className="mt-1 h-9 w-full rounded-md border border-input bg-transparent px-2">
+              <SelectNativo value={novoCupom.tipo} onChange={(e) => setNovoCupom({ ...novoCupom, tipo: e.target.value as "PERCENTUAL" | "FIXO" })} classeDoContorno="mt-1">
                 <option value="PERCENTUAL">Percentual</option>
                 <option value="FIXO">Valor fixo</option>
-              </select>
+              </SelectNativo>
             </label>
             <div className="space-y-1">
               <Label htmlFor="valor">{novoCupom.tipo === "PERCENTUAL" ? "Desconto (%)" : "Desconto (R$)"}</Label>
@@ -459,11 +471,11 @@ export default function AdminPrecosPage() {
             </div>
             <label className="col-span-2 text-sm">
               Vale para
-              <select value={novoCupom.alvo} onChange={(e) => setNovoCupom({ ...novoCupom, alvo: e.target.value })} className="mt-1 h-9 w-full rounded-md border border-input bg-transparent px-2">
+              <SelectNativo value={novoCupom.alvo} onChange={(e) => setNovoCupom({ ...novoCupom, alvo: e.target.value })} classeDoContorno="mt-1">
                 <option value="PRIMEIRA_COBRANCA_MENSAL">Primeira mensalidade</option>
                 <option value="ANUAL">Plano anual</option>
                 <option value="PACOTE_IA">Pacote de créditos de IA</option>
-              </select>
+              </SelectNativo>
             </label>
             <div className="space-y-1">
               <Label htmlFor="usos">Usos máximos</Label>
@@ -516,10 +528,10 @@ export default function AdminPrecosPage() {
           <div className="grid grid-cols-2 gap-3">
             <label className="text-sm">
               Plano
-              <select value={reajuste.plano} onChange={(e) => setReajuste({ ...reajuste, plano: e.target.value as "MONTHLY" | "ANNUAL" })} className="mt-1 h-9 w-full rounded-md border border-input bg-transparent px-2">
+              <SelectNativo value={reajuste.plano} onChange={(e) => setReajuste({ ...reajuste, plano: e.target.value as "MONTHLY" | "ANNUAL" })} classeDoContorno="mt-1">
                 <option value="MONTHLY">Mensal</option>
                 <option value="ANNUAL">Anual</option>
-              </select>
+              </SelectNativo>
             </label>
             <div className="space-y-1">
               <Label htmlFor="novo-preco">Novo preço (R$)</Label>

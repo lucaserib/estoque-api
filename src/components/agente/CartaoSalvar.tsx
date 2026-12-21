@@ -29,8 +29,8 @@ export function CartaoSalvar({ cartao, carregando, aoConfirmar, aoCorrigir, aoPu
     });
 
   return (
-    <section aria-label="Vou salvar" className="rounded-xl border border-primary/30 bg-primary/[0.04] p-3 sm:p-4" data-testid="cartao-salvar">
-      <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-primary">Vou salvar</p>
+    <section aria-label="Vou salvar" className="rounded-lg border border-primary/30 bg-primary/[0.04] p-3 sm:p-4" data-testid="cartao-salvar">
+      <p className="mb-2 text-xs font-semibold text-primary">Vou salvar</p>
       <div className="space-y-3">
         {cartao.itens.map((item) => (
           <div key={item.alteracaoId} className="space-y-1.5">

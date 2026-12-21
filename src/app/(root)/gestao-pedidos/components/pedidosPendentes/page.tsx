@@ -32,8 +32,11 @@ import {
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent } from "@/components/ui/card";
 
-import { Check, ChevronDown, Loader2, RefreshCw, X } from "lucide-react";
-import { FaEdit, FaTrash } from "react-icons/fa";
+import { Check, ChevronDown, ClipboardList, Loader2, Pencil, RefreshCw, Search, Trash2, X } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState } from "@/components/ui/error-state";
+import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
 
 const PedidosPendentes = () => {
   const [refreshTrigger, setRefreshTrigger] = useState(0);
@@ -303,42 +306,33 @@ const PedidosPendentes = () => {
 
   if (loading) {
     return (
-      <div className="flex justify-center items-center p-8">
-        <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-indigo-500"></div>
-        <p className="ml-2 text-muted-foreground">
-          Carregando pedidos pendentes...
-        </p>
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3" aria-label="Carregando pedidos pendentes...">
+        {Array.from({ length: 3 }).map((_, i) => (
+          <Skeleton key={i} className="h-48 rounded-card" />
+        ))}
       </div>
     );
   }
 
   if (systemError) {
     return (
-      <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 p-4 rounded-md">
-        <p className="text-red-500 text-center">{systemError}</p>
-        <button
-          onClick={refreshData}
-          className="mt-2 mx-auto block px-4 py-2 bg-red-100 dark:bg-red-800 text-red-700 dark:text-red-200 rounded-md hover:bg-red-200 dark:hover:bg-red-700"
-        >
-          Tentar novamente
-        </button>
-      </div>
+      <ErrorState title={String(systemError)} onRetry={refreshData} />
     );
   }
 
   return (
-    <div className="bg-card shadow-xl rounded-xl p-6">
-      <div className="flex justify-between mb-6">
-        <h2 className="text-2xl font-bold text-foreground tracking-tight">
+    <div className="rounded-card border border-border bg-card p-5 shadow-card">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-display text-lg font-semibold text-foreground">
           Pedidos Pendentes ({filteredPedidos.length})
         </h2>
         <Button
           onClick={refreshData}
           variant="outline"
           size="sm"
-          className="flex items-center gap-1"
+          className="gap-1.5"
         >
-          <RefreshCw className="h-3 w-3" /> Atualizar
+          <RefreshCw className="h-3.5 w-3.5" /> Atualizar
         </Button>
       </div>
 
@@ -359,54 +353,48 @@ const PedidosPendentes = () => {
         value={search}
         onChange={handleSearchChange}
         placeholder="Pesquisar por fornecedor, ID ou produto"
-        className="mb-6"
+        className="mb-5"
       />
 
       {pedidos?.length === 0 ? (
-        <div className="bg-background border border-border p-8 rounded-lg text-center">
-          <h3 className="text-xl font-semibold mb-2 text-foreground">
-            Nenhum pedido pendente
-          </h3>
-          <p className="text-muted-foreground mb-4">
-            Crie um novo pedido de compra para começar.
-          </p>
-        </div>
+        <EmptyState
+          icon={ClipboardList}
+          title="Nenhum pedido pendente"
+          description="Crie um novo pedido de compra para começar."
+        />
       ) : filteredPedidos.length === 0 ? (
-        <div className="bg-background border border-border p-6 rounded-lg text-center">
-          <p className="text-muted-foreground">
-            Nenhum pedido encontrado com os critérios de pesquisa.
-          </p>
-        </div>
+        <EmptyState icon={Search} title="Nenhum pedido encontrado com os critérios de pesquisa." />
       ) : (
-        <div className="grid gap-6 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {filteredPedidos.map((pedido) => (
-            <Card key={pedido.id} className="overflow-hidden">
+            <Card key={pedido.id} className="overflow-hidden shadow-none">
               <CardContent className="p-4">
                 <div className="flex justify-between items-center mb-2">
-                  <h3 className="text-lg font-semibold">Pedido #{pedido.id}</h3>
+                  <h3 className="font-display text-base font-semibold">Pedido #{pedido.id}</h3>
                   <div className="flex gap-2">
                     <Button
                       onClick={() => handleEdit(pedido)}
-                      size="icon"
+                      size="icon-sm"
                       variant="outline"
-                      className="h-8 w-8 bg-blue-500 hover:bg-blue-600 text-white border-none"
                       disabled={isSubmitting || deletingPedidoId === pedido.id}
                       title="Editar e confirmar pedido"
+                      aria-label="Editar e confirmar pedido"
                     >
-                      <FaEdit size={12} />
+                      <Pencil className="h-3.5 w-3.5" />
                     </Button>
                     <Button
                       onClick={() => handleDelete(pedido.id)}
-                      size="icon"
+                      size="icon-sm"
                       variant="outline"
-                      className="h-8 w-8 bg-red-500 hover:bg-red-600 text-white border-none"
+                      className="text-destructive-text hover:bg-destructive/10"
                       disabled={isSubmitting || deletingPedidoId === pedido.id}
                       title="Excluir pedido"
+                      aria-label="Excluir pedido"
                     >
                       {deletingPedidoId === pedido.id ? (
                         <Loader2 className="h-4 w-4 animate-spin" />
                       ) : (
-                        <FaTrash size={12} />
+                        <Trash2 className="h-3.5 w-3.5" />
                       )}
                     </Button>
                   </div>
@@ -458,17 +446,18 @@ const PedidosPendentes = () => {
       )}
 
       {editPedido && (
-        <div className="mt-6 p-6 bg-background rounded-lg shadow-inner">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-xl font-semibold text-foreground flex items-center">
-              <FaEdit className="mr-2 text-indigo-500" />
+        <div className="mt-6 rounded-lg border border-border bg-muted/40 p-5">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <h3 className="flex items-center font-display text-lg font-semibold text-foreground">
+              <Pencil className="mr-2 h-4 w-4 text-primary" />
               Editar e Confirmar Pedido #{editPedido.id}
             </h3>
             <Button
               variant="ghost"
-              size="sm"
+              size="icon-sm"
               onClick={() => setEditPedido(null)}
               disabled={isSubmitting}
+              aria-label="Fechar"
             >
               <X className="h-4 w-4" />
             </Button>
@@ -476,7 +465,7 @@ const PedidosPendentes = () => {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
             <div className="space-y-2">
-              <label className="block text-sm font-medium">Comentários</label>
+              <Label>Comentários</Label>
               <Textarea
                 value={editPedido.comentarios || ""}
                 onChange={(e) =>
@@ -488,9 +477,9 @@ const PedidosPendentes = () => {
             </div>
 
             <div className="space-y-2">
-              <label className="block text-sm font-medium">
-                Armazém Destino <span className="text-red-500">*</span>
-              </label>
+              <Label>
+                Armazém Destino <span className="text-destructive-text">*</span>
+              </Label>
               <div className="relative">
                 <Select
                   value={armazemId || ""}
@@ -513,7 +502,7 @@ const PedidosPendentes = () => {
                 </Select>
               </div>
               {!armazemId && (
-                <p className="text-xs text-amber-600 dark:text-amber-400">
+                <p className="text-xs text-warning-text">
                   Você precisa selecionar um armazém para confirmar o pedido
                 </p>
               )}
@@ -523,7 +512,7 @@ const PedidosPendentes = () => {
           <div className="mb-4">
             <div className="flex justify-between items-center mb-2">
               <h4 className="font-medium">Produtos Recebidos</h4>
-              <div className="text-sm text-blue-600 dark:text-blue-400">
+              <div className="text-xs text-info">
                 Se recebeu menos do que pediu, um novo pedido será criado
                 automaticamente
               </div>
@@ -582,14 +571,14 @@ const PedidosPendentes = () => {
                             }
                             className={`w-20 text-center ${
                               isLessQuantity
-                                ? "border-amber-500 bg-amber-50 dark:border-amber-700 dark:bg-amber-900/20"
+                                ? "border-warning bg-warning/10"
                                 : ""
                             }`}
                             disabled={isSubmitting}
                           />
                         </div>
                         {isLessQuantity && (
-                          <div className="text-xs text-amber-600 dark:text-amber-400 text-center mt-1">
+                          <div className="mt-1 text-center text-xs text-warning-text">
                             {originalProduto.quantidade - produto.quantidade}{" "}
                             unid. pendentes
                           </div>
@@ -626,7 +615,7 @@ const PedidosPendentes = () => {
                   <TableCell colSpan={4} className="text-right font-semibold">
                     Total:
                   </TableCell>
-                  <TableCell className="text-right font-bold">
+                  <TableCell className="text-right font-semibold tabular-nums">
                     {formatBRL(calcularValorTotalPedido(editPedido))}
                   </TableCell>
                 </TableRow>
@@ -645,7 +634,6 @@ const PedidosPendentes = () => {
             <Button
               onClick={handleSave}
               disabled={isSubmitting || !armazemId}
-              className="bg-green-600 hover:bg-green-700 text-white"
             >
               {isSubmitting ? (
                 <>
@@ -663,9 +651,9 @@ const PedidosPendentes = () => {
       )}
 
       <div className="mt-6">
-        <h3 className="text-lg font-semibold text-foreground">
+        <p className="font-display text-base font-semibold tabular-nums text-foreground">
           Total Geral: {formatBRL(calcularValorTotal())}
-        </h3>
+        </p>
       </div>
     </div>
   );

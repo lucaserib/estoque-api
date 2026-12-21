@@ -1,68 +1,96 @@
-export type AmbienteCena = "DIA" | "NOITE" | "MENTA" | "LOJA";
+export type TemaCena = "claro" | "escuro";
+export type AmbienteCena = "DIA" | "MENTA" | "LOJA";
 
-export interface PaletaCena {
+export interface CoresDaCena {
   piso: string;
-  linha: string;
-  bordaClara: string;
-  bordaEscura: string;
-  paredeEsquerda: string;
-  paredeDireita: string;
-  janela: string;
-  tapete: string;
-  mesaTopo: string;
-  mesaLado: string;
-  letreiro: string;
-  letreiroTexto: string;
-  texto: string;
+  grade: string;
+  base1: string;
+  base2: string;
+  par1: string;
+  par2: string;
+  ptop: string;
+  rodape: string;
+  ripa: string;
+  m1: string;
+  m2: string;
+  m3: string;
+  mp: string;
+  jan: string;
+  sol: string;
+  sombra: string;
+  tap: string;
+  zona: number;
+  quadro: string;
+  qborda: string;
+  qtx: string;
+  qmut: string;
+  rotulo: string;
 }
 
-const BASE_LETREIRO = { letreiro: "#4325D9", letreiroTexto: "#FFFFFF" };
+export interface PaletaCena extends CoresDaCena {
+  tema: TemaCena;
+  ambiente: AmbienteCena;
+  tom: string | null;
+  faixa: string | null;
+  letreiro: string;
+  letreiroTexto: string;
+}
 
-export const AMBIENTES_CENA: Record<Exclude<AmbienteCena, "LOJA">, PaletaCena> = {
-  DIA: {
-    piso: "#F8F7FC",
-    linha: "#ECE9F5",
-    bordaClara: "#DCD7EE",
-    bordaEscura: "#C8C1E2",
-    paredeEsquerda: "#E3DFF1",
-    paredeDireita: "#EFECF8",
-    janela: "#CFEBFF",
-    tapete: "#E6E1F7",
-    mesaTopo: "#FFFFFF",
-    mesaLado: "#ECE9F6",
-    ...BASE_LETREIRO,
-    texto: "#16132B",
+export const CORES_DA_CENA: Record<TemaCena, CoresDaCena> = {
+  claro: {
+    piso: "#FFFFFF",
+    grade: "#F0EDF9",
+    base1: "#DCD6EF",
+    base2: "#CBC3E4",
+    par1: "#E7E2F6",
+    par2: "#F1EDFB",
+    ptop: "#FFFFFF",
+    rodape: "#D6CEEE",
+    ripa: "#E2DCF3",
+    m1: "#FFFFFF",
+    m2: "#EAE6F7",
+    m3: "#D5CEEB",
+    mp: "#C3BBE0",
+    jan: "#CDE7FF",
+    sol: "rgba(255,238,196,.6)",
+    sombra: "rgba(70,50,150,.17)",
+    tap: "#F0EBFF",
+    zona: 0.11,
+    quadro: "#FFFFFF",
+    qborda: "#D9D2EE",
+    qtx: "#17151F",
+    qmut: "#6D6892",
+    rotulo: "#57527A",
   },
-  NOITE: {
-    piso: "#34296F",
-    linha: "#403482",
-    bordaClara: "#241B55",
-    bordaEscura: "#1B1343",
-    paredeEsquerda: "#241B55",
-    paredeDireita: "#2B2162",
-    janela: "#FFD98A",
-    tapete: "#4B3B9C",
-    mesaTopo: "#5A4BB0",
-    mesaLado: "#3E318A",
-    ...BASE_LETREIRO,
-    texto: "#FFFFFF",
-  },
-  MENTA: {
-    piso: "#F0FBF7",
-    linha: "#D6F0E7",
-    bordaClara: "#A9DDCB",
-    bordaEscura: "#8CCBB6",
-    paredeEsquerda: "#AFE0CF",
-    paredeDireita: "#C2EADC",
-    janela: "#FFF0C2",
-    tapete: "#C4EFE1",
-    mesaTopo: "#FFFFFF",
-    mesaLado: "#DDF3EB",
-    letreiro: "#0E6B52",
-    letreiroTexto: "#FFFFFF",
-    texto: "#0D3B30",
+  escuro: {
+    piso: "#211D3E",
+    grade: "#2A2550",
+    base1: "#161329",
+    base2: "#100E20",
+    par1: "#1B1734",
+    par2: "#201C3C",
+    ptop: "#3A3562",
+    rodape: "#141127",
+    ripa: "#262145",
+    m1: "#4C4673",
+    m2: "#3A355D",
+    m3: "#2B2748",
+    mp: "#5E5884",
+    jan: "#3A4488",
+    sol: "rgba(255,255,255,.025)",
+    sombra: "rgba(0,0,0,.5)",
+    tap: "#2B2557",
+    zona: 0.2,
+    quadro: "#120F26",
+    qborda: "#3A3466",
+    qtx: "#F4F2FC",
+    qmut: "#A49EC2",
+    rotulo: "#C9C4E3",
   },
 };
+
+export const TOM_MENTA = "#1FB389";
+export const AMBIENTES_DA_CENA: AmbienteCena[] = ["DIA", "MENTA", "LOJA"];
 
 function canais(hex: string): [number, number, number] | null {
   const limpo = hex.trim().replace(/^#/, "");
@@ -95,9 +123,10 @@ export function corDoTextoSobre(fundo: string): string {
   return contraste(fundo, "#FFFFFF") >= contraste(fundo, TEXTO_ESCURO) ? "#FFFFFF" : TEXTO_ESCURO;
 }
 
-function misturar(hex: string, alvo: string, fracao: number): string {
-  const a = canais(hex)!;
-  const b = canais(alvo)!;
+export function misturar(hex: string, alvo: string, fracao: number): string {
+  const a = canais(hex);
+  const b = canais(alvo);
+  if (!a || !b) return hex;
   return paraHex([0, 1, 2].map((i) => a[i] + (b[i] - a[i]) * fracao) as [number, number, number]);
 }
 
@@ -115,38 +144,42 @@ export function letreiroComContraste(cor: string): { fundo: string; texto: strin
   return { fundo: "#16132B", texto: "#FFFFFF" };
 }
 
-export function paletaDaCena(ambiente: string, corLoja: string | null | undefined): PaletaCena {
-  if (ambiente === "LOJA" && corValida(corLoja)) {
-    const letreiro = letreiroComContraste(corLoja);
-    return {
-      piso: misturar(corLoja, "#FFFFFF", 0.93),
-      linha: misturar(corLoja, "#FFFFFF", 0.82),
-      bordaClara: misturar(corLoja, "#FFFFFF", 0.62),
-      bordaEscura: misturar(corLoja, "#FFFFFF", 0.5),
-      paredeEsquerda: misturar(corLoja, "#FFFFFF", 0.7),
-      paredeDireita: misturar(corLoja, "#FFFFFF", 0.8),
-      janela: "#BFE6FF",
-      tapete: misturar(corLoja, "#FFFFFF", 0.75),
-      mesaTopo: "#FFFFFF",
-      mesaLado: misturar(corLoja, "#FFFFFF", 0.88),
-      letreiro: letreiro.fundo,
-      letreiroTexto: letreiro.texto,
-      texto: TEXTO_ESCURO,
-    };
-  }
-  return AMBIENTES_CENA[(ambiente in AMBIENTES_CENA ? ambiente : "DIA") as Exclude<AmbienteCena, "LOJA">];
-}
-
 export function clarear(hex: string, fracao: number): string {
   return corValida(hex) ? misturar(hex, "#FFFFFF", fracao) : hex;
 }
 
 export function escurecer(hex: string, fracao: number): string {
-  return corValida(hex) ? misturar(hex, "#000000", fracao) : hex;
+  return corValida(hex) ? misturar(hex, "#140C3C", fracao) : hex;
 }
 
 export const COR_UNIFORME_PADRAO = "#5B3DF5";
 
 export function corDoUniforme(corLoja: string | null | undefined): string {
   return corValida(corLoja) ? corLoja.toUpperCase() : COR_UNIFORME_PADRAO;
+}
+
+export function ambienteDaCena(ambiente: string | null | undefined): AmbienteCena {
+  return ambiente === "MENTA" || ambiente === "LOJA" ? ambiente : "DIA";
+}
+
+export function temaDaCena(escuro: boolean): TemaCena {
+  return escuro ? "escuro" : "claro";
+}
+
+export function paletaDaCena(tema: TemaCena, ambiente: string | null | undefined, corLoja: string | null | undefined): PaletaCena {
+  const cores = CORES_DA_CENA[tema];
+  const pedido = ambienteDaCena(ambiente);
+  const tom = pedido === "MENTA" ? TOM_MENTA : pedido === "LOJA" && corValida(corLoja) ? corLoja.toUpperCase() : null;
+  const efetivo: AmbienteCena = tom ? pedido : "DIA";
+  const letreiro = letreiroComContraste(corDoUniforme(corLoja));
+  return {
+    ...cores,
+    tema,
+    ambiente: efetivo,
+    tom,
+    tap: tom ? misturar(tom, cores.piso, tema === "claro" ? 0.86 : 0.72) : cores.tap,
+    faixa: tom ? misturar(tom, cores.par1, tema === "claro" ? 0.55 : 0.45) : null,
+    letreiro: letreiro.fundo,
+    letreiroTexto: letreiro.texto,
+  };
 }

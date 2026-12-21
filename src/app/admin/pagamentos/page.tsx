@@ -1,14 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { SelectNativo } from "@/components/ui/native-select";
 import Link from "next/link";
 import { Download } from "lucide-react";
 import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StatusPill } from "@/components/ui/status-pill";
-import { DialogoAcaoAdmin, PainelAdmin, TabelaAdmin, baixarArquivo, chamarAdmin } from "@/components/admin/ui";
+import { BarraDeFiltros, CampoDoFiltro, DialogoAcaoAdmin, EstadoDaCarga, PainelAdmin, TabelaAdmin, baixarArquivo, chamarAdmin } from "@/components/admin/ui";
 import { formatBRL, formatDateBR, formatNumberBR } from "@/lib/format";
 
 interface Pagamento {
@@ -56,13 +57,19 @@ export default function AdminPagamentosPage() {
   const [pagamentos, setPagamentos] = useState<Pagamento[] | null>(null);
   const [assinaturas, setAssinaturas] = useState<Assinatura[] | null>(null);
   const [estorno, setEstorno] = useState<Pagamento | null>(null);
+  const [falhou, setFalhou] = useState(false);
 
   const parametros = new URLSearchParams(Object.entries(filtros).filter(([, v]) => v)).toString();
 
   const carregar = useCallback(async () => {
-    const [p, a] = await Promise.all([fetch(`/api/admin/pagamentos?${parametros}`), fetch("/api/admin/assinaturas")]);
-    if (p.ok) setPagamentos((await p.json()).pagamentos);
-    if (a.ok) setAssinaturas((await a.json()).assinaturas);
+    try {
+      const [p, a] = await Promise.all([fetch(`/api/admin/pagamentos?${parametros}`), fetch("/api/admin/assinaturas")]);
+      if (p.ok) setPagamentos((await p.json()).pagamentos);
+      if (a.ok) setAssinaturas((await a.json()).assinaturas);
+      setFalhou(!p.ok || !a.ok);
+    } catch {
+      setFalhou(true);
+    }
   }, [parametros]);
 
   useEffect(() => {
@@ -74,7 +81,6 @@ export default function AdminPagamentosPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Plataforma"
         title="Assinaturas e pagamentos"
         subtitle="Todo pagamento do Mercado Pago passa por aqui. Valores sem dados de cartão."
         actions={
@@ -83,49 +89,42 @@ export default function AdminPagamentosPage() {
           </Button>
         }
       />
-      <div className="flex gap-2" role="tablist">
-        {(["pagamentos", "assinaturas"] as const).map((valor) => (
-          <Button key={valor} role="tab" aria-selected={aba === valor} variant={aba === valor ? "default" : "outline"} size="sm" onClick={() => setAba(valor)}>
-            {valor === "pagamentos" ? "Pagamentos" : "Assinaturas"}
-          </Button>
-        ))}
-      </div>
+      <Tabs value={aba} onValueChange={(valor) => setAba(valor as "pagamentos" | "assinaturas")}>
+        <TabsList>
+          <TabsTrigger value="pagamentos">Pagamentos</TabsTrigger>
+          <TabsTrigger value="assinaturas">Assinaturas</TabsTrigger>
+        </TabsList>
+      </Tabs>
 
       {aba === "pagamentos" ? (
         <>
-          <PainelAdmin titulo="Filtros">
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <label className="text-xs text-muted-foreground">
-                Tipo
-                <select value={filtros.tipo} onChange={(e) => setFiltros({ ...filtros, tipo: e.target.value })} className="mt-0.5 h-9 w-full rounded-md border border-input bg-transparent px-2 text-sm text-foreground">
+          <PainelAdmin titulo={pagamentos ? `${formatNumberBR(pagamentos.length)} pagamento(s)` : "Pagamentos"}>
+            <BarraDeFiltros>
+              <CampoDoFiltro rotulo="Tipo">
+                <SelectNativo value={filtros.tipo} onChange={(e) => setFiltros({ ...filtros, tipo: e.target.value })} className="sm:w-44">
                   <option value="">Todos</option>
                   <option value="ASSINATURA">Assinatura</option>
                   <option value="CREDITO_IA">Créditos de IA</option>
                   <option value="EQUIPE_IA">Plano da Equipe IA</option>
-                </select>
-              </label>
-              <label className="text-xs text-muted-foreground">
-                Status
-                <select value={filtros.status} onChange={(e) => setFiltros({ ...filtros, status: e.target.value })} className="mt-0.5 h-9 w-full rounded-md border border-input bg-transparent px-2 text-sm text-foreground">
+                </SelectNativo>
+              </CampoDoFiltro>
+              <CampoDoFiltro rotulo="Status">
+                <SelectNativo value={filtros.status} onChange={(e) => setFiltros({ ...filtros, status: e.target.value })} className="sm:w-40">
                   <option value="">Todos</option>
                   {Object.keys(TOM_STATUS).map((s) => (
                     <option key={s} value={s}>{s}</option>
                   ))}
-                </select>
-              </label>
-              <label className="text-xs text-muted-foreground">
-                De
-                <Input type="date" value={filtros.de} onChange={(e) => setFiltros({ ...filtros, de: e.target.value })} />
-              </label>
-              <label className="text-xs text-muted-foreground">
-                Até
-                <Input type="date" value={filtros.ate} onChange={(e) => setFiltros({ ...filtros, ate: e.target.value })} />
-              </label>
-            </div>
-          </PainelAdmin>
-          <PainelAdmin titulo={pagamentos ? `${formatNumberBR(pagamentos.length)} pagamento(s)` : "Pagamentos"}>
+                </SelectNativo>
+              </CampoDoFiltro>
+              <CampoDoFiltro rotulo="De">
+                <Input type="date" value={filtros.de} onChange={(e) => setFiltros({ ...filtros, de: e.target.value })} className="sm:w-40" />
+              </CampoDoFiltro>
+              <CampoDoFiltro rotulo="Até">
+                <Input type="date" value={filtros.ate} onChange={(e) => setFiltros({ ...filtros, ate: e.target.value })} className="sm:w-40" />
+              </CampoDoFiltro>
+            </BarraDeFiltros>
             {!pagamentos ? (
-              <Skeleton className="h-64 w-full" />
+              <EstadoDaCarga falhou={falhou} aoTentarDeNovo={carregar} titulo="Não foi possível carregar os pagamentos." className="h-64" />
             ) : (
               <TabelaAdmin
                 colunas={[{ titulo: "Data" }, { titulo: "Conta" }, { titulo: "Tipo" }, { titulo: "Status" }, { titulo: "Meio" }, { titulo: "Valor", alinhar: "direita" }, { titulo: "" }]}
@@ -150,7 +149,7 @@ export default function AdminPagamentosPage() {
       ) : (
         <PainelAdmin titulo={`Assinaturas · ${Object.entries(porStatus).map(([s, n]) => `${s} ${n}`).join(" · ")}`}>
           {!assinaturas ? (
-            <Skeleton className="h-64 w-full" />
+            <EstadoDaCarga falhou={falhou} aoTentarDeNovo={carregar} titulo="Não foi possível carregar as assinaturas." className="h-64" />
           ) : (
             <TabelaAdmin
               colunas={[{ titulo: "Conta" }, { titulo: "Status" }, { titulo: "Plano" }, { titulo: "Preço", alinhar: "direita" }, { titulo: "Próxima cobrança" }, { titulo: "Observação" }]}

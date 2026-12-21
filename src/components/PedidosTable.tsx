@@ -356,7 +356,7 @@ const PedidosTable = ({
         </div>
       )}
 
-      <Card className="w-full border border-border overflow-hidden shadow-sm">
+      <Card className="w-full border border-border overflow-hidden shadow-card">
         <div className="overflow-x-auto">
           <Table>
             <TableHeader className="bg-background">

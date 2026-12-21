@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { DateRange } from "react-day-picker";
 import { format, subDays } from "date-fns";
+import { formatBRL } from "@/lib/format";
 import { ptBR } from "date-fns/locale";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -77,7 +78,7 @@ const GestaoPedidos = () => {
     { label: "Pedidos concluídos", value: isLoadingStats ? "-" : String(stats.concluidos) },
     {
       label: "Valor total (30 dias)",
-      value: isLoadingStats ? "-" : `R$ ${(stats.valorTotal / 100).toFixed(2)}`,
+      value: isLoadingStats ? "-" : formatBRL(stats.valorTotal),
     },
   ];
 
@@ -125,8 +126,8 @@ const GestaoPedidos = () => {
 
           <Card className="border border-border shadow-card">
             <CardContent className="p-4">
-              <div className="flex flex-col md:flex-row justify-between gap-4">
-                <div className="flex flex-1 gap-2">
+              <div className="flex flex-col justify-between gap-3 lg:flex-row">
+                <div className="flex min-w-0 flex-1 flex-col gap-2 lg:flex-row">
                   <div className="relative flex-1">
                     <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-faint" />
                     <Input
@@ -135,7 +136,7 @@ const GestaoPedidos = () => {
                       onChange={(e) =>
                         handleFilterChange({ searchTerm: e.target.value })
                       }
-                      className="pl-9 h-10"
+                      className="pl-9"
                     />
                   </div>
                   <DatePickerWithRange
@@ -143,10 +144,10 @@ const GestaoPedidos = () => {
                     onDateChange={(range) =>
                       handleFilterChange({ dateRange: range })
                     }
-                    className="min-w-[280px]"
+                    className="lg:min-w-[280px]"
                   />
                 </div>
-                <Button variant="outline" onClick={handleExport} className="h-10 gap-2">
+                <Button variant="outline" onClick={handleExport} className="gap-2 self-start lg:self-auto">
                   <Download className="h-4 w-4" />
                   <span className="hidden sm:inline">Exportar</span>
                 </Button>

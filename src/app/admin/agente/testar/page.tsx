@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { SelectNativo } from "@/components/ui/native-select";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -60,20 +61,20 @@ export default function TestarAgentePage() {
         <div className="space-y-3">
           <Input placeholder="Buscar conta por e-mail ou nome" value={busca} onChange={(e) => setBusca(e.target.value)} />
           {contas.length > 0 && (
-            <select value={contaId ?? ""} onChange={(e) => setContaId(e.target.value || null)} className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm" aria-label="Conta">
+            <SelectNativo value={contaId ?? ""} onChange={(e) => setContaId(e.target.value || null)} aria-label="Conta">
               <option value="">Escolha a conta</option>
               {contas.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.email} {c.name ? `(${c.name})` : ""}
                 </option>
               ))}
-            </select>
+            </SelectNativo>
           )}
-          <select value={papel} onChange={(e) => setPapel(e.target.value)} className="h-9 rounded-md border border-input bg-background px-2 text-sm" aria-label="Papel">
+          <SelectNativo value={papel} onChange={(e) => setPapel(e.target.value)} aria-label="Papel">
             {PAPEIS.map((p) => (
               <option key={p}>{p}</option>
             ))}
-          </select>
+          </SelectNativo>
           {resultado && (
             <div>
               <p className="mb-2 text-sm text-fg2">
@@ -129,7 +130,7 @@ export default function TestarAgentePage() {
               ))}
               {resultado.plano.length > 0 && (
                 <div className="rounded-lg border border-primary/30 p-2">
-                  <p className="mb-1 text-xs font-semibold uppercase text-primary">Cartão que o cliente veria</p>
+                  <p className="mb-1 text-xs font-semibold text-primary">Cartão que o cliente veria</p>
                   {resultado.plano.flatMap((item) =>
                     item.linhas.map((linha, i) => (
                       <p key={`${item.titulo}-${i}`} className="flex flex-wrap items-center gap-1">

@@ -1,5 +1,6 @@
 import { Fragment, type ReactNode } from "react";
 import Link from "next/link";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 type Bloco =
   | { tipo: "titulo"; nivel: number; texto: string }
@@ -89,15 +90,15 @@ function Inline({ texto }: { texto: string }) {
 
 export function DocumentoMarkdown({ texto }: { texto: string }) {
   return (
-    <article className="space-y-4 text-[15px] leading-relaxed text-fg2">
+    <article className="space-y-4 text-base leading-relaxed text-fg2">
       {analisarDocumento(texto).map((bloco, i) => {
         if (bloco.tipo === "titulo") {
-          if (bloco.nivel === 1) return <h1 key={i} className="text-3xl font-semibold tracking-tight text-foreground">{bloco.texto}</h1>;
+          if (bloco.nivel === 1) return <h1 key={i} className="font-display text-2xl font-semibold text-foreground sm:text-title">{bloco.texto}</h1>;
           return <h2 key={i} className="pt-4 text-lg font-semibold text-foreground">{bloco.texto}</h2>;
         }
         if (bloco.tipo === "aviso") {
           return (
-            <p key={i} className="rounded-lg border border-warning/30 bg-warning/[0.08] px-4 py-3 text-sm text-foreground">
+            <p key={i} className="rounded-card border border-warning/30 bg-warning/[0.08] px-4 py-3 text-sm text-foreground">
               <Inline texto={bloco.texto} />
             </p>
           );
@@ -116,29 +117,29 @@ export function DocumentoMarkdown({ texto }: { texto: string }) {
         }
         if (bloco.tipo === "tabela") {
           return (
-            <div key={i} className="overflow-x-auto rounded-lg border border-border">
-              <table className="w-full text-sm">
-                <thead className="bg-muted/60">
-                  <tr>
+            <div key={i} className="rounded-card border border-border">
+              <Table>
+                <TableHeader className="bg-muted/60">
+                  <TableRow>
                     {bloco.cabecalho.map((c, j) => (
-                      <th key={j} className="px-3 py-2 text-left font-semibold text-foreground">
+                      <TableHead key={j} className="text-foreground">
                         <Inline texto={c} />
-                      </th>
+                      </TableHead>
                     ))}
-                  </tr>
-                </thead>
-                <tbody>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {bloco.linhas.map((linha, j) => (
-                    <tr key={j} className="border-t border-border">
+                    <TableRow key={j}>
                       {linha.map((c, k) => (
-                        <td key={k} className="px-3 py-2 align-top">
+                        <TableCell key={k} className="align-top">
                           <Inline texto={c} />
-                        </td>
+                        </TableCell>
                       ))}
-                    </tr>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           );
         }

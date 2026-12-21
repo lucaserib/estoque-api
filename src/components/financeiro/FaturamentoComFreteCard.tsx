@@ -142,17 +142,17 @@ export function FaturamentoComFreteCard({ periodo = "mes-atual", desde, ate, rot
     >
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-divider px-5 py-4 sm:px-6">
         <div className="flex items-center gap-3">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
+          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
             <Truck className="h-[18px] w-[18px]" />
           </span>
           <div>
-            <h2 id="faturamento-com-frete-titulo" className="text-[15px] font-semibold text-foreground">
+            <h2 id="faturamento-com-frete-titulo" className="font-display text-base font-semibold text-foreground">
               Quanto foi faturado de verdade
             </h2>
             <p className="text-xs text-muted-foreground">{modoAtual.explicacao}</p>
           </div>
         </div>
-        <div role="tablist" aria-label="Como somar o faturamento" className="flex rounded-xl bg-muted p-1">
+        <div role="tablist" aria-label="Como somar o faturamento" className="flex rounded-lg bg-muted p-1">
           {MODOS.map((m) => (
             <button
               key={m.valor}
@@ -162,7 +162,7 @@ export function FaturamentoComFreteCard({ periodo = "mes-atual", desde, ate, rot
               onClick={() => escolherModo(m.valor)}
               className={cn(
                 "rounded-lg px-3 py-1.5 text-xs font-medium transition-all",
-                modo === m.valor ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+                modo === m.valor ? "bg-card text-foreground shadow-card" : "text-muted-foreground hover:text-foreground"
               )}
             >
               {m.rotulo}
@@ -182,9 +182,9 @@ export function FaturamentoComFreteCard({ periodo = "mes-atual", desde, ate, rot
       ) : (
         <>
           <div className="grid gap-4 p-5 sm:grid-cols-[1.2fr_1fr_1fr] sm:p-6">
-            <div className="rounded-2xl bg-gradient-to-br from-primary/10 via-primary/5 to-transparent p-4">
+            <div className="rounded-card bg-gradient-to-br from-primary/10 via-primary/5 to-transparent p-4">
               <p className="text-xs font-medium text-muted-foreground">{rotuloPeriodo ?? "Período"}</p>
-              <p className="mt-1 text-[28px] font-semibold leading-tight tracking-tight tabular-nums text-foreground">
+              <p className="mt-1 font-display text-title font-semibold tabular-nums text-foreground">
                 {modo === "frete" ? (
                   <OrigemDoValor memoria={dados.memoria}>{formatBRL(valorDoModo(dados.totais, modo))}</OrigemDoValor>
                 ) : (
@@ -197,7 +197,7 @@ export function FaturamentoComFreteCard({ periodo = "mes-atual", desde, ate, rot
                   : `${formatNumberBR(dados.totais.pedidos)} pedido(s)`}
               </p>
             </div>
-            <div className="rounded-2xl border border-border/70 p-4">
+            <div className="rounded-card border border-border/70 p-4">
               <p className="text-xs font-medium text-muted-foreground">Hoje</p>
               <p className="mt-1 text-xl font-semibold tabular-nums text-foreground">
                 {formatBRL(hoje ? valorDoModo(hoje, modo) : 0)}
@@ -208,7 +208,7 @@ export function FaturamentoComFreteCard({ periodo = "mes-atual", desde, ate, rot
                   : `${formatNumberBR(hoje?.pedidos ?? 0)} pedido(s)`}
               </p>
             </div>
-            <div className="rounded-2xl border border-border/70 p-4">
+            <div className="rounded-card border border-border/70 p-4">
               <p className="text-xs font-medium text-muted-foreground">Frete no período</p>
               <p className="mt-1 text-xl font-semibold tabular-nums text-foreground">
                 {formatBRL(dados.totais.freteComprador + dados.totais.freteVendedor)}

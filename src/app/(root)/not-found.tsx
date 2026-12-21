@@ -7,7 +7,7 @@ export default function RootGroupNotFound() {
     <div className="mx-auto w-full flex min-h-[60vh] max-w-2xl flex-col items-center justify-center gap-4 text-center">
       <PackageSearch className="h-12 w-12 text-muted-foreground" />
       <div className="space-y-1">
-        <h1 className="text-xl font-semibold">Página não encontrada</h1>
+        <h1 className="font-display text-2xl font-semibold text-foreground sm:text-title">Página não encontrada</h1>
         <p className="text-muted-foreground">
           O endereço que você acessou não existe ou foi movido.
         </p>

@@ -62,7 +62,7 @@ export function PainelComercial({ comercial }: { comercial: MetricasComerciais }
   const { receita, creditos } = comercial;
   return (
     <div className="space-y-4" data-testid="painel-comercial">
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <StatCard icon={TrendingUp} label="MRR real" value={formatBRL(receita.mrrCentavos)} note={`ARR ${formatBRL(receita.arrCentavos)} · ${receita.pagantes} pagantes`} status="success" />
         <StatCard icon={Users} label="ARPA" value={formatBRL(receita.arpaCentavos)} note="Receita mensal por conta pagante" />
         <StatCard
@@ -74,10 +74,11 @@ export function PainelComercial({ comercial }: { comercial: MetricasComerciais }
         />
         <StatCard icon={Gift} label="Fator de indicação" value={comercial.fatorIndicacao === null ? "-" : comercial.fatorIndicacao.toFixed(2)} note="Indicações pagas ÷ assinantes" />
       </div>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
         <StatCard icon={Wallet} label="Créditos de IA vendidos (mês)" value={formatBRL(creditos.receitaMesCentavos)} note={`${creditos.vendasMes} venda(s)`} />
         <StatCard icon={Repeat} label="Custo estimado da IA (mês)" value={formatBRL(creditos.custoIaMesCentavos)} note="Pelos preços IA_PRECO_*" />
         <StatCard
+          className="col-span-2 xl:col-span-1"
           icon={TrendingUp}
           label="Margem das perguntas (mês)"
           value={formatBRL(creditos.margemMesCentavos)}

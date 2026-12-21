@@ -19,7 +19,7 @@ const painelBase: PainelDaEquipe = {
   semanas: semanasVazias,
   tempo: serieVazia,
   reputacao: null,
-  queVem: [{ id: "duda", nome: "Duda", papel: "Preço e concorrência", faz: "Cuida do preço", cor: "#F5A524", corEscura: "#C77F0A", encontraria: "6 anúncios vendendo abaixo do custo" }],
+  queVem: [{ id: "duda", nome: "Duda", papel: "Preço e concorrência", faz: "Cuida do preço", cor: "#F5A524", corEscura: "#C77F0A", encontraria: "6 anúncios vendendo abaixo do custo", plano: "Escala" }],
 };
 
 

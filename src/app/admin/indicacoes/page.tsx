@@ -5,10 +5,10 @@ import Link from "next/link";
 import { CalendarClock, Gift, Wallet } from "lucide-react";
 import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { SelectNativo } from "@/components/ui/native-select";
 import { StatCard } from "@/components/ui/stat-card";
 import { StatusPill } from "@/components/ui/status-pill";
-import { DialogoAcaoAdmin, PainelAdmin, TabelaAdmin, chamarAdmin } from "@/components/admin/ui";
+import { DialogoAcaoAdmin, EstadoDaCarga, PainelAdmin, TabelaAdmin, chamarAdmin } from "@/components/admin/ui";
 import { formatBRL, formatDateBR, formatNumberBR } from "@/lib/format";
 
 interface Painel {
@@ -41,11 +41,18 @@ const TOM: Record<string, "success" | "warning" | "critical" | "neutral" | "info
 export default function AdminIndicacoesPage() {
   const [status, setStatus] = useState("");
   const [painel, setPainel] = useState<Painel | null>(null);
+  const [falhou, setFalhou] = useState(false);
   const [decisao, setDecisao] = useState<{ id: string; tipo: "aprovar" | "invalidar" } | null>(null);
 
   const carregar = useCallback(async () => {
-    const r = await fetch(`/api/admin/indicacoes${status ? `?status=${status}` : ""}`);
-    if (r.ok) setPainel(await r.json());
+    try {
+      const r = await fetch(`/api/admin/indicacoes${status ? `?status=${status}` : ""}`);
+      if (!r.ok) throw new Error();
+      setPainel(await r.json());
+      setFalhou(false);
+    } catch {
+      setFalhou(true);
+    }
   }, [status]);
 
   useEffect(() => {
@@ -54,26 +61,26 @@ export default function AdminIndicacoesPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Plataforma" title="Indicações" subtitle="Quem indicou quem, o que valeu e quanto o programa custa." />
+      <PageHeader title="Indicações" subtitle="Quem indicou quem, o que valeu e quanto o programa custa." />
       {!painel ? (
-        <Skeleton className="h-96 w-full" />
+        <EstadoDaCarga falhou={falhou} aoTentarDeNovo={carregar} titulo="Não foi possível carregar as indicações." />
       ) : (
         <>
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
             <StatCard icon={Gift} label="Recompensadas" value={formatNumberBR(painel.resumo.porStatus.RECOMPENSADA ?? 0)} note={`${painel.resumo.porStatus.EM_CARENCIA ?? 0} em carência${painel.resumo.aguardandoMl ? ` (${painel.resumo.aguardandoMl} sem ML)` : ""} · ${painel.resumo.porStatus.INVALIDADA ?? 0} inválidas`} />
             <StatCard icon={CalendarClock} label="Dias concedidos" value={formatNumberBR(painel.resumo.diasConcedidos)} />
-            <StatCard icon={Wallet} label="Receita adiada (estimada)" value={formatBRL(painel.resumo.custoReceitaAdiadaCentavos)} note="Dias × preço mensal ÷ 30" />
+            <StatCard className="col-span-2 sm:col-span-1" icon={Wallet} label="Receita adiada (estimada)" value={formatBRL(painel.resumo.custoReceitaAdiadaCentavos)} note="Dias × preço mensal ÷ 30" />
           </div>
           <div className="grid gap-4 xl:grid-cols-[2fr_1fr]">
             <PainelAdmin
               titulo="Indicações"
               acao={
-                <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Filtrar por status" className="h-9 rounded-md border border-input bg-transparent px-2 text-sm">
+                <SelectNativo value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Filtrar por status" altura="sm" className="w-44">
                   <option value="">Todas</option>
                   {Object.keys(TOM).map((s) => (
                     <option key={s} value={s}>{s}</option>
                   ))}
-                </select>
+                </SelectNativo>
               }
             >
               <TabelaAdmin

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Input } from "@/components/ui/input";
 import { Loader2, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -104,13 +105,13 @@ export function ChecklistTarefa({
       </ul>
       {podeEditar && (
         <form onSubmit={adicionar} className="flex items-center gap-2">
-          <input
+          <Input altura="lg"
             value={novo}
             onChange={(e) => setNovo(e.target.value)}
             placeholder="Adicionar item"
             aria-label="Novo item do checklist"
             maxLength={300}
-            className="h-10 min-w-0 flex-1 rounded-lg border border-input bg-background px-3 text-sm"
+            className="min-w-0 flex-1"
           />
           <button
             type="submit"

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ErrorState } from "@/components/ui/error-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -15,7 +16,7 @@ function Numero({ rotulo, valor, aoMudar, minimo, maximo, ajuda }: { rotulo: str
   return (
     <label className="block text-sm">
       {rotulo}
-      <Input type="number" min={minimo} max={maximo} value={valor} onChange={(e) => aoMudar(Number(e.target.value))} className="mt-1 h-9 w-32" />
+      <Input type="number" min={minimo} max={maximo} value={valor} onChange={(e) => aoMudar(Number(e.target.value))} className="mt-1 w-32" />
       {ajuda && <span className="mt-0.5 block text-xs text-muted-foreground">{ajuda}</span>}
     </label>
   );
@@ -27,14 +28,14 @@ export default function AvatarAgentePage() {
   const [arquivo, setArquivo] = useState<File | null>(null);
   const [enviandoImagem, setEnviandoImagem] = useState(false);
 
-  if (erro) return <p className="text-sm text-destructive">{erro}</p>;
+  if (erro) return <ErrorState title={erro} />;
   if (!dados || !rascunho) return <Skeleton className="h-96 rounded-card" />;
   const mudar = (parcial: Partial<typeof rascunho>) => setRascunho({ ...rascunho, ...parcial });
 
   return (
     <div className="space-y-5">
       {dados.ambiente.desligadoPorAmbiente && (
-        <p className="rounded-card border border-warning/40 bg-warning/10 p-3 text-sm">A variável AGENTE_DESLIGADO está ligada no servidor: o Kubo fica desligado mesmo com o interruptor abaixo ligado.</p>
+        <p className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm">A variável AGENTE_DESLIGADO está ligada no servidor: o Kubo fica desligado mesmo com o interruptor abaixo ligado.</p>
       )}
       <div className="grid gap-5 lg:grid-cols-2">
         <PainelAdmin titulo="Interruptor geral" acao={<Switch checked={rascunho.ligado} onCheckedChange={(ligado) => mudar({ ligado })} aria-label="Kubo ligado" />}>
@@ -55,7 +56,7 @@ export default function AvatarAgentePage() {
                 <Textarea value={rascunho.saudacao} onChange={(e) => mudar({ saudacao: e.target.value })} rows={3} className="mt-1" />
               </label>
               <div className="flex flex-wrap items-center gap-2">
-                <input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => setArquivo(e.target.files?.[0] ?? null)} className="text-xs" aria-label="Imagem do avatar" />
+                <Input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => setArquivo(e.target.files?.[0] ?? null)} className="h-9 max-w-xs py-1.5" aria-label="Imagem do avatar" />
                 <Button size="sm" variant="outline" disabled={!arquivo} onClick={() => setEnviandoImagem(true)}>
                   Enviar imagem
                 </Button>

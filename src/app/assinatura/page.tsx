@@ -8,7 +8,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Logo } from "@/components/brand/Logo";
+import { CascaSolta } from "@/components/publico/CascaSolta";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Skeleton } from "@/components/ui/skeleton";
 import { formatBRL, formatDateBR } from "@/lib/format";
 import { CartaoCreditosIa } from "@/components/ia/CartaoCreditosIa";
 import { CartaoPedirIndicacao } from "@/components/indicacao/CartaoPedirIndicacao";
@@ -156,6 +158,7 @@ export default function AssinaturaPage() {
   const [cancelando, setCancelando] = useState(false);
   const [cupom, setCupom] = useState("");
   const [mostrarCupom, setMostrarCupom] = useState(false);
+  const [confirmandoCancelamento, setConfirmandoCancelamento] = useState(false);
 
   const carregar = useCallback(async () => {
     try {
@@ -171,8 +174,9 @@ export default function AssinaturaPage() {
     if (sessionStatus === "authenticated") carregar();
   }, [sessionStatus, carregar]);
 
-  const cancelar = async () => {
-    if (!window.confirm("Cancelar sua assinatura? Você continua usando até o fim do período já pago.")) return;
+  const cancelar = () => setConfirmandoCancelamento(true);
+
+  const executarCancelamento = async () => {
     setCancelando(true);
     try {
       const resposta = await fetch("/api/mercadopago/cancel", { method: "POST" });
@@ -205,9 +209,16 @@ export default function AssinaturaPage() {
 
   if (carregando || sessionStatus === "loading") {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background">
-        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-      </div>
+      <CascaSolta largura="max-w-3xl" alinhar="topo">
+        <div className="space-y-6" aria-busy="true">
+          <Skeleton className="h-9 w-64" />
+          <Skeleton className="h-24 w-full rounded-card" />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Skeleton className="h-56 w-full rounded-card" />
+            <Skeleton className="h-56 w-full rounded-card" />
+          </div>
+        </div>
+      </CascaSolta>
     );
   }
 
@@ -216,18 +227,28 @@ export default function AssinaturaPage() {
   const primeiroMes = planos?.precos.primeiroMesCentavos ?? null;
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-6 sm:p-6">
-        <div className="flex items-center justify-between gap-3">
-          <Logo size="sm" />
-          <Button variant="ghost" onClick={() => signOut({ callbackUrl: "/login" })}>
-            <LogOut className="mr-2 h-4 w-4" />
-            Sair
-          </Button>
-        </div>
-
+    <CascaSolta
+      largura="max-w-3xl"
+      alinhar="topo"
+      acao={
+        <Button variant="ghost" onClick={() => signOut({ callbackUrl: "/login" })}>
+          <LogOut aria-hidden />
+          Sair
+        </Button>
+      }
+    >
+      <ConfirmDialog
+        open={confirmandoCancelamento}
+        onOpenChange={setConfirmandoCancelamento}
+        title="Cancelar sua assinatura?"
+        description="Você continua usando até o fim do período já pago."
+        confirmLabel="Cancelar assinatura"
+        cancelLabel="Voltar"
+        onConfirm={executarCancelamento}
+      />
+      <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-semibold">{planos?.textos.titulo ?? "Assinatura"}</h1>
+          <h1 className="font-display text-2xl font-semibold sm:text-title">{planos?.textos.titulo ?? "Assinatura"}</h1>
           <p className="text-muted-foreground">{planos?.textos.subtitulo ?? "Escolha um plano para continuar usando o Skubo."}</p>
         </div>
 
@@ -255,14 +276,14 @@ export default function AssinaturaPage() {
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <Card>
                     <CardHeader>
-                      <CardTitle className="flex items-center justify-between">
+                      <CardTitle className="flex items-center justify-between text-lg">
                         Mensal
                         {status?.plan === "MONTHLY" && status.active && <Badge>Atual</Badge>}
                       </CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-4">
                       <div>
-                        <p className="text-3xl font-bold tabular-nums">
+                        <p className="font-display text-title font-semibold tabular-nums">
                           {formatBRL(primeiroMes ?? planos.precos.mensalCentavos)}
                           <span className="text-sm font-normal text-muted-foreground">
                             {primeiroMes !== null ? " no primeiro mês" : " /mês"}
@@ -280,14 +301,14 @@ export default function AssinaturaPage() {
 
                   <Card className="border-primary">
                     <CardHeader>
-                      <CardTitle className="flex items-center justify-between gap-2">
+                      <CardTitle className="flex items-center justify-between gap-2 text-lg">
                         Anual
                         {planos.textos.seloAnual && <Badge>{planos.textos.seloAnual}</Badge>}
                       </CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-4">
                       <div>
-                        <p className="text-3xl font-bold tabular-nums">
+                        <p className="font-display text-title font-semibold tabular-nums">
                           {formatBRL(planos.precos.anualCentavos)}
                           <span className="text-sm font-normal text-muted-foreground"> /ano</span>
                         </p>
@@ -316,14 +337,10 @@ export default function AssinaturaPage() {
                         />
                       </div>
                     ) : (
-                      <button
-                        type="button"
-                        onClick={() => setMostrarCupom(true)}
-                        className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline"
-                      >
-                        <TicketPercent className="h-4 w-4" />
+                      <Button type="button" variant="link" size="sm" onClick={() => setMostrarCupom(true)} className="h-auto px-0">
+                        <TicketPercent aria-hidden />
                         Tenho um cupom
-                      </button>
+                      </Button>
                     )}
                     {mostrarCupom && <p className="text-xs text-muted-foreground">O desconto vale para a primeira cobrança.</p>}
                   </div>
@@ -347,6 +364,6 @@ export default function AssinaturaPage() {
           </>
         )}
       </div>
-    </div>
+    </CascaSolta>
   );
 }

@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ErrorState } from "@/components/ui/error-state";
+import { SelectNativo } from "@/components/ui/native-select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -25,7 +27,7 @@ function Previa({ tipo, texto, contaId }: { tipo: TipoAdmin; texto: string; cont
   const problemas = contemTextoDeIa(texto);
   return (
     <div className="rounded-lg border border-dashed border-border bg-muted/40 p-3 text-sm" data-testid={`previa-${tipo.chave}`}>
-      <p className="mb-1 text-[11px] uppercase tracking-wide text-muted-foreground">Prévia {origem === "CONTA" ? "com dados da conta escolhida" : "com dados de exemplo"}</p>
+      <p className="mb-1 text-xs font-medium text-muted-foreground">Prévia {origem === "CONTA" ? "com dados da conta escolhida" : "com dados de exemplo"}</p>
       <p className="text-foreground">{renderizarPrevia(texto, variaveis)}</p>
       {problemas.length > 0 && <p className="mt-1 text-xs text-warning-text">Evite: {problemas.join(", ")}</p>}
     </div>
@@ -49,7 +51,7 @@ export default function PerguntasAgentePage() {
     return () => clearTimeout(espera);
   }, [contaBusca]);
 
-  if (erro) return <p className="text-sm text-destructive">{erro}</p>;
+  if (erro) return <ErrorState title={erro} />;
   if (!dados || !rascunho) return <Skeleton className="h-96 rounded-card" />;
 
   const alterar = (chave: string, parcial: Partial<(typeof rascunho.perguntas)[string]>) =>
@@ -57,20 +59,20 @@ export default function PerguntasAgentePage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-border/80 bg-card p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-border bg-card p-4 shadow-card">
         <div className="text-sm text-fg2">
           Versão {dados.atual.versao} · salva por {dados.atual.criadaPor}
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <Input placeholder="Prévia com dados de uma conta (e-mail)" value={contaBusca} onChange={(e) => setContaBusca(e.target.value)} className="h-9 w-72" />
             {contas.length > 0 && (
-              <select value={contaId ?? ""} onChange={(e) => setContaId(e.target.value || null)} className="h-9 rounded-md border border-input bg-background px-2 text-sm">
+              <SelectNativo value={contaId ?? ""} onChange={(e) => setContaId(e.target.value || null)}>
                 <option value="">Dados de exemplo</option>
                 {contas.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.email}
                   </option>
                 ))}
-              </select>
+              </SelectNativo>
             )}
           </div>
         </div>

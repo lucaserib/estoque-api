@@ -49,7 +49,7 @@ export function ProdutoDeleteDialog({
 
   return (
     <AlertDialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <AlertDialogContent className="max-w-md bg-card border border-border shadow-lg">
+      <AlertDialogContent className="max-w-md">
         <AlertDialogHeader>
           <div className="flex items-center gap-2 text-destructive-text">
             <AlertTriangle className="h-5 w-5" />

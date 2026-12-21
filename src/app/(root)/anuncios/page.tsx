@@ -171,7 +171,7 @@ export default function AnunciosPage() {
       />
 
       {dados?.erroLeitura && (
-        <div className="rounded-xl border border-warning/30 bg-warning/[0.06] px-4 py-3 text-sm text-foreground">
+        <div className="rounded-lg border border-warning/30 bg-warning/[0.06] px-4 py-3 text-sm text-foreground">
           A última leitura do Mercado Ads falhou: {dados.erroLeitura} Os números abaixo podem estar incompletos até a próxima leitura.
         </div>
       )}

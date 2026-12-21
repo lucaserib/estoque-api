@@ -222,8 +222,8 @@ export function PedidoConfirmDialog({
         }
       }}
     >
-      <DialogContent className="max-w-3xl max-h-[90vh] p-0 gap-0 bg-card/95 border border-border shadow-xl rounded-xl backdrop-blur-md">
-        <div className="sticky top-0 z-10 backdrop-blur-md bg-card/90 border-b border-border rounded-t-xl">
+      <DialogContent className="max-w-3xl max-h-[90vh] gap-0 overflow-hidden p-0">
+        <div className="sticky top-0 z-10 backdrop-blur-md bg-card/90 border-b border-border rounded-t-card">
           <DialogHeader className="p-6 pb-3">
             <div className="flex items-center justify-between">
               <DialogTitle className="text-xl font-bold flex items-center gap-2 text-foreground">
@@ -533,7 +533,7 @@ export function PedidoConfirmDialog({
               />
             )}
           </div>
-          <DialogFooter className="sticky bottom-0 backdrop-blur-md bg-card/90 border-t border-border p-4 rounded-b-xl flex justify-between w-full">
+          <DialogFooter className="sticky bottom-0 backdrop-blur-md bg-card/90 border-t border-border p-4 rounded-b-card flex justify-between w-full">
             <Button
               variant="outline"
               onClick={onClose}

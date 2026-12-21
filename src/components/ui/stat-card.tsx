@@ -71,7 +71,7 @@ const StatCard = React.forwardRef<HTMLDivElement, StatCardProps>(
           highlight
             ? "bg-hero border-transparent text-white shadow-lift"
             : "card-hover border-border/80 bg-card shadow-card",
-          size === "lg" ? "px-5 py-5 sm:px-7 sm:py-6" : "px-5 py-[18px]",
+          size === "lg" ? "px-5 py-5 sm:px-7 sm:py-6" : "px-5 py-4",
           className
         )}
       >
@@ -114,7 +114,7 @@ const StatCard = React.forwardRef<HTMLDivElement, StatCardProps>(
           {Icone && (
             <span
               className={cn(
-                "flex h-8 w-8 shrink-0 items-center justify-center rounded-xl",
+                "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg",
                 highlight ? "bg-white/15 text-white" : iconToneByStatus[status]
               )}
             >
@@ -125,13 +125,13 @@ const StatCard = React.forwardRef<HTMLDivElement, StatCardProps>(
         <div className={cn("relative flex flex-wrap items-baseline gap-3", size === "lg" ? "mt-2.5" : Icone ? "mt-1.5" : "mt-3")}>
           <p
             className={cn(
-              "break-words font-sans leading-tight tracking-[-0.01em] tabular-nums",
+              "break-words font-display leading-tight tabular-nums",
               highlight ? "text-white" : valueToneBySatus[status],
               size === "lg"
-                ? "text-[32px] font-semibold sm:text-[40px]"
+                ? "text-title font-semibold sm:text-display"
                 : size === "sm"
                 ? "text-lg font-semibold"
-                : "text-2xl font-semibold sm:text-[27px]"
+                : "text-2xl font-semibold"
             )}
           >
             {value}

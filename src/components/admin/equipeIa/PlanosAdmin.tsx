@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { Checkbox } from "@/components/ui/checkbox";
+import { ErrorState } from "@/components/ui/error-state";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -74,7 +76,7 @@ export function PlanosAdmin() {
 
   const simulacoes = useMemo(() => (oferta ? oferta.planos.map((plano) => ({ plano, sim: simularPlano(plano, oferta, { agentes: agentesDoPlanoId(oferta, plano.id) }) })) : []), [oferta]);
 
-  if (erro) return <p className="text-sm text-destructive-text">{erro}</p>;
+  if (erro) return <ErrorState title={erro} onRetry={recarregar} />;
   if (!dados || !oferta) return <Skeleton className="h-96 rounded-card" />;
 
   const mudarPlano = (id: string, mudanca: Partial<PlanoEquipe>) => setOferta({ ...oferta, planos: oferta.planos.map((p) => (p.id === id ? { ...p, ...mudanca } : p)) });
@@ -181,12 +183,12 @@ export function PlanosAdmin() {
             {pagos
               .filter(({ sim, plano }) => sim.piorCaso.sobraCentavos < 0 || plano.aceitaPrejuizo)
               .map(({ plano, sim }) => (
-                <div key={plano.id} className="rounded-xl border border-destructive/30 bg-destructive/[0.06] p-3 text-sm">
+                <div key={plano.id} className="rounded-lg border border-destructive/30 bg-destructive/[0.06] p-3 text-sm">
                   <p className="font-medium text-destructive-text">
                     {plano.nome}: no pior caso, prejuízo de {reais(Math.max(0, -sim.piorCaso.sobraCentavos))} por loja.
                   </p>
                   <label className="mt-2 flex items-center gap-2">
-                    <input type="checkbox" className="h-4 w-4" checked={plano.aceitaPrejuizo} onChange={(e) => mudarPlano(plano.id, { aceitaPrejuizo: e.target.checked })} />
+                    <Checkbox checked={plano.aceitaPrejuizo} onCheckedChange={(marcado) => mudarPlano(plano.id, { aceitaPrejuizo: marcado === true })} />
                     Aceito prejuízo neste plano
                   </label>
                   {plano.aceitaPrejuizo && (
@@ -205,7 +207,7 @@ export function PlanosAdmin() {
         )}
 
         {pagos.length > 0 && (
-          <p className={cn("mt-4 rounded-xl p-3 text-sm", bloqueados.length > 0 ? "bg-destructive/[0.08] text-destructive-text" : "bg-success/[0.1] text-success-text")}>
+          <p className={cn("mt-4 rounded-lg p-3 text-sm", bloqueados.length > 0 ? "bg-destructive/[0.08] text-destructive-text" : "bg-success/[0.1] text-success-text")}>
             No pior caso, com todos os créditos no custo máximo, sobram{" "}
             {pagos.map(({ plano, sim }, i) => (
               <span key={plano.id}>
@@ -236,9 +238,9 @@ export function PlanosAdmin() {
               <p className="text-xs text-muted-foreground">
                 Medido nos últimos 30 dias: {medido === null ? "sem créditos usados ainda" : `${medido.toLocaleString("pt-BR", { maximumFractionDigits: 3 })} centavos (${dados.custoMedido.creditos.toLocaleString("pt-BR")} créditos)`}.
                 {medido !== null && (
-                  <button type="button" className="ml-1 font-medium text-primary hover:underline" onClick={() => mudarCustos({ custoTipicoPorCreditoCentavos: Math.round(medido * 1000) / 1000 })}>
+                  <Button type="button" variant="link" size="sm" className="ml-1 h-auto p-0 text-xs" onClick={() => mudarCustos({ custoTipicoPorCreditoCentavos: Math.round(medido * 1000) / 1000 })}>
                     Usar o medido
-                  </button>
+                  </Button>
                 )}
               </p>
             </div>
@@ -256,9 +258,9 @@ export function PlanosAdmin() {
                     </li>
                   ))}
                 </ul>
-                <button type="button" className="mt-1 font-medium text-primary hover:underline" onClick={() => mudarCustos({ custoPorTrabalhoCentavos: dados.custoPorTipo.custoPorTrabalhoCentavos })}>
+                <Button type="button" variant="link" size="sm" className="mt-1 h-auto p-0 text-xs" onClick={() => mudarCustos({ custoPorTrabalhoCentavos: dados.custoPorTipo.custoPorTrabalhoCentavos })}>
                   Usar o medido no pior caso de cada plano
-                </button>
+                </Button>
               </>
             )}
             {oferta.custos.custoPorTrabalhoCentavos && (
@@ -330,7 +332,7 @@ export function PlanosAdmin() {
 
       <section aria-label="Salvar" className="space-y-3 rounded-card border border-border/80 bg-card p-5 shadow-card">
         {problemas.length > 0 && (
-          <ul className="space-y-1 rounded-xl bg-destructive/[0.08] p-3 text-sm text-destructive-text">
+          <ul className="space-y-1 rounded-lg bg-destructive/[0.08] p-3 text-sm text-destructive-text">
             {problemas.map((p) => (
               <li key={p}>{p}</li>
             ))}

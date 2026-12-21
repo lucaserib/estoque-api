@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ErrorState } from "@/components/ui/error-state";
 import Link from "next/link";
 import { AlertTriangle, Power } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -12,7 +13,7 @@ import { Numero, SeletorPeriodo, porcento, reais, useAdminJson } from "./comum";
 
 function Conversao({ titulo, grupo }: { titulo: string; grupo: GrupoConversao }) {
   return (
-    <div className="rounded-xl border border-border/80 p-4">
+    <div className="rounded-lg border border-border/80 p-4">
       <p className="text-sm font-semibold text-foreground">{titulo}</p>
       <p className="text-xs text-muted-foreground">{grupo.contas.toLocaleString("pt-BR")} conta(s)</p>
       <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
@@ -34,7 +35,7 @@ export function VisaoGeral() {
   const { dados, erro, recarregar } = useAdminJson<VisaoGeralEquipe>(`/api/admin/equipe-ia/visao-geral?periodo=${periodo}`);
   const [confirmando, setConfirmando] = useState(false);
 
-  if (erro) return <p className="text-sm text-destructive-text">{erro}</p>;
+  if (erro) return <ErrorState title={erro} onRetry={recarregar} />;
   if (!dados) return <Skeleton className="h-96 rounded-card" />;
 
   const { dinheiro } = dados;
@@ -72,7 +73,7 @@ export function VisaoGeral() {
         </div>
       </div>
 
-      <section aria-label="Números do período" className="grid grid-cols-2 gap-5 rounded-card border border-border/80 bg-card p-5 shadow-card md:grid-cols-3 xl:grid-cols-5">
+      <section aria-label="Números do período" className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-5">
         <Numero rotulo="Receita da equipe" valor={reais(dinheiro.receitaCentavos)} detalhe={`${dinheiro.lojasPagando} loja(s) pagando`} />
         <Numero
           rotulo="Custo de IA"

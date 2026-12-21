@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ErrorState } from "@/components/ui/error-state";
 import { CheckCircle2, CircleAlert, OctagonX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -55,12 +56,14 @@ function EditorDePrecos({ dados, aoSalvar }: { dados: Dados["precos"]; aoSalvar:
       <p className="mb-3 text-xs text-muted-foreground">Dólares por milhão de tokens. Confira na página oficial de preços da Anthropic antes de salvar. Cada versão fica gravada; o custo de cada chamada usa a tabela do momento.</p>
       <div className="space-y-4">
         {Object.entries(modelos).map(([modelo, preco]) => (
-          <div key={modelo} className="rounded-xl border border-border/80 p-3">
+          <div key={modelo} className="rounded-lg border border-border/80 p-3">
             <div className="flex items-center justify-between gap-2">
               <code className="text-sm font-semibold">{modelo}</code>
-              <button
+              <Button
                 type="button"
-                className="text-xs text-muted-foreground hover:text-destructive-text"
+                variant="ghost"
+                size="sm"
+                className="h-7 px-2 text-xs text-muted-foreground hover:text-destructive-text"
                 onClick={() =>
                   setModelos((atual) => {
                     const copia = { ...atual };
@@ -70,7 +73,7 @@ function EditorDePrecos({ dados, aoSalvar }: { dados: Dados["precos"]; aoSalvar:
                 }
               >
                 Tirar
-              </button>
+              </Button>
             </div>
             <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
               {CAMPOS_PRECO.map(([campo, rotulo]) => (
@@ -82,9 +85,11 @@ function EditorDePrecos({ dados, aoSalvar }: { dados: Dados["precos"]; aoSalvar:
                 </div>
               ))}
             </div>
-            <button
+            <Button
               type="button"
-              className="mt-2 text-xs font-medium text-primary hover:underline"
+              variant="link"
+              size="sm"
+              className="mt-2 h-auto p-0 text-xs"
               onClick={() =>
                 setModelos((atual) => {
                   const atualPreco = atual[modelo];
@@ -98,7 +103,7 @@ function EditorDePrecos({ dados, aoSalvar }: { dados: Dados["precos"]; aoSalvar:
               }
             >
               {preco.longo ? "Tirar a faixa de prompt longo" : "Incluir faixa de prompt longo"}
-            </button>
+            </Button>
             {preco.longo && (
               <div className="mt-2">
                 <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -287,7 +292,7 @@ function LimitesDeVazao({ dados, aoSalvar }: { dados: Dados["vazao"]; aoSalvar: 
 
 export function Prontidao() {
   const { dados, erro, recarregar } = useAdminJson<Dados>("/api/admin/equipe-ia/prontidao");
-  if (erro) return <p className="text-sm text-destructive-text">{erro}</p>;
+  if (erro) return <ErrorState title={erro} onRetry={recarregar} />;
   if (!dados) return <Skeleton className="h-96 rounded-card" />;
   const grupos = [...new Set(dados.itens.map((i) => i.grupo))];
   const contagem = (situacao: ItemProntidao["situacao"]) => dados.itens.filter((i) => i.situacao === situacao).length;

@@ -171,7 +171,7 @@ function MeuDia() {
                 </li>
               ))}
             </ul>
-            <p className="flex items-center gap-1.5 border-t border-divider px-4 py-2 text-[11px] text-muted-foreground">
+            <p className="flex items-center gap-1.5 border-t border-divider px-4 py-2 text-xs text-muted-foreground">
               <Users className="h-3.5 w-3.5" />
               abertas · atrasadas · feitas em 7 dias
             </p>

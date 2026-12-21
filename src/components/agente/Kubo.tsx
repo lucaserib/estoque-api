@@ -183,7 +183,7 @@ export function Kubo() {
           aria-label={pendentes > 0 ? `Abrir o ${nome}: ${pendentes} ${pendentes === 1 ? "pendência" : "pendências"} (Ctrl+J abre o Skubo IA)` : `Abrir o ${nome}`}
           title={`${nome}: configurar, ajuda e Skubo IA`}
           className={cn(
-            "fixed z-30 flex items-center gap-2 rounded-full bg-card p-1.5 pr-3 shadow-lift ring-1 ring-border transition-transform hover:scale-[1.03] active:scale-95",
+            "fixed z-30 flex items-center gap-2 rounded-full bg-card p-1.5 pr-3 shadow-lift ring-1 ring-border transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
             "bottom-[5.25rem] left-4 md:bottom-6",
             isSidebarCollapsed ? "md:left-28" : "md:left-[19rem]"
           )}

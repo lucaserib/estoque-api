@@ -59,7 +59,7 @@ function CartaoEtapa({
   return (
     <div
       className={cn(
-        "flex flex-col gap-3 rounded-2xl border border-border/80 bg-card p-4 sm:flex-row sm:items-center sm:justify-between",
+        "flex flex-col gap-3 rounded-card border border-border/80 bg-card p-4 sm:flex-row sm:items-center sm:justify-between",
         bloqueada && "opacity-60",
         etapa.status === "feito" && "bg-muted/40"
       )}
@@ -187,7 +187,7 @@ export default function ComecarPage() {
         <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
           <div className="space-y-3">
             {Array.from({ length: 4 }).map((_, i) => (
-              <Skeleton key={i} className="h-20 rounded-2xl" />
+              <Skeleton key={i} className="h-20 rounded-card" />
             ))}
           </div>
           <Skeleton className="h-64 rounded-card" />
@@ -211,7 +211,7 @@ export default function ComecarPage() {
             <p className="text-sm font-medium text-white/80">
               {dados.pontuacao === 100 ? "Tudo pronto" : primeiroNome ? `Olá, ${primeiroNome}` : "Bem-vindo ao Skubo"}
             </p>
-            <h1 className="mt-1 font-display text-2xl font-semibold leading-tight sm:text-[28px]">
+            <h1 className="mt-1 font-display text-2xl font-semibold text-foreground sm:text-title">
               {dados.pontuacao === 100
                 ? "Todos os passos da configuração estão feitos."
                 : "Vamos deixar sua loja no controle em poucos minutos."}
@@ -241,7 +241,7 @@ export default function ComecarPage() {
               </div>
             )}
           </div>
-          <div className="flex items-center gap-4 rounded-2xl bg-white/10 p-4 backdrop-blur">
+          <div className="flex items-center gap-4 rounded-card bg-white/10 p-4 backdrop-blur">
             <div className="relative flex h-24 w-24 items-center justify-center">
               <svg viewBox="0 0 120 120" className="h-24 w-24 -rotate-90" aria-hidden="true">
                 <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,0.2)" strokeWidth="10" />
@@ -298,7 +298,7 @@ export default function ComecarPage() {
                     {feitas === etapas.length ? <CheckCircle2 className="h-4 w-4" /> : indiceFase + 1}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <h2 id={`fase-${indiceFase}`} className="text-[15px] font-semibold text-foreground">
+                    <h2 id={`fase-${indiceFase}`} className="font-display text-base font-semibold text-foreground">
                       {fase.titulo}
                     </h2>
                     <p className="text-xs text-muted-foreground">{fase.descricao}</p>
@@ -333,15 +333,15 @@ export default function ComecarPage() {
             <button
               type="button"
               onClick={() => setSpotlightAberto(true)}
-              className="flex w-full items-center gap-3 rounded-xl p-3 text-left text-sm hover:bg-muted"
+              className="flex w-full items-center gap-3 rounded-lg p-3 text-left text-sm hover:bg-muted"
             >
               <Compass className="h-4 w-4 text-primary" />
               Ver onde fica cada coisa
             </button>
-            <Link href="/ajuda/manual" className="flex items-center gap-3 rounded-xl p-3 text-sm hover:bg-muted">
+            <Link href="/ajuda/manual" className="flex items-center gap-3 rounded-lg p-3 text-sm hover:bg-muted">
               <BookOpen className="h-4 w-4 text-primary" /> Manual do Skubo
             </Link>
-            <Link href="/ajuda/celular" className="flex items-center gap-3 rounded-xl p-3 text-sm hover:bg-muted">
+            <Link href="/ajuda/celular" className="flex items-center gap-3 rounded-lg p-3 text-sm hover:bg-muted">
               <Smartphone className="h-4 w-4 text-primary" /> Instalar no celular
             </Link>
           </div>

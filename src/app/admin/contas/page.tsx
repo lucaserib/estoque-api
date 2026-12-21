@@ -2,12 +2,13 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Search } from "lucide-react";
 import { PageHeader } from "@/components/ui/page-header";
+import { ErrorState } from "@/components/ui/error-state";
 import { Input } from "@/components/ui/input";
+import { SelectNativo } from "@/components/ui/native-select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusPill } from "@/components/ui/status-pill";
-import { PainelAdmin, ROTULO_SITUACAO, TabelaAdmin } from "@/components/admin/ui";
+import { BarraDeFiltros, CampoDeBusca, CampoDoFiltro, PainelAdmin, ROTULO_SITUACAO, TabelaAdmin } from "@/components/admin/ui";
 import { formatBRL, formatDateBR, formatNumberBR } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { LinhaConta } from "@/modules/admin/contas";
@@ -24,20 +25,27 @@ const FILTROS = [
 
 function Selo({ ativo, rotulo }: { ativo: boolean; rotulo: string }) {
   return (
-    <span className={cn("rounded-md px-1.5 py-0.5 text-[11px] font-semibold", ativo ? "bg-success/15 text-success-text" : "bg-muted text-muted-foreground line-through")}>
+    <StatusPill tone={ativo ? "success" : "neutral"} className={cn("px-2 py-0.5", !ativo && "line-through")}>
       {rotulo}
-    </span>
+    </StatusPill>
   );
 }
 
 export default function AdminContasPage() {
   const [contas, setContas] = useState<LinhaConta[] | null>(null);
+  const [falhou, setFalhou] = useState(false);
   const [filtros, setFiltros] = useState<Record<string, string>>({ busca: "", de: "", ate: "" });
 
   const carregar = useCallback(async (atuais: Record<string, string>) => {
     const parametros = new URLSearchParams(Object.entries(atuais).filter(([, v]) => v));
-    const resposta = await fetch(`/api/admin/contas?${parametros.toString()}`);
-    if (resposta.ok) setContas((await resposta.json()).contas);
+    try {
+      const resposta = await fetch(`/api/admin/contas?${parametros.toString()}`);
+      if (!resposta.ok) throw new Error();
+      setContas((await resposta.json()).contas);
+      setFalhou(false);
+    } catch {
+      setFalhou(true);
+    }
   }, []);
 
   useEffect(() => {
@@ -49,43 +57,32 @@ export default function AdminContasPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Plataforma" title="Contas" subtitle="Cada loja, sua situação, origem e uso. Clique para ver tudo e agir." />
+      <PageHeader title="Contas" subtitle="Cada loja, sua situação, origem e uso. Clique para ver tudo e agir." />
 
-      <PainelAdmin titulo="Filtros">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <label className="relative sm:col-span-2">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input value={filtros.busca} onChange={(e) => mudar("busca", e.target.value)} placeholder="E-mail, nome ou loja" className="pl-9" aria-label="Buscar conta" />
-          </label>
-          <label className="text-xs text-muted-foreground">
-            Cadastro de
-            <Input type="date" value={filtros.de} onChange={(e) => mudar("de", e.target.value)} />
-          </label>
-          <label className="text-xs text-muted-foreground">
-            até
-            <Input type="date" value={filtros.ate} onChange={(e) => mudar("ate", e.target.value)} />
-          </label>
+      <PainelAdmin titulo={contas ? `${formatNumberBR(contas.length)} conta(s)` : "Contas"}>
+        <BarraDeFiltros>
+          <CampoDeBusca valor={filtros.busca} aoMudar={(valor) => mudar("busca", valor)} placeholder="E-mail, nome ou loja" rotulo="Buscar conta" />
+          <CampoDoFiltro rotulo="Cadastro de">
+            <Input type="date" value={filtros.de} onChange={(e) => mudar("de", e.target.value)} className="sm:w-40" />
+          </CampoDoFiltro>
+          <CampoDoFiltro rotulo="até">
+            <Input type="date" value={filtros.ate} onChange={(e) => mudar("ate", e.target.value)} className="sm:w-40" />
+          </CampoDoFiltro>
           {FILTROS.map((filtro) => (
-            <label key={filtro.chave} className="text-xs text-muted-foreground">
-              {filtro.rotulo}
-              <select
-                value={filtros[filtro.chave] ?? ""}
-                onChange={(e) => mudar(filtro.chave, e.target.value)}
-                className="mt-0.5 h-9 w-full rounded-md border border-input bg-transparent px-2 text-sm text-foreground"
-              >
+            <CampoDoFiltro key={filtro.chave} rotulo={filtro.rotulo}>
+              <SelectNativo value={filtros[filtro.chave] ?? ""} onChange={(e) => mudar(filtro.chave, e.target.value)} className="sm:w-40">
                 {filtro.opcoes.map(([valor, rotulo]) => (
                   <option key={valor} value={valor}>
                     {rotulo}
                   </option>
                 ))}
-              </select>
-            </label>
+              </SelectNativo>
+            </CampoDoFiltro>
           ))}
-        </div>
-      </PainelAdmin>
-
-      <PainelAdmin titulo={contas ? `${formatNumberBR(contas.length)} conta(s)` : "Contas"}>
-        {!contas ? (
+        </BarraDeFiltros>
+        {!contas && falhou ? (
+          <ErrorState title="Não foi possível carregar as contas." onRetry={() => carregar(filtros)} />
+        ) : !contas ? (
           <Skeleton className="h-64 w-full" />
         ) : (
           <TabelaAdmin

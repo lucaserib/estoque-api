@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Loader2, ShieldCheck } from "lucide-react";
-import { Logo } from "@/components/brand/Logo";
+import { CascaSolta } from "@/components/publico/CascaSolta";
+import { Button } from "@/components/ui/button";
 
 interface Pedido {
   cliente: string;
@@ -51,10 +52,9 @@ export function Consentimento() {
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
-      <div className="w-full max-w-[440px]">
-        <Logo size="md" />
-        <section aria-labelledby="titulo-consentimento" className="mt-6 rounded-[20px] border border-border/80 bg-card p-6 shadow-card">
+    <CascaSolta largura="max-w-[440px]">
+      <div>
+        <section aria-labelledby="titulo-consentimento" className="rounded-card border border-border/80 bg-card p-6 shadow-card">
           {erro ? (
             <>
               <h1 id="titulo-consentimento" className="font-display text-xl font-semibold text-foreground">
@@ -85,21 +85,21 @@ export function Consentimento() {
                   </li>
                 ))}
               </ul>
-              <p className="mt-5 rounded-xl bg-muted/70 px-3 py-2 text-[13px] leading-relaxed text-foreground">
+              <p className="mt-5 rounded-card bg-muted/70 px-3 py-2 text-sm leading-relaxed text-foreground">
                 {pedido.cliente} vê só o que o seu papel no Skubo vê, e nunca muda nada no Mercado Livre. Você desconecta quando quiser em Integrações.
               </p>
               <div className="mt-6 flex flex-wrap gap-2">
-                <button type="button" onClick={() => decidir("permitir")} disabled={decidindo !== null} className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60">
-                  {decidindo === "permitir" && <Loader2 aria-hidden className="h-4 w-4 animate-spin" />} Permitir
-                </button>
-                <button type="button" onClick={() => decidir("negar")} disabled={decidindo !== null} className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-border px-4 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-60">
-                  {decidindo === "negar" && <Loader2 aria-hidden className="h-4 w-4 animate-spin" />} Agora não
-                </button>
+                <Button type="button" size="lg" onClick={() => decidir("permitir")} disabled={decidindo !== null} className="flex-1">
+                  {decidindo === "permitir" && <Loader2 aria-hidden className="animate-spin" />} Permitir
+                </Button>
+                <Button type="button" variant="outline" size="lg" onClick={() => decidir("negar")} disabled={decidindo !== null}>
+                  {decidindo === "negar" && <Loader2 aria-hidden className="animate-spin" />} Agora não
+                </Button>
               </div>
             </>
           )}
         </section>
       </div>
-    </main>
+    </CascaSolta>
   );
 }

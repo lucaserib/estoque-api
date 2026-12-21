@@ -85,7 +85,7 @@ export function CapturaRapida({
     <form onSubmit={enviar} className={cn("space-y-1.5", className)} data-testid="captura-rapida">
       <div
         className={cn(
-          "flex items-center gap-1.5 rounded-xl border border-input bg-card pl-3 pr-1.5 shadow-card focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20",
+          "flex items-center gap-1.5 rounded-card border border-input bg-card pl-3 pr-1.5 shadow-card focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20",
           compacta ? "h-10" : "h-12"
         )}
       >

@@ -194,7 +194,7 @@ const SaidasPage = () => {
         title="Saídas"
         subtitle="Gerencie todas as saídas de produtos: manuais e vendas do Mercado Livre."
         actions={
-          <Button onClick={() => setShowCreateModal(true)} className="gap-2">
+          <Button onClick={() => setShowCreateModal(true)} className="gap-2" aria-label="Nova Saída Manual">
             <PlusCircle className="h-4 w-4" />
             <span className="hidden sm:inline">Nova Saída Manual</span>
           </Button>
@@ -205,8 +205,8 @@ const SaidasPage = () => {
 
       <Card className="border border-border shadow-card">
         <CardContent className="p-4">
-          <div className="flex flex-col md:flex-row justify-between gap-4">
-            <div className="flex flex-1 gap-2">
+          <div className="flex flex-col justify-between gap-3 lg:flex-row">
+            <div className="flex min-w-0 flex-1 flex-col gap-2 lg:flex-row">
               <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-faint" />
                 <Input
@@ -217,19 +217,19 @@ const SaidasPage = () => {
                   }
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-9 h-10"
+                  className="pl-9"
                 />
               </div>
               <DatePickerWithRange
                 date={dateRange}
                 onDateChange={setDateRange}
-                className="min-w-[280px]"
+                className="lg:min-w-[280px]"
               />
             </div>
             <Button
               variant="outline"
               onClick={() => setRefreshTrigger((prev) => prev + 1)}
-              className="h-10 gap-2"
+              className="gap-2 self-start lg:self-auto"
             >
               <RefreshCw className="h-4 w-4" />
               <span className="hidden sm:inline">Atualizar</span>

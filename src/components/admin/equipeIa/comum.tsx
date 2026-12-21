@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { cn } from "@/lib/utils";
+import { Segmentos } from "@/components/ui/segmentos";
+import { StatCard } from "@/components/ui/stat-card";
 
 export function useAdminJson<T>(url: string | null) {
   const [dados, setDados] = useState<T | null>(null);
@@ -31,24 +32,22 @@ export function useAdminJson<T>(url: string | null) {
   return { dados, erro, carregando, recarregar: carregar };
 }
 
-export function Numero({ rotulo, valor, detalhe, tom = "neutro" }: { rotulo: string; valor: string; detalhe?: string; tom?: "neutro" | "bom" | "alerta" | "ruim" }) {
-  return (
-    <div className="min-w-0">
-      <p className="text-xs text-muted-foreground">{rotulo}</p>
-      <p
-        className={cn(
-          "mt-1 whitespace-nowrap font-display text-[22px] font-semibold leading-tight tabular-nums sm:text-[26px]",
-          tom === "bom" && "text-success-text",
-          tom === "alerta" && "text-warning-text",
-          tom === "ruim" && "text-destructive-text",
-          tom === "neutro" && "text-foreground"
-        )}
-      >
-        {valor}
-      </p>
-      {detalhe && <p className="mt-0.5 text-xs text-muted-foreground">{detalhe}</p>}
-    </div>
-  );
+const STATUS_DO_TOM = { neutro: "neutral", bom: "success", alerta: "warning", ruim: "destructive" } as const;
+
+export function Numero({
+  rotulo,
+  valor,
+  detalhe,
+  tom = "neutro",
+  className,
+}: {
+  rotulo: string;
+  valor: string;
+  detalhe?: string;
+  tom?: "neutro" | "bom" | "alerta" | "ruim";
+  className?: string;
+}) {
+  return <StatCard label={rotulo} value={valor} note={detalhe} status={STATUS_DO_TOM[tom]} className={className} />;
 }
 
 export const PERIODOS = [
@@ -59,21 +58,7 @@ export const PERIODOS = [
 ] as const;
 
 export function SeletorPeriodo({ valor, aoMudar }: { valor: string; aoMudar: (valor: string) => void }) {
-  return (
-    <div role="group" aria-label="Período" className="flex flex-wrap items-center gap-1 text-sm">
-      {PERIODOS.map((p) => (
-        <button
-          key={p.chave}
-          type="button"
-          onClick={() => aoMudar(p.chave)}
-          aria-pressed={valor === p.chave}
-          className={cn("min-h-[36px] rounded-lg px-3", valor === p.chave ? "bg-primary/10 font-semibold text-primary" : "text-fg2 hover:bg-muted")}
-        >
-          {p.rotulo}
-        </button>
-      ))}
-    </div>
-  );
+  return <Segmentos rotulo="Período" opcoes={PERIODOS.map((p) => ({ valor: p.chave as string, rotulo: p.rotulo }))} valor={valor} aoMudar={aoMudar} />;
 }
 
 export function reais(centavos: number | null | undefined): string {

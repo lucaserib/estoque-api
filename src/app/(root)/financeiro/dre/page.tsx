@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { Input } from "@/components/ui/input";
 import Link from "next/link";
 import { Download, FileText, HelpCircle, Plus } from "lucide-react";
 import {
@@ -253,11 +254,10 @@ export default function DrePage() {
         subtitle="Resultado mês a mês pela data de criação do pedido (fuso de Brasília), com % sobre a receita bruta."
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <input
+            <Input altura="lg"
               type="month"
               value={ate}
               onChange={(e) => setAte(e.target.value)}
-              className="h-10 rounded-md border border-input bg-card px-3 text-sm"
             />
             <Select value={quantidadeDeMeses} onValueChange={setQuantidadeDeMeses}>
               <SelectTrigger className="w-[140px]">
@@ -397,7 +397,7 @@ export default function DrePage() {
                         >
                           {formatarCelula(linha, valor)}
                           {linha.tipo !== "contagem" && linha.tipo !== "info" && baseFaturamento[i] ? (
-                            <span className="ml-1.5 text-[11px] text-faint">
+                            <span className="ml-1.5 text-xs text-faint">
                               {formatPercent((valor / baseFaturamento[i]) * 100)}
                             </span>
                           ) : null}

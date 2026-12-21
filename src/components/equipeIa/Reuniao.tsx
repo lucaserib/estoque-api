@@ -1,6 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
+import { SelectNativo } from "@/components/ui/native-select";
 import Link from "next/link";
 import { Download, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -199,12 +202,12 @@ function CartaoDaSemana({ reuniao, loja, linkIndicacao }: { reuniao: DadosDaReun
         <h2 id="reuniao-cartao" className="font-display text-base font-semibold text-foreground">
           Cartão da semana para compartilhar
         </h2>
-        <button type="button" onClick={baixar} className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-border px-3 text-sm font-medium text-foreground hover:bg-muted">
+        <Button variant="outline" type="button" onClick={baixar} className="gap-2">
           <Download className="h-4 w-4" /> Baixar imagem
-        </button>
+        </Button>
       </div>
       <p className="mt-1 text-sm text-muted-foreground">Leva a logo, os agentes e o que fizeram, sem faturamento, custo ou dado de comprador{linkIndicacao ? ", com o seu link de indicação" : ""}.</p>
-      <canvas ref={tela} aria-label={`${texto.titulo}. ${texto.linhas.join(". ")}`} role="img" className="mt-3 aspect-square w-full max-w-[360px] rounded-xl border border-border" />
+      <canvas ref={tela} aria-label={`${texto.titulo}. ${texto.linhas.join(". ")}`} role="img" className="mt-3 aspect-square w-full max-w-[360px] rounded-lg border border-border" />
     </section>
   );
 }
@@ -245,34 +248,34 @@ export function Reuniao() {
   return (
     <div className="space-y-5">
       <MenuEquipe />
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-display text-[28px] font-semibold leading-tight tracking-[-0.02em] text-foreground">Reunião da semana</h1>
-          <p className="mt-1 max-w-[62ch] text-sm text-muted-foreground">Toda sexta às 17h o Kubo junta a semana numa página. Cada número leva à tela de onde ele vem.</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
+      <PageHeader
+        title="Reunião da semana"
+        subtitle="Toda sexta às 17h o Kubo junta a semana numa página. Cada número leva à tela de onde ele vem."
+        actions={
+          <>
           {dados.semanas.length > 1 && (
             <label className="text-sm">
               <span className="sr-only">Semana</span>
-              <select value={r?.semana ?? ""} onChange={(e) => setSemana(e.target.value)} className="h-11 rounded-xl border border-input bg-background px-3 text-sm">
+              <SelectNativo altura="lg" value={r?.semana ?? ""} onChange={(e) => setSemana(e.target.value)}>
                 {dados.semanas.map((s) => (
                   <option key={s} value={s}>
                     Semana de {data(s)}
                   </option>
                 ))}
-              </select>
+              </SelectNativo>
             </label>
           )}
-          <button type="button" onClick={montar} disabled={montando} className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-border px-4 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-50">
+          <Button variant="outline" size="lg" type="button" onClick={montar} disabled={montando} className="gap-2">
             {montando && <Loader2 className="h-4 w-4 animate-spin" />} Montar agora
-          </button>
+          </Button>
           {r && (
-            <button type="button" onClick={() => baixarPdf(r, dados.loja, incluirLucro).catch(() => toast.error("Não consegui gerar o PDF."))} className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground">
+            <Button size="lg" type="button" onClick={() => baixarPdf(r, dados.loja, incluirLucro).catch(() => toast.error("Não consegui gerar o PDF."))} className="gap-2">
               <Download className="h-4 w-4" /> Baixar PDF
-            </button>
+            </Button>
           )}
-        </div>
-      </div>
+          </>
+        }
+      />
 
       {!r ? (
         <p className="rounded-card border border-dashed border-border p-6 text-sm text-muted-foreground">A primeira reunião sai na sexta às 17h. Para ver como fica, toque em Montar agora.</p>

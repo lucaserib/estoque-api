@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { Input } from "@/components/ui/input";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
@@ -117,13 +118,13 @@ function EditorNota({ rascunho, aoFechar, aoSalvar }: { rascunho: Rascunho | nul
             </button>
           ))}
         </div>
-        <input
+        <Input altura="lg"
           value={valor.titulo}
           onChange={(e) => setValor({ ...valor, titulo: e.target.value })}
           placeholder="Título (opcional)"
           maxLength={120}
           aria-label="Título"
-          className="h-11 w-full rounded-lg border border-input bg-background px-3 text-base sm:text-sm"
+          className="w-full sm:text-sm"
         />
         <textarea
           value={valor.conteudo}
@@ -231,7 +232,7 @@ function CartaoNota({
       aria-roledescription="nota arrastável"
       data-testid="nota"
       className={cn(
-        "group flex touch-manipulation flex-col gap-2 rounded-2xl border p-3.5 shadow-card",
+        "group flex touch-manipulation flex-col gap-2 rounded-card border p-3.5 shadow-card",
         CLASSES_COR[nota.cor].nota,
         CLASSES_COR[nota.cor].borda,
         isDragging && "opacity-50"
@@ -239,7 +240,7 @@ function CartaoNota({
     >
       <header className="flex items-start gap-2">
         <span className="mt-0.5 flex shrink-0 items-center gap-1 text-muted-foreground">
-          {nota.tipo === "IDEIA" ? <Lightbulb className="h-4 w-4 text-amber-500" aria-label="Ideia" /> : <StickyNote className="h-4 w-4" aria-label="Nota" />}
+          {nota.tipo === "IDEIA" ? <Lightbulb className="h-4 w-4 text-warning-text" aria-label="Ideia" /> : <StickyNote className="h-4 w-4" aria-label="Nota" />}
           {nota.visibilidade === "PRIVADA" && <Lock className="h-3.5 w-3.5" aria-label="Privada" />}
           {nota.fixada && <Pin className="h-3.5 w-3.5 text-primary" aria-label="Fixada" />}
         </span>
@@ -436,13 +437,13 @@ function Mural() {
         )}
         <div className="relative min-w-0 flex-1 sm:max-w-[260px]">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <input
+          <Input altura="lg"
             type="search"
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
             placeholder="Buscar nas notas"
             aria-label="Buscar nas notas"
-            className="h-10 w-full rounded-lg border border-input bg-background pl-8 pr-2 text-sm sm:h-9"
+            className="w-full pl-8 pr-2 sm:h-9"
           />
         </div>
       </div>
@@ -470,12 +471,12 @@ function Mural() {
       {notas === null ? (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {[0, 1, 2].map((i) => (
-            <Skeleton key={i} className="h-36 rounded-2xl" />
+            <Skeleton key={i} className="h-36 rounded-card" />
           ))}
         </div>
       ) : notas.length === 0 ? (
         <div className="rounded-card border border-dashed border-border p-8 text-center">
-          <Lightbulb className="mx-auto h-6 w-6 text-amber-500" />
+          <Lightbulb className="mx-auto h-6 w-6 text-warning-text" />
           <p className="mt-2 font-semibold">Nenhuma nota aqui</p>
           <p className="mt-1 text-sm text-muted-foreground">Ideias de produto, combinados com fornecedor, horários da transportadora… tudo que a equipe precisa lembrar.</p>
         </div>
@@ -483,7 +484,7 @@ function Mural() {
         <div className="space-y-5">
           {fixadas.length > 0 && (
             <section className="space-y-2">
-              <h2 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              <h2 className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
                 <Pin className="h-3.5 w-3.5" />
                 Fixadas
               </h2>

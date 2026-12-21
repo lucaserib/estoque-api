@@ -100,7 +100,7 @@ function Coluna({
       ref={(elemento) => registrar(coluna.id, elemento)}
       data-coluna-id={coluna.id}
       aria-label={`Coluna ${coluna.nome}`}
-      className="flex w-[86vw] max-w-[340px] shrink-0 snap-start flex-col rounded-2xl bg-muted/50 sm:w-[300px]"
+      className="flex w-[86vw] max-w-[340px] shrink-0 snap-start flex-col rounded-card bg-muted/50 sm:w-[300px]"
     >
       <header className="flex items-center gap-2 px-3 pb-1 pt-3">
         {coluna.papel === "CONCLUIDA" && <CheckCircle2 className="h-4 w-4 text-success-text" aria-hidden="true" />}
@@ -118,7 +118,7 @@ function Coluna({
         className={cn(
           "flex min-h-[120px] flex-1 flex-col gap-2 overflow-y-auto px-2 pb-2 pt-1 transition-colors",
           "max-h-[calc(100dvh-300px)] sm:max-h-[calc(100dvh-250px)]",
-          isOver && "rounded-xl bg-primary/5"
+          isOver && "rounded-lg bg-primary/5"
         )}
       >
         <SortableContext items={coluna.tarefas.map((t) => t.id)} strategy={verticalListSortingStrategy}>
@@ -134,12 +134,12 @@ function Coluna({
           ))}
         </SortableContext>
         {coluna.tarefas.length === 0 && (
-          <p className="rounded-xl border border-dashed border-border px-3 py-6 text-center text-xs text-muted-foreground">
+          <p className="rounded-lg border border-dashed border-border px-3 py-6 text-center text-xs text-muted-foreground">
             {coluna.papel === "CONCLUIDA" ? "Arraste para cá o que ficou pronto." : "Nada por aqui."}
           </p>
         )}
         {coluna.ocultas > 0 && (
-          <p className="px-1 text-center text-[11px] text-muted-foreground">
+          <p className="px-1 text-center text-xs text-muted-foreground">
             +{coluna.ocultas} {coluna.ocultas === 1 ? "concluída há mais tempo" : "concluídas há mais tempo"} (veja na Lista)
           </p>
         )}
@@ -389,12 +389,12 @@ export function QuadroKanban({
     else elementos.current.delete(id);
   }, []);
 
-  if (erro && !dados) return <p className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive-text">{erro}</p>;
+  if (erro && !dados) return <p className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive-text">{erro}</p>;
   if (!dados) {
     return (
       <div className="flex gap-3 overflow-hidden">
         {[0, 1, 2].map((i) => (
-          <Skeleton key={i} className="h-80 w-[86vw] max-w-[340px] shrink-0 rounded-2xl sm:w-[300px]" />
+          <Skeleton key={i} className="h-80 w-[86vw] max-w-[340px] shrink-0 rounded-card sm:w-[300px]" />
         ))}
       </div>
     );

@@ -3,6 +3,11 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { CampoDeSenha } from "@/components/entrada/CampoDeSenha";
+import { LinkDaEntrada, TituloDaEntrada } from "@/components/entrada/partes";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
 
 const SENHA_MINIMA = 8;
 
@@ -45,67 +50,48 @@ export function FormularioRedefinirSenha() {
 
   return (
     <div className="w-full">
-      <h1 className="text-[23px] font-semibold leading-tight tracking-tight text-foreground">Criar nova senha</h1>
-      <p className="mb-7 mt-2 text-sm text-muted-foreground">Depois da troca, os outros aparelhos saem da sua conta.</p>
+      <TituloDaEntrada titulo="Criar nova senha" subtitulo="Depois da troca, os outros aparelhos saem da sua conta." />
 
-      {concluido ? (
-        <div className="space-y-4">
-          <div role="status" className="rounded-lg border border-success/30 bg-success/10 p-3 text-sm text-foreground">
-            Senha alterada. Entre com a nova senha.
+      <div className="mt-7">
+        {concluido ? (
+          <div className="space-y-4">
+            <Alert variant="success" role="status">
+              Senha alterada. Entre com a nova senha.
+            </Alert>
+            <Button asChild size="lg" className="w-full">
+              <Link href="/login">Entrar</Link>
+            </Button>
           </div>
-          <Link href="/login" className="auth-button flex h-11 w-full items-center justify-center rounded-lg shadow-sm">
-            Entrar
-          </Link>
-        </div>
-      ) : (
-        <form className="space-y-4" onSubmit={enviar}>
-          {erro && (
-            <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive-text">
-              {erro}{" "}
-              {/expirou|inválido|usado/i.test(erro) && (
-                <Link href="/esqueci-senha" className="font-medium text-primary hover:underline">
-                  Pedir outro link
-                </Link>
-              )}
+        ) : (
+          <form className="space-y-4" onSubmit={enviar}>
+            <div className="space-y-1.5">
+              <Label htmlFor="senha">Nova senha</Label>
+              <CampoDeSenha id="senha" name="senha" autoComplete="new-password" minLength={SENHA_MINIMA} required />
             </div>
-          )}
-          <div className="space-y-1">
-            <label htmlFor="senha" className="mb-1 block text-sm font-medium text-foreground">
-              Nova senha
-            </label>
-            <input
-              id="senha"
-              name="senha"
-              type="password"
-              autoComplete="new-password"
-              minLength={SENHA_MINIMA}
-              required
-              className="auth-input h-11 w-full rounded-lg border pl-3"
-            />
-          </div>
-          <div className="space-y-1">
-            <label htmlFor="confirmacao" className="mb-1 block text-sm font-medium text-foreground">
-              Repita a nova senha
-            </label>
-            <input
-              id="confirmacao"
-              name="confirmacao"
-              type="password"
-              autoComplete="new-password"
-              minLength={SENHA_MINIMA}
-              required
-              className="auth-input h-11 w-full rounded-lg border pl-3"
-            />
-          </div>
-          <button
-            type="submit"
-            disabled={enviando || !token}
-            className="auth-button flex h-11 w-full items-center justify-center rounded-lg shadow-sm"
-          >
-            {enviando ? "Salvando..." : "Salvar nova senha"}
-          </button>
-        </form>
-      )}
+            <div className="space-y-1.5">
+              <Label htmlFor="confirmacao">Repita a nova senha</Label>
+              <CampoDeSenha id="confirmacao" name="confirmacao" autoComplete="new-password" minLength={SENHA_MINIMA} required />
+            </div>
+            {erro && (
+              <Alert variant="destructive">
+                {erro}{" "}
+                {/expirou|inválido|usado/i.test(erro) && (
+                  <Link href="/esqueci-senha" className="font-medium text-primary hover:underline">
+                    Pedir outro link
+                  </Link>
+                )}
+              </Alert>
+            )}
+            <Button type="submit" size="lg" disabled={enviando || !token} className="w-full">
+              {enviando ? "Salvando..." : "Salvar nova senha"}
+            </Button>
+          </form>
+        )}
+      </div>
+
+      <p className="mt-6 text-center text-sm">
+        <LinkDaEntrada href="/login">Voltar para o login</LinkDaEntrada>
+      </p>
     </div>
   );
 }

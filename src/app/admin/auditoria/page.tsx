@@ -1,10 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { ScrollText } from "lucide-react";
 import { PageHeader } from "@/components/ui/page-header";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { PainelAdmin } from "@/components/admin/ui";
+import { BarraDeFiltros, PainelAdmin } from "@/components/admin/ui";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState } from "@/components/ui/error-state";
 
 interface Registro {
   id: string;
@@ -22,12 +25,19 @@ interface Registro {
 export default function AdminAuditoriaPage() {
   const [filtros, setFiltros] = useState({ admin: "", acao: "", alvoId: "" });
   const [registros, setRegistros] = useState<Registro[] | null>(null);
+  const [falhou, setFalhou] = useState(false);
   const [aberto, setAberto] = useState<string | null>(null);
 
   const carregar = useCallback(async () => {
     const p = new URLSearchParams(Object.entries(filtros).filter(([, v]) => v));
-    const r = await fetch(`/api/admin/auditoria?${p.toString()}`);
-    if (r.ok) setRegistros((await r.json()).registros);
+    try {
+      const r = await fetch(`/api/admin/auditoria?${p.toString()}`);
+      if (!r.ok) throw new Error();
+      setRegistros((await r.json()).registros);
+      setFalhou(false);
+    } catch {
+      setFalhou(true);
+    }
   }, [filtros]);
 
   useEffect(() => {
@@ -37,24 +47,29 @@ export default function AdminAuditoriaPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Plataforma" title="Auditoria" subtitle="Toda ação do admin que mudou algum dado, com quem, quando, o antes e o depois." />
-      <PainelAdmin titulo="Filtros">
-        <div className="grid gap-3 sm:grid-cols-3">
-          <Input placeholder="E-mail do admin" value={filtros.admin} onChange={(e) => setFiltros({ ...filtros, admin: e.target.value })} aria-label="Filtrar por admin" />
+      <PageHeader title="Auditoria" subtitle="Toda ação do admin que mudou algum dado, com quem, quando, o antes e o depois." />
+      <PainelAdmin titulo="Registros">
+        <BarraDeFiltros className="sm:grid sm:grid-cols-3">
+          <Input placeholder="E-mail do admin" value={filtros.admin} onChange={(e) => setFiltros({ ...filtros, admin: e.target.value })} aria-label="Filtrar por admin" className="col-span-2 sm:col-span-1" />
           <Input placeholder="Ação (ex.: CUPOM)" value={filtros.acao} onChange={(e) => setFiltros({ ...filtros, acao: e.target.value })} aria-label="Filtrar por ação" />
           <Input placeholder="Id do alvo" value={filtros.alvoId} onChange={(e) => setFiltros({ ...filtros, alvoId: e.target.value })} aria-label="Filtrar por alvo" />
-        </div>
-      </PainelAdmin>
-      <PainelAdmin titulo="Registros">
-        {!registros ? (
+        </BarraDeFiltros>
+        {!registros && falhou ? (
+          <ErrorState title="Não foi possível carregar a auditoria." onRetry={carregar} />
+        ) : !registros ? (
           <Skeleton className="h-64 w-full" />
         ) : registros.length === 0 ? (
-          <p className="py-6 text-center text-sm text-muted-foreground">Nenhum registro.</p>
+          <EmptyState icon={ScrollText} title="Nenhum registro." className="py-8" />
         ) : (
           <ul className="divide-y divide-divider">
             {registros.map((r) => (
               <li key={r.id} className="py-3 text-sm">
-                <button type="button" onClick={() => setAberto(aberto === r.id ? null : r.id)} className="flex w-full flex-wrap items-baseline justify-between gap-2 text-left">
+                <button
+                  type="button"
+                  aria-expanded={aberto === r.id}
+                  onClick={() => setAberto(aberto === r.id ? null : r.id)}
+                  className="flex w-full flex-wrap items-baseline justify-between gap-2 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
                   <span>
                     <strong className="font-semibold">{r.acao}</strong> <span className="text-muted-foreground">em {r.alvoTipo} {r.alvoId ?? ""}</span>
                   </span>

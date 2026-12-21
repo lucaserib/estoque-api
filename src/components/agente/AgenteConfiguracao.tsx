@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Textarea } from "@/components/ui/textarea";
 import { useRouter } from "next/navigation";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { SendHorizontal, X } from "lucide-react";
@@ -167,7 +168,7 @@ export function AgenteConfiguracao({
           aria-describedby={undefined}
           className={cn(
             "fixed inset-x-0 top-0 z-[60] flex h-[100dvh] flex-col bg-background outline-none",
-            "sm:inset-x-auto sm:left-1/2 sm:top-1/2 sm:h-[min(720px,88vh)] sm:w-[560px] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl sm:border sm:border-border sm:shadow-lift"
+            "sm:inset-x-auto sm:left-1/2 sm:top-1/2 sm:h-[min(720px,88vh)] sm:w-[560px] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-card sm:border sm:border-border sm:shadow-lift"
           )}
           style={area ? { top: area.topo, height: area.altura } : { paddingTop: "env(safe-area-inset-top)" }}
           onOpenAutoFocus={(e) => {
@@ -278,7 +279,7 @@ export function AgenteConfiguracao({
                   </div>
                 </div>
               ) : (
-                <p className="m-4 rounded-xl bg-muted px-3 py-3 text-sm text-fg2">
+                <p className="m-4 rounded-lg bg-muted px-3 py-3 text-sm text-fg2">
                   A análise da loja com IA ainda não está disponível na sua conta. Configurar a loja e tirar dúvidas comigo continuam grátis.
                 </p>
               ))}
@@ -301,7 +302,7 @@ export function AgenteConfiguracao({
                 <label htmlFor="mensagem-kubo" className="sr-only">
                   Mensagem para o {nome}
                 </label>
-                <textarea
+                <Textarea
                   id="mensagem-kubo"
                   ref={campo}
                   rows={1}
@@ -320,7 +321,7 @@ export function AgenteConfiguracao({
                   placeholder={
                     campoBloqueado ? "Use os botões do cartão" : aba === "ajuda" ? "Escreva sua dúvida" : audio ? "Escreva ou fale…" : "Escreva sua resposta"
                   }
-                  className="max-h-28 min-h-10 flex-1 resize-none rounded-xl border border-input bg-background px-3 py-2 text-base outline-none focus:ring-1 focus:ring-ring sm:text-sm"
+                  className="max-h-28 min-h-10 flex-1 resize-none sm:text-sm"
                 />
                 {audio && (
                   <Microfone

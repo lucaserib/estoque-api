@@ -94,7 +94,7 @@ export default function OQueMudouPage() {
       <SectionCard title="As correções">
         <div className="grid gap-4 sm:grid-cols-2">
           {CORRECOES.map((c) => (
-            <div key={c.titulo} className="rounded-xl border border-border/70 p-4">
+            <div key={c.titulo} className="rounded-lg border border-border/70 p-4">
               <p className="text-sm font-semibold text-foreground">{c.titulo}</p>
               <p className="mt-1 text-sm text-muted-foreground">{c.texto}</p>
             </div>

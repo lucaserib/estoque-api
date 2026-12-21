@@ -466,7 +466,7 @@ export function AbaPorVenda() {
                           <OrigemDoValor memoria={c.memoria}>
                             <span className={c.margemContribuicao < 0 ? "text-destructive-text" : undefined}>{moeda(c.margemContribuicao)}</span>
                           </OrigemDoValor>
-                          <div className="text-[11px] text-faint">{percentual(c.margemContribuicaoPercentual)}</div>
+                          <div className="text-xs text-faint">{percentual(c.margemContribuicaoPercentual)}</div>
                         </DataTableCell>
                       </DataTableRow>
                     );
@@ -636,7 +636,7 @@ export function AbaPorVenda() {
                       <DataTableCell numeric>
                         {moeda(item.precoUnitario)}
                         {item.precoCheio != null && item.precoCheio > item.precoUnitario && (
-                          <div className="text-[11px] text-faint line-through">{moeda(item.precoCheio)}</div>
+                          <div className="text-xs text-faint line-through">{moeda(item.precoCheio)}</div>
                         )}
                       </DataTableCell>
                       <DataTableCell numeric>{moeda(item.custoUnitario)}</DataTableCell>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Input } from "@/components/ui/input";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -125,13 +126,13 @@ export function FiltrosTarefas({
     <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
       <div className="relative min-w-0 flex-1 sm:max-w-[260px]">
         <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <input
+        <Input altura="lg"
           type="search"
           value={valor.busca}
           onChange={(e) => aoMudar({ ...valor, busca: e.target.value })}
           placeholder="Buscar tarefa ou #número"
           aria-label="Buscar tarefa"
-          className="h-10 w-full rounded-lg border border-input bg-background pl-8 pr-2 text-sm sm:h-9"
+          className="w-full pl-8 pr-2 sm:h-9"
         />
       </div>
       <div className="hidden flex-wrap items-center gap-2 lg:flex">
@@ -147,7 +148,7 @@ export function FiltrosTarefas({
       <Button variant="outline" onClick={() => setAberto(true)} className="h-10 gap-2 lg:hidden" aria-label={`Filtros${ativos ? ` (${ativos} ativos)` : ""}`}>
         <SlidersHorizontal className="h-4 w-4" />
         Filtros
-        {ativos > 0 && <span className="rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground">{ativos}</span>}
+        {ativos > 0 && <span className="rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground">{ativos}</span>}
       </Button>
       <Folha
         aberta={aberto}

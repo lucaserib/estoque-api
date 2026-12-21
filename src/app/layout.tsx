@@ -1,32 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import localFont from "next/font/local";
 import "../../styles/global.css";
+import { classesDasFontes } from "./fontes";
 import { Providers } from "./providers";
-
-const sora = localFont({
-  variable: "--font-sora",
-  display: "swap",
-  src: [
-    { path: "./fonts/sora-600.woff2", weight: "600", style: "normal" },
-    { path: "./fonts/sora-700.woff2", weight: "700", style: "normal" },
-  ],
-});
-
-const inter = localFont({
-  variable: "--font-inter",
-  display: "swap",
-  src: [
-    { path: "./fonts/inter-400.woff2", weight: "400", style: "normal" },
-    { path: "./fonts/inter-500.woff2", weight: "500", style: "normal" },
-    { path: "./fonts/inter-600.woff2", weight: "600", style: "normal" },
-  ],
-});
-
-const jetbrainsMono = localFont({
-  variable: "--font-jetbrains-mono",
-  display: "swap",
-  src: [{ path: "./fonts/jetbrains-mono-500.woff2", weight: "500", style: "normal" }],
-});
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -61,7 +36,7 @@ export default function RootLayout({
   return (
     <html lang="pt-BR" suppressHydrationWarning>
       <body
-        className={`${sora.variable} ${inter.variable} ${jetbrainsMono.variable} font-sans antialiased`}
+        className={`${classesDasFontes} font-sans antialiased`}
         suppressHydrationWarning
       >
         <Providers>{children}</Providers>

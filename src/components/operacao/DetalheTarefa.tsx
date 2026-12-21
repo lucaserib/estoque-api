@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { Textarea } from "@/components/ui/textarea";
 import Link from "next/link";
 import { Archive, ArchiveRestore, Check, Copy, ExternalLink, Loader2, MoreHorizontal, RotateCcw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -416,7 +417,7 @@ export function DetalheTarefa({ tarefaId, aoFechar }: { tarefaId: string | null;
 
           <section className="space-y-2">
             <h3 className="text-sm font-semibold text-foreground">Descrição</h3>
-            <textarea
+            <Textarea
               value={descricao}
               onChange={(e) => setDescricao(e.target.value)}
               onBlur={() => (descricao.trim() || null) !== detalhe.descricao && salvar({ descricao: descricao.trim() || null })}
@@ -425,7 +426,7 @@ export function DetalheTarefa({ tarefaId, aoFechar }: { tarefaId: string | null;
               maxLength={10000}
               placeholder={editavel ? "Detalhes, links, combinados…" : "Sem descrição"}
               aria-label="Descrição"
-              className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm disabled:opacity-80"
+              className="w-full disabled:opacity-80"
             />
           </section>
 

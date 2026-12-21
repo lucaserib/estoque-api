@@ -49,4 +49,7 @@ src/modules/financeiro/__tests__/gabarito/vendas/pedido-*
 .claude/settings.local.json
 PROMPT-CICLO-20-FECHAR-AS-PONTAS.md
 PROMPT-CICLO-21-EQUIPE-IA.md
+PROMPT-CICLO-23-SALA-ABERTA.md
+PROMPT-CICLO-24-COERENCIA-VISUAL.md
+PROMPT-CICLO-25-PUBLICAR.md
 docs/design/

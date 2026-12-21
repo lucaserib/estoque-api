@@ -49,7 +49,7 @@ function ChipCalendario({ tarefa, aoAbrir, arrastavel }: { tarefa: CartaoTarefa;
       onClick={() => aoAbrir(tarefa.id)}
       style={transform ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` } : undefined}
       className={cn(
-        "block w-full truncate rounded px-1.5 py-0.5 text-left text-[11px] font-medium",
+        "block w-full truncate rounded px-1.5 py-0.5 text-left text-xs font-medium",
         CLASSE_CHIP[tarefa.situacao] ?? "bg-primary/10 text-primary",
         isDragging && "relative z-10 shadow-lift"
       )}
@@ -96,7 +96,7 @@ function Dia({
       {visiveis.map((tarefa) => (
         <ChipCalendario key={tarefa.id} tarefa={tarefa} aoAbrir={aoAbrir} arrastavel={podeEditar && !tarefa.concluidaEm} />
       ))}
-      {tarefas.length > visiveis.length && <span className="px-1 text-[11px] text-muted-foreground">+{tarefas.length - visiveis.length}</span>}
+      {tarefas.length > visiveis.length && <span className="px-1 text-xs text-muted-foreground">+{tarefas.length - visiveis.length}</span>}
     </div>
   );
 }
@@ -196,7 +196,7 @@ function Calendario() {
           <div className="hidden overflow-hidden rounded-card border-l border-t border-border bg-card md:block" data-testid="calendario-mes">
             <div className="grid grid-cols-7 border-b border-r border-border bg-muted/40">
               {SEMANA.map((nome) => (
-                <div key={nome} className="px-2 py-1.5 text-xs font-medium uppercase text-muted-foreground">
+                <div key={nome} className="px-2 py-1.5 text-xs font-medium text-muted-foreground">
                   {nome}
                 </div>
               ))}
@@ -221,7 +221,7 @@ function Calendario() {
               </section>
             )}
             {diasDaAgenda.length === 0 && atrasadasAntesDeHoje.length === 0 && (
-              <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">Nenhuma tarefa com prazo neste mês.</p>
+              <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">Nenhuma tarefa com prazo neste mês.</p>
             )}
             {diasDaAgenda.map((dia) => {
               const data = new Date(`${dia}T12:00:00Z`);

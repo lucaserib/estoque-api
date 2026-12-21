@@ -34,10 +34,10 @@ function Conteudo({ children }: { children: React.ReactNode }) {
   return (
     <div className="mx-auto w-full max-w-[1440px] space-y-4">
       <PageHeader title="Operação" subtitle="Tarefas, rotinas e ideias da equipe num lugar só." className="hidden sm:flex" />
-      <h1 className="text-xl font-semibold sm:hidden">Operação</h1>
+      <h1 className="font-display text-2xl font-semibold text-foreground sm:hidden">Operação</h1>
       <NavegacaoOperacao />
       {erro && !inicio ? (
-        <p className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive-text">{erro}</p>
+        <p className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive-text">{erro}</p>
       ) : (
         children
       )}

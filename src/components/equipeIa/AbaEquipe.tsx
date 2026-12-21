@@ -29,7 +29,7 @@ export function AbaEquipe({
       .catch((e: Error) => setErro(e.message));
   }, []);
 
-  if (erro) return <p className="m-4 rounded-xl bg-muted px-3 py-3 text-sm text-fg2">{erro}</p>;
+  if (erro) return <p className="m-4 rounded-lg bg-muted px-3 py-3 text-sm text-fg2">{erro}</p>;
   if (!estado) return <p className="m-4 text-sm text-muted-foreground">Abrindo a equipe…</p>;
   const nomes = Object.fromEntries(estado.agentes.map((a) => [a.id, a.nome]));
 
@@ -39,7 +39,7 @@ export function AbaEquipe({
         Peça para a equipe, por texto{estado.audio ? " ou áudio" : ""}. Eu divido o trabalho e respondo aqui. Cada pedido usa até 5 créditos.
       </p>
       {estado.totalEsperando > 0 && (
-        <Link href="/equipe-ia/aprovacoes" onClick={aoNavegar} className="flex min-h-[44px] items-center justify-between rounded-xl border border-warning/40 bg-warning/[0.08] px-3 text-sm font-medium text-foreground">
+        <Link href="/equipe-ia/aprovacoes" onClick={aoNavegar} className="flex min-h-[44px] items-center justify-between rounded-lg border border-warning/40 bg-warning/[0.08] px-3 text-sm font-medium text-foreground">
           {estado.totalEsperando} {estado.totalEsperando === 1 ? "decisão espera" : "decisões esperam"} por você
           <span className="text-primary">Ver</span>
         </Link>

@@ -138,10 +138,10 @@ export function CommandPalette() {
           <circle cx="11" cy="11" r="7" stroke="currentColor" strokeWidth="2" />
           <path d="M20 20L17 17" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
         </svg>
-        <span className="min-w-0 flex-1 truncate text-[13px] text-faint">
+        <span className="min-w-0 flex-1 truncate text-sm text-faint">
           Buscar SKU, produto, pedido ou anúncio
         </span>
-        <span className="hidden shrink-0 rounded border border-border px-1.5 py-0.5 font-mono text-[11px] text-faint sm:inline-block">
+        <span className="hidden shrink-0 rounded border border-border px-1.5 py-0.5 font-mono text-xs text-faint sm:inline-block">
           ⌘K
         </span>
       </button>

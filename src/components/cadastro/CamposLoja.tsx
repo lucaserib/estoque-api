@@ -4,6 +4,11 @@ import Link from "next/link";
 import { CheckCircle2, Gift } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { textoDoBonus, useConvite } from "./useConvite";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { SelectNativo } from "@/components/ui/native-select";
 
 export const OPCOES_FAIXA = [
   { valor: "ATE_30", rotulo: "Até 30" },
@@ -45,9 +50,6 @@ export interface Aceites {
 
 export const DADOS_LOJA_VAZIOS: DadosLoja = { nomeLoja: "", faixaPedidosMes: "", canais: [], comoConheceu: "", codigoIndicacao: "" };
 
-const rotulo = "mb-1 block text-sm font-medium text-foreground";
-const campo = "auth-input h-11 w-full rounded-lg border pl-3";
-
 export function CamposLoja({
   dados,
   aoMudar,
@@ -65,32 +67,22 @@ export function CamposLoja({
 
   return (
     <div className="space-y-4">
-      <div>
-        <label htmlFor="nomeLoja" className={rotulo}>
-          Nome da loja
-        </label>
-        <input
+      <div className="space-y-1.5">
+        <Label htmlFor="nomeLoja">Nome da loja</Label>
+        <Input
           id="nomeLoja"
           value={dados.nomeLoja}
           onChange={(e) => aoMudar({ ...dados, nomeLoja: e.target.value })}
           placeholder="Como sua loja se chama"
           maxLength={120}
           required
-          className={campo}
+          altura="lg"
         />
       </div>
 
-      <div>
-        <label htmlFor="faixaPedidosMes" className={rotulo}>
-          Pedidos por mês
-        </label>
-        <select
-          id="faixaPedidosMes"
-          value={dados.faixaPedidosMes}
-          onChange={(e) => aoMudar({ ...dados, faixaPedidosMes: e.target.value })}
-          required
-          className={cn(campo, "bg-transparent pr-3")}
-        >
+      <div className="space-y-1.5">
+        <Label htmlFor="faixaPedidosMes">Pedidos por mês</Label>
+        <SelectNativo id="faixaPedidosMes" value={dados.faixaPedidosMes} onChange={(e) => aoMudar({ ...dados, faixaPedidosMes: e.target.value })} required altura="lg">
           <option value="" disabled>
             Selecione
           </option>
@@ -99,49 +91,41 @@ export function CamposLoja({
               {opcao.rotulo}
             </option>
           ))}
-        </select>
+        </SelectNativo>
       </div>
 
-      <fieldset>
-        <legend className={rotulo}>Onde você vende</legend>
+      <fieldset className="space-y-1.5">
+        <legend className="mb-1.5 text-sm font-medium text-foreground">Onde você vende</legend>
         <div className="flex flex-wrap gap-2">
           {OPCOES_CANAIS.map((opcao) => {
             const ativo = dados.canais.includes(opcao.valor);
             return (
-              <button
+              <Button
                 key={opcao.valor}
                 type="button"
+                variant="outline"
+                size="sm"
                 aria-pressed={ativo}
                 onClick={() => alternarCanal(opcao.valor)}
-                className={cn(
-                  "rounded-full border px-3 py-1.5 text-sm transition-colors",
-                  ativo ? "border-primary bg-primary/[0.12] text-primary" : "border-border text-foreground hover:bg-muted"
-                )}
+                className={cn(ativo && "border-primary bg-primary-soft text-primary-strong hover:bg-primary-soft")}
               >
                 {opcao.rotulo}
-              </button>
+              </Button>
             );
           })}
         </div>
       </fieldset>
 
-      <div>
-        <label htmlFor="comoConheceu" className={rotulo}>
-          Como conheceu o Skubo
-        </label>
-        <select
-          id="comoConheceu"
-          value={dados.comoConheceu}
-          onChange={(e) => aoMudar({ ...dados, comoConheceu: e.target.value })}
-          className={cn(campo, "bg-transparent pr-3")}
-        >
+      <div className="space-y-1.5">
+        <Label htmlFor="comoConheceu">Como conheceu o Skubo</Label>
+        <SelectNativo id="comoConheceu" value={dados.comoConheceu} onChange={(e) => aoMudar({ ...dados, comoConheceu: e.target.value })} altura="lg">
           <option value="">Prefiro não dizer</option>
           {OPCOES_ORIGEM.map((opcao) => (
             <option key={opcao.valor} value={opcao.valor}>
               {opcao.rotulo}
             </option>
           ))}
-        </select>
+        </SelectNativo>
       </div>
 
       {mostrarCodigo && <CampoCodigo valor={dados.codigoIndicacao} aoMudar={(codigoIndicacao) => aoMudar({ ...dados, codigoIndicacao })} />}
@@ -152,11 +136,11 @@ export function CamposLoja({
 function CampoCodigo({ valor, aoMudar }: { valor: string; aoMudar: (valor: string) => void }) {
   const convite = useConvite(valor);
   return (
-    <div>
-      <label htmlFor="codigoIndicacao" className={rotulo}>
+    <div className="space-y-1.5">
+      <Label htmlFor="codigoIndicacao">
         Código de indicação <span className="font-normal text-muted-foreground">(opcional)</span>
-      </label>
-      <input
+      </Label>
+      <Input
         id="codigoIndicacao"
         value={valor}
         onChange={(e) => aoMudar(e.target.value.toUpperCase())}
@@ -165,9 +149,10 @@ function CampoCodigo({ valor, aoMudar }: { valor: string; aoMudar: (valor: strin
         autoCapitalize="characters"
         aria-describedby="codigoIndicacao-ajuda"
         aria-invalid={convite.estado === "invalido"}
-        className={cn(campo, convite.estado === "invalido" && "border-warning")}
+        altura="lg"
+        className={cn(convite.estado === "invalido" && "border-warning")}
       />
-      <p id="codigoIndicacao-ajuda" role="status" className="mt-1 min-h-[1rem] text-xs">
+      <p id="codigoIndicacao-ajuda" role="status" className="min-h-[1rem] text-xs">
         {convite.estado === "valido" && (
           <span className="flex items-center gap-1 text-success-text">
             <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
@@ -186,7 +171,7 @@ export function BannerConvite({ codigo }: { codigo: string }) {
   if (convite.estado !== "valido") return null;
   const bonus = textoDoBonus(convite);
   return (
-    <div className="mb-5 flex items-start gap-3 rounded-lg border border-primary/25 bg-primary/[0.06] p-3 text-sm" data-testid="banner-convite">
+    <div className="mb-5 flex items-start gap-3 rounded-card border border-primary/25 bg-primary-soft p-3 text-sm" data-testid="banner-convite">
       <Gift className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
       <p className="text-foreground">
         {convite.convidadoPor ? <strong>{convite.convidadoPor}</strong> : "Uma loja parceira"} convidou você para o Skubo.
@@ -199,15 +184,9 @@ export function BannerConvite({ codigo }: { codigo: string }) {
 export function CamposAceite({ aceites, aoMudar }: { aceites: Aceites; aoMudar: (aceites: Aceites) => void }) {
   return (
     <div className="space-y-3 text-sm">
-      <label className="flex items-start gap-2.5">
-        <input
-          type="checkbox"
-          checked={aceites.termos}
-          onChange={(e) => aoMudar({ ...aceites, termos: e.target.checked })}
-          required
-          className="mt-0.5 h-4 w-4 shrink-0 accent-primary"
-        />
-        <span className="text-foreground">
+      <div className="flex items-start gap-2.5">
+        <Checkbox id="aceite-termos" checked={aceites.termos} onCheckedChange={(v) => aoMudar({ ...aceites, termos: v === true })} aria-required className="mt-0.5" />
+        <label htmlFor="aceite-termos" className="text-foreground">
           Li e aceito os{" "}
           <Link href="/termos" target="_blank" className="font-medium text-primary hover:underline">
             Termos de uso
@@ -217,17 +196,14 @@ export function CamposAceite({ aceites, aoMudar }: { aceites: Aceites; aoMudar: 
             Política de Privacidade
           </Link>
           .
-        </span>
-      </label>
-      <label className="flex items-start gap-2.5">
-        <input
-          type="checkbox"
-          checked={aceites.marketing}
-          onChange={(e) => aoMudar({ ...aceites, marketing: e.target.checked })}
-          className="mt-0.5 h-4 w-4 shrink-0 accent-primary"
-        />
-        <span className="text-muted-foreground">Quero receber novidades e ofertas por e-mail e WhatsApp.</span>
-      </label>
+        </label>
+      </div>
+      <div className="flex items-start gap-2.5">
+        <Checkbox id="aceite-marketing" checked={aceites.marketing} onCheckedChange={(v) => aoMudar({ ...aceites, marketing: v === true })} className="mt-0.5" />
+        <label htmlFor="aceite-marketing" className="text-muted-foreground">
+          Quero receber novidades e ofertas por e-mail e WhatsApp.
+        </label>
+      </div>
     </div>
   );
 }

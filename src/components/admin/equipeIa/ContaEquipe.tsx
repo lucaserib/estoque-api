@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ErrorState } from "@/components/ui/error-state";
 import Link from "next/link";
 import { ArrowLeft, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -40,7 +41,7 @@ export function ContaEquipe({ contaId }: { contaId: string }) {
   const [alvo, setAlvo] = useState<string | null>(null);
   const [textos, setTextos] = useState<{ trabalhoId: string; textos: Textos } | null>(null);
 
-  if (erro) return <p className="text-sm text-destructive-text">{erro}</p>;
+  if (erro) return <ErrorState title={erro} onRetry={recarregar} />;
   if (!dados) return <Skeleton className="h-96 rounded-card" />;
 
   const pausadaPeloAdmin = Boolean(dados.config?.pausadaPeloAdminEm);
@@ -112,12 +113,12 @@ export function ContaEquipe({ contaId }: { contaId: string }) {
       </div>
 
       {pausadaPeloAdmin && (
-        <p className="rounded-xl bg-destructive/[0.08] p-3 text-sm text-destructive-text">
+        <p className="rounded-lg bg-destructive/[0.08] p-3 text-sm text-destructive-text">
           Pausada pelo admin em {dataHora(dados.config?.pausadaPeloAdminEm)}: {dados.config?.pausadaPeloAdminMotivo}
         </p>
       )}
 
-      <section aria-label="Resumo da conta" className="grid grid-cols-2 gap-5 rounded-card border border-border/80 bg-card p-5 shadow-card md:grid-cols-4">
+      <section aria-label="Resumo da conta" className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
         <Numero rotulo="Plano" valor={dados.plano.nome} detalhe={dados.plano.testeAte ? `teste até ${dataHora(dados.plano.testeAte)}` : `${dados.plano.creditosDoCiclo.toLocaleString("pt-BR")} créditos no ciclo`} />
         <Numero rotulo="Créditos" valor={dados.saldo.toLocaleString("pt-BR")} detalhe={`${dados.lotes.length} lote(s) válidos`} />
         <Numero
@@ -161,16 +162,18 @@ export function ContaEquipe({ contaId }: { contaId: string }) {
             <div key="t" className="max-w-[360px]">
               <p className={t.oculto ? "italic text-muted-foreground" : "text-foreground"}>{t.titulo}</p>
               {t.oculto && (
-                <button
+                <Button
                   type="button"
-                  className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                  variant="link"
+                  size="sm"
+                  className="mt-1 h-auto gap-1 p-0 text-xs"
                   onClick={() => {
                     setAlvo(t.id);
                     setAcao("revelar");
                   }}
                 >
                   <Eye className="h-3.5 w-3.5" /> Ver texto (fica na auditoria)
-                </button>
+                </Button>
               )}
               {textos?.trabalhoId === t.id && (
                 <div className="mt-2 space-y-1 rounded-lg bg-muted p-2 text-xs">

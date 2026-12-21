@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { SelectNativo } from "@/components/ui/native-select";
 import { Loader2, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,7 +15,6 @@ import { reais, useAdminJson } from "./comum";
 type Opcoes = Awaited<ReturnType<typeof opcoesDeTeste>>;
 type Resultado = Awaited<ReturnType<typeof testarRespostaDaNina>>;
 
-const classeSelect = "h-10 w-full rounded-lg border border-border bg-card px-2 text-sm text-foreground";
 
 export function TestarEquipe() {
   const [busca, setBusca] = useState("");
@@ -60,9 +60,8 @@ export function TestarEquipe() {
           </form>
           <div className="space-y-1.5">
             <Label htmlFor="conta-teste">Conta</Label>
-            <select
+            <SelectNativo
               id="conta-teste"
-              className={classeSelect}
               value={contaId}
               onChange={(e) => {
                 setContaId(e.target.value);
@@ -75,18 +74,18 @@ export function TestarEquipe() {
                   {c.loja} ({c.email})
                 </option>
               ))}
-            </select>
+            </SelectNativo>
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="anuncio-teste">Anúncio</Label>
-            <select id="anuncio-teste" className={classeSelect} value={mlItemId} onChange={(e) => setMlItemId(e.target.value)} disabled={!contaId}>
+            <SelectNativo id="anuncio-teste" value={mlItemId} onChange={(e) => setMlItemId(e.target.value)} disabled={!contaId}>
               <option value="">{contaId ? "Escolha o anúncio" : "Escolha a conta antes"}</option>
               {dados?.anuncios.map((a) => (
                 <option key={a.mlItemId} value={a.mlItemId}>
                   {a.mlTitle} ({a.mlItemId}, {a.mlStatus}, estoque {a.mlAvailableQuantity})
                 </option>
               ))}
-            </select>
+            </SelectNativo>
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="pergunta-teste">Pergunta do comprador</Label>
@@ -100,7 +99,7 @@ export function TestarEquipe() {
       </PainelAdmin>
 
       <div className="space-y-5">
-        {falha && <p className="rounded-xl bg-destructive/[0.08] p-3 text-sm text-destructive-text">{falha}</p>}
+        {falha && <p className="rounded-lg bg-destructive/[0.08] p-3 text-sm text-destructive-text">{falha}</p>}
         {!resultado && !falha && (
           <PainelAdmin titulo="Resultado">
             <p className="py-10 text-center text-sm text-muted-foreground">Escolha a conta, o anúncio e escreva a pergunta.</p>
@@ -114,7 +113,7 @@ export function TestarEquipe() {
                 resultado.precisaPessoa ? <StatusPill tone="warning">Iria para a pessoa</StatusPill> : <StatusPill tone="success">Pronta para aprovar</StatusPill>
               }
             >
-              <p className="whitespace-pre-wrap rounded-xl bg-muted p-3 text-sm text-foreground">{resultado.resposta || "Sem resposta: ficaria para a pessoa responder."}</p>
+              <p className="whitespace-pre-wrap rounded-lg bg-muted p-3 text-sm text-foreground">{resultado.resposta || "Sem resposta: ficaria para a pessoa responder."}</p>
               {resultado.motivoPessoa && <p className="mt-2 text-sm text-warning-text">{resultado.motivoPessoa}</p>}
               <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-4">
                 <div>

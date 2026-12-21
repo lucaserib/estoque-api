@@ -225,7 +225,7 @@ export default function IndiquePage() {
         <SectionCard title="O que você já ganhou">
           <div className="space-y-4">
             <div className="flex items-center gap-3">
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-success/[0.12] text-success-text">
+              <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-success/[0.12] text-success-text">
                 <Gift className="h-5 w-5" />
               </span>
               <div>

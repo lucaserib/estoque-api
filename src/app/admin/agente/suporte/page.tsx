@@ -3,11 +3,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { DialogoAcaoAdmin, PainelAdmin, chamarAdmin } from "@/components/admin/ui";
+import { DialogoAcaoAdmin, EstadoDaCarga, PainelAdmin, chamarAdmin } from "@/components/admin/ui";
 import { formatRelativeTime } from "@/lib/format";
 
 interface Chamado {
@@ -58,15 +57,19 @@ export default function SuporteAgentePage() {
   const [edicao, setEdicao] = useState<Edicao | null>(null);
   const [salvandoArtigo, setSalvandoArtigo] = useState(false);
 
+  const [falhou, setFalhou] = useState(false);
+
   const carregar = useCallback(() => {
+    setFalhou(false);
     fetch("/api/admin/agente/suporte")
-      .then((r) => (r.ok ? r.json() : null))
-      .then(setDados);
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then(setDados)
+      .catch(() => setFalhou(true));
   }, []);
 
   useEffect(() => carregar(), [carregar]);
 
-  if (!dados) return <Skeleton className="h-96 rounded-card" />;
+  if (!dados) return <EstadoDaCarga falhou={falhou} aoTentarDeNovo={carregar} titulo="Não foi possível carregar o suporte do Kubo." />;
 
   return (
     <div className="space-y-5">

@@ -30,7 +30,7 @@ export function CartaoConectorClaude() {
           <MessagesSquare aria-hidden className="h-5 w-5 text-primary" />
         </div>
         <div className="min-w-0 flex-1">
-          <h2 className="text-[16px] font-semibold text-foreground">Claude</h2>
+          <h2 className="text-base font-semibold text-foreground">Claude</h2>
           <p className="mt-1 text-xs text-faint">
             {conexoes === 0 ? "Converse com os números da loja na sua Claude" : `${conexoes} ${conexoes === 1 ? "conexão ativa" : "conexões ativas"}`}
           </p>

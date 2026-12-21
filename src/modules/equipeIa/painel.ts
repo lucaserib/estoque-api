@@ -9,6 +9,7 @@ import { obterConfiguracaoDaLoja } from "./configuracao";
 import type { ReputacaoResumida } from "./diagnostico/ciclo22";
 import type { OfertaEquipeIa } from "./oferta";
 import { inicioDoDiaSp } from "./orcamento";
+import { planoQueInclui } from "./agentesDoPlano";
 import { agentesDoPlano, planoDaConta } from "./plano";
 import { diaDoResumo } from "./resumoDiario";
 
@@ -236,6 +237,7 @@ export interface AgenteQueVem {
   cor: string;
   corEscura: string;
   encontraria: string | null;
+  plano: string | null;
 }
 
 export interface PainelDaEquipe {
@@ -317,6 +319,7 @@ export async function montarPainel(usuario: { contaId: string; podeVerCusto: boo
       cor: AGENTES[id].cor,
       corEscura: AGENTES[id].corEscura,
       encontraria: diagnostico[id] ? encontrariaHoje(id, diagnostico[id], usuario.podeVerCusto) : null,
+      plano: planoQueInclui(plano.oferta, id),
     })),
   };
 }
