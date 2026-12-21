@@ -534,3 +534,48 @@ Sem deploy e sem mexer em variável de produção.
 | `src/modules/comercial/comunicacao.ts` | três frentes; faltava a de anúncios e campanhas |
 | `src/app/(root)/indique/page.tsx:97` (texto para compartilhar) | Uso o Skubo pra controlar estoque, Full e lucro do Mercado Livre. |
 | vitrine e página do Caio | "na hora", promessa de tempo |
+
+## Teste com cartão e oferta, segunda versão do pedido
+
+Em 21/12/2026 o pedido voltou com duas decisões do Lucas: (A) o teste grátis de 7 dias pede cartão, e nenhum lugar do produto pode dizer "sem cartão"; (B) a comunicação da seção anterior continua valendo, agora com quatro frentes. O trabalho segue no mesmo ramo, um commit por etapa. As chaves de teste do Mercado Pago ainda não existem: o e2e roda no Mercado Pago falso do repositório (`MP_PROVEDOR_FALSO=1`).
+
+### Etapa 1: levantamentos
+
+**1. Onde o produto dizia "sem cartão"**
+
+| Onde | Texto |
+|---|---|
+| `src/components/entrada/diasDeTeste.ts` | "N dias grátis, sem cartão." (login e cadastro) |
+| `src/modules/comercial/configuracao.ts` | "7 dias grátis, sem cartão. Depois, escolha como quer continuar." (subtítulo padrão de `/planos` e `/assinatura`) |
+| `src/app/(publico)/planos/page.tsx` | "Teste grátis, sem cartão." (descrição da página) |
+| `src/app/(root)/ajuda/manual/page.tsx`, `docs/MANUAL-DO-USUARIO.md`, `docs/ajuda/perguntas-frequentes.md` | "Toda loja começa com 7 dias grátis, sem cartão." |
+| `docs/juridico/termos.md` | "Toda loja nova tem um período de teste grátis, sem cartão." |
+
+Descrevem o teste sem cartão sem usar a frase: o aviso da tela de assinatura ("Se assinar agora, a primeira cobrança só acontece no fim do teste."), a mesma ideia no manual, o aviso e os e-mails de "teste acabando" e "teste terminou". O subtítulo de `/planos` e os e-mails também vivem no banco de produção. Não havia a frase em `docs/marketing`, no guia de configuração, no seed nem no e2e.
+
+**2. Como o teste funcionava**
+
+- O cadastro não pedia cartão. `aoCriarConta` gravava `Subscription` em `TRIALING` com `trialEndsAt` igual a agora mais `diasTeste`, dava os créditos de IA e mandava as boas-vindas. Nenhuma chamada ao provedor.
+- Provedor: Mercado Pago. A assinatura só nascia em `POST /api/mercadopago/subscribe`, que chama `POST /preapproval` com `status: pending` e devolve o `init_point`. O cartão é digitado na página do Mercado Pago.
+- Primeira cobrança: quem assinava durante o teste era cobrado no fim do teste (`auto_recurring.start_date`); quem assinava depois, na hora. No mensal a primeira cobrança é o preço do primeiro mês, e o valor recorrente entra depois do primeiro pagamento aprovado.
+- Ao autorizar o cartão, a assinatura virava `ACTIVE` na hora, antes de qualquer pagamento, com o período já marcado a partir do fim do teste.
+- Dia 8 sem cartão: situação `VENCIDA`, bloqueada só com cobrança obrigatória (Mercado Pago configurado ou `COBRANCA_OBRIGATORIA=1`).
+- Em produção, em 21/12, o Mercado Pago não estava configurado: ninguém era cobrado nem bloqueado.
+
+Achados que pesam no desenho:
+
+1. Cancelar antes da primeira cobrança deixava a conta liberada até o fim do primeiro período (um mês, ou um ano no anual) sem pagamento, porque o período era gravado na autorização. Conferido com um teste descartável sobre `calcularSituacao`.
+2. Pelo mesmo motivo, uma primeira cobrança recusada deixava a conta liberada por esse período mais os 5 dias de tolerância.
+3. Não havia aviso antes da primeira cobrança para quem já tinha autorizado o cartão.
+4. A tela de assinatura mostrava "renova em" o fim do teste mais um mês, não o dia da primeira cobrança.
+5. O e2e usa o Mercado Pago falso do repositório.
+
+**3. Textos só de estoque ou de lista de espera:** é o levantamento da seção anterior. A versão nova acrescenta a quarta frente (anúncios e campanhas com o lucro na conta) e pede "atualizado todo dia" para o Mercado Ads. Não havia "em tempo real" nos textos das telas de anúncios, de entrada ou de planos.
+
+**O que a documentação do Mercado Pago diz** (lida em 21/12/2026, referência de `POST /preapproval` e de `PUT /preapproval/{id}`):
+
+- `auto_recurring.start_date` aceita data futura de até 2 anos. Depois que a assinatura é autorizada, essa data não pode mais ser mudada: o `PUT` só aplica `start_date` em assinatura `pending`.
+- `pending` é assinatura sem meio de pagamento; `authorized`, com meio de pagamento válido; `cancelled` é irreversível.
+- Em assinatura sem plano, o e-mail informado no pagamento precisa ser o mesmo de `payer_email`, senão o pagamento é recusado.
+- Ao receber o cartão, o Mercado Pago valida o cartão; conforme o cartão, com uma cobrança de valor mínimo que é devolvida. Este ponto veio de um resumo da página, não do texto literal: confirmar no sandbox.
+- Assinaturas não têm credencial de teste própria: o teste usa as credenciais de produção de uma conta vendedora de teste, e uma conta compradora de teste do mesmo país.
