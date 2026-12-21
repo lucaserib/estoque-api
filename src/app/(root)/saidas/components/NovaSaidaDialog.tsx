@@ -332,7 +332,7 @@ export function NovaSaidaDialog({
             <div className="flex items-center justify-between">
               <DialogTitle className="flex items-center gap-2">
                 <Package className="h-5 w-5 text-primary" />
-                Registrar Nova Saída
+                Registrar nova saída
               </DialogTitle>
               <div className="flex items-center gap-2">
                 {armazemId && (
@@ -345,12 +345,12 @@ export function NovaSaidaDialog({
                     {modoBarcodeScanner ? (
                       <>
                         <Search className="h-4 w-4" />
-                        Modo Manual
+                        Modo manual
                       </>
                     ) : (
                       <>
                         <Scan className="h-4 w-4" />
-                        Ler Código de Barras
+                        Ler código de barras
                       </>
                     )}
                   </Button>
@@ -525,7 +525,7 @@ export function NovaSaidaDialog({
                   className="w-full gap-2"
                 >
                   <Plus className="h-4 w-4" />
-                  Adicionar Item
+                  Adicionar item
                 </Button>
               </>
             )}
@@ -534,7 +534,7 @@ export function NovaSaidaDialog({
               <div>
                 <h3 className="mb-3 flex items-center gap-2 font-display text-base font-semibold text-foreground">
                   <Package className="h-5 w-5 text-primary" />
-                  Itens na Saída
+                  Itens na saída
                 </h3>
 
                 <div className="overflow-hidden rounded-lg border border-border">
@@ -621,7 +621,7 @@ export function NovaSaidaDialog({
                 ) : (
                   <>
                     <CheckCircle className="h-4 w-4" />
-                    Registrar Saída
+                    Registrar saída
                   </>
                 )}
               </Button>

@@ -59,7 +59,7 @@ const statusConfig = {
     color: "bg-success/10 text-success-text",
   },
   ready_to_ship: {
-    label: "Pronto para Envio",
+    label: "Pronto para envio",
     color: "bg-warning/10 text-warning-text",
   },
   shipped: {
@@ -67,7 +67,7 @@ const statusConfig = {
     color: "bg-info/10 text-info",
   },
   handling: {
-    label: "Em Preparação",
+    label: "Em preparação",
     color: "bg-warning/10 text-warning-text",
   },
   confirmed: {
@@ -113,7 +113,7 @@ export function VendaMLDetalhesDialog({
             <div className="flex items-center justify-between">
               <DialogTitle className="text-xl font-bold flex items-center gap-2 text-foreground">
                 <ShoppingBag className="h-5 w-5 text-primary" />
-                Detalhes da Venda - Mercado Livre
+                Detalhes da venda - Mercado Livre
               </DialogTitle>
               <Button
                 variant="ghost"
@@ -135,7 +135,7 @@ export function VendaMLDetalhesDialog({
                 <div>
                   <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
                     <Hash className="h-4 w-4" />
-                    Número do Pedido
+                    Número do pedido
                   </div>
                   <div className="font-mono font-semibold text-foreground">
                     {venda.orderId}
@@ -145,7 +145,7 @@ export function VendaMLDetalhesDialog({
                 <div>
                   <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
                     <Calendar className="h-4 w-4" />
-                    Data da Venda
+                    Data da venda
                   </div>
                   <div className="font-semibold text-foreground">
                     {format(
@@ -169,7 +169,7 @@ export function VendaMLDetalhesDialog({
                 <div>
                   <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
                     <DollarSign className="h-4 w-4" />
-                    Valor Total
+                    Valor total
                   </div>
                   <div className="font-bold text-xl text-success-text">
                     {formatCurrency(venda.total_amount, venda.currency_id)}
@@ -204,7 +204,7 @@ export function VendaMLDetalhesDialog({
                 )}
                 <div>
                   <div className="text-sm text-muted-foreground">
-                    ID do Comprador
+                    ID do comprador
                   </div>
                   <div className="font-mono text-sm text-foreground">
                     {venda.buyer.id}
@@ -223,7 +223,7 @@ export function VendaMLDetalhesDialog({
                   {venda.shipping.status && (
                     <div>
                       <div className="text-sm text-muted-foreground">
-                        Status do Envio
+                        Status do envio
                       </div>
                       <div className="font-medium text-foreground capitalize">
                         {venda.shipping.status.replace(/_/g, " ")}
@@ -285,7 +285,7 @@ export function VendaMLDetalhesDialog({
                   <DataTableHeader>
                     <DataTableRow className="hover:bg-transparent">
                       <DataTableHead className="pl-4">Produto</DataTableHead>
-                      <DataTableHead>SKU Local</DataTableHead>
+                      <DataTableHead>SKU local</DataTableHead>
                       <DataTableHead>Quantidade</DataTableHead>
                       <DataTableHead className="text-right">Preço Unit.</DataTableHead>
                       <DataTableHead className="pr-4 text-right">Total</DataTableHead>
@@ -340,7 +340,7 @@ export function VendaMLDetalhesDialog({
             <div className="bg-success/10 p-4 rounded-lg border border-success/30">
               <div className="flex justify-between items-center">
                 <div className="text-muted-foreground font-medium">
-                  Valor Total da Venda
+                  Valor total da venda
                 </div>
                 <div className="text-2xl font-bold text-success-text">
                   {formatCurrency(venda.total_amount, venda.currency_id)}

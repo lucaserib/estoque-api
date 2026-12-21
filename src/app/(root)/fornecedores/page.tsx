@@ -156,7 +156,7 @@ const FornecedoresPage = () => {
       exportToExcel(
         formattedData as unknown as Record<string, unknown>[],
         "fornecedores_selecionados_export",
-        "Fornecedores Selecionados"
+        "Fornecedores selecionados"
       );
       toast.success(
         `${selectedFornecedores.length} fornecedores exportados com sucesso`
@@ -253,7 +253,7 @@ const FornecedoresPage = () => {
           actions={
             <Button onClick={() => setIsModalOpen(true)} className="gap-2">
               <PlusCircle className="h-4 w-4" />
-              <span>Novo Fornecedor</span>
+              <span>Novo fornecedor</span>
             </Button>
           }
         />
@@ -273,7 +273,7 @@ const FornecedoresPage = () => {
           <div className="flex items-center gap-2">
             <ExportButton
               onClick={handleExportFornecedores}
-              label="Exportar Todos"
+              label="Exportar todos"
             />
 
             {selectedFornecedores.length > 0 && (
@@ -312,7 +312,7 @@ const FornecedoresPage = () => {
               onClick={() => setIsModalOpen(true)}
               className="gap-2">
               <PlusCircle size={18} />
-              <span>Adicionar Fornecedor</span>
+              <span>Adicionar fornecedor</span>
             </Button>
           </div>
         ) : (
@@ -461,7 +461,7 @@ const FornecedoresPage = () => {
 
               <div className="px-6 pt-6 pb-8">
                 <h3 className="text-lg font-semibold leading-6 text-foreground mb-6">
-                  Cadastrar Novo Fornecedor
+                  Cadastrar novo fornecedor
                 </h3>
 
                 <form onSubmit={handleAddFornecedor} className="space-y-4">
@@ -479,7 +479,7 @@ const FornecedoresPage = () => {
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-foreground">
-                      Inscrição Estadual
+                      Inscrição estadual
                     </label>
                     <Input
                       type="text"

@@ -285,7 +285,7 @@ const ProdutoFormModal = ({ onClose, onSave }: ProdutoFormModalProps) => {
                   <CardHeader className="pb-3">
                     <CardTitle className="text-md flex items-center gap-2">
                       <Package className="h-5 w-5 text-primary" />
-                      Componentes do Kit
+                      Componentes do kit
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
@@ -293,7 +293,7 @@ const ProdutoFormModal = ({ onClose, onSave }: ProdutoFormModalProps) => {
                       <div className="flex flex-col md:flex-row items-end gap-2">
                         <div className="flex-1">
                           <Label htmlFor="produtoSearch" className="mb-2 block">
-                            Buscar Produto
+                            Buscar produto
                           </Label>
                           <div className="relative">
                             <Input
@@ -403,7 +403,7 @@ const ProdutoFormModal = ({ onClose, onSave }: ProdutoFormModalProps) => {
 
                       <div className="mt-4">
                         <h4 className="text-sm font-medium text-foreground mb-2">
-                          Produtos no Kit ({kitProdutos.length})
+                          Produtos no kit ({kitProdutos.length})
                         </h4>
 
                         {kitProdutos.length === 0 ? (

@@ -362,7 +362,7 @@ export default function ProdutoFichaPage() {
             Este produto não existe ou não pertence à sua conta.
             <div className="mt-4">
               <Link href="/produtos">
-                <Button variant="outline">Voltar para Produtos</Button>
+                <Button variant="outline">Voltar para produtos</Button>
               </Link>
             </div>
           </CardContent>

@@ -72,7 +72,7 @@ export function SaidaDetalhesDialog({
             <div className="flex items-center justify-between">
               <DialogTitle className="text-xl font-bold flex items-center gap-2 text-foreground">
                 <ShoppingBag className="h-5 w-5 text-primary" />
-                Detalhes da Saída
+                Detalhes da saída
               </DialogTitle>
               <div className="flex items-center gap-2">
                 {onExport && (
@@ -107,7 +107,7 @@ export function SaidaDetalhesDialog({
                 <div className="flex items-center gap-2">
                   <Calendar className="h-4 w-4 text-muted-foreground" />
                   <span className="font-medium text-foreground">
-                    Data da Saída:
+                    Data da saída:
                   </span>
                   <span className="text-foreground">
                     {format(new Date(saida.data), "dd/MM/yyyy", {
@@ -131,7 +131,7 @@ export function SaidaDetalhesDialog({
                 <div className="flex items-center gap-2">
                   <Package className="h-4 w-4 text-muted-foreground" />
                   <span className="font-medium text-foreground">
-                    Total de Itens:
+                    Total de itens:
                   </span>
                   <span className="text-foreground">
                     {saida.detalhes.reduce(
@@ -145,7 +145,7 @@ export function SaidaDetalhesDialog({
                 <div className="flex items-center gap-2">
                   <Box className="h-4 w-4 text-muted-foreground" />
                   <span className="font-medium text-foreground">
-                    ID da Saída:
+                    ID da saída:
                   </span>
                   <span className="text-foreground">
                     #{saida.id}
@@ -157,7 +157,7 @@ export function SaidaDetalhesDialog({
             <div className="mb-4">
               <h3 className="font-medium text-foreground mb-3 flex items-center gap-2">
                 <Package className="h-4 w-4 text-primary" />
-                Lista de Produtos
+                Lista de produtos
               </h3>
 
               <div className="overflow-hidden rounded-md border border-border">

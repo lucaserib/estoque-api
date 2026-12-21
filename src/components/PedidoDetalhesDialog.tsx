@@ -264,7 +264,7 @@ export function PedidoDetalhesDialog({
             <div className="mb-4">
               <h3 className="font-medium text-foreground mb-3 flex items-center gap-2">
                 <Package className="h-4 w-4 text-primary" />
-                Lista de Produtos
+                Lista de produtos
               </h3>
 
               <div className="overflow-hidden rounded-md border border-border">
@@ -316,7 +316,7 @@ export function PedidoDetalhesDialog({
 
                     <DataTableRow className="bg-muted font-medium hover:bg-muted">
                       <DataTableCell colSpan={4} className="pl-4 text-right text-foreground">
-                        Total do Pedido:
+                        Total do pedido:
                       </DataTableCell>
                       <DataTableCell numeric className="pr-4 font-bold text-success-text">
                         {formatBRL(valorTotal)}

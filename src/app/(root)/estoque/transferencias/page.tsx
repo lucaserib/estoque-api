@@ -248,7 +248,7 @@ const TransferenciasPage = () => {
   return (
     <div className="mx-auto w-full max-w-7xl space-y-6">
       <PageHeader
-        title="Transferência de Estoque"
+        title="Transferência de estoque"
         subtitle="Transfira produtos entre armazéns de forma simples e segura"
         actions={
           <Button
@@ -256,7 +256,7 @@ const TransferenciasPage = () => {
             className="gap-2"
           >
             <ArrowLeftRight className="h-4 w-4" />
-            Nova Transferência
+            Nova transferência
           </Button>
         }
       />
@@ -265,7 +265,7 @@ const TransferenciasPage = () => {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Package className="h-5 w-5" />
-            Histórico de Transferências
+            Histórico de transferências
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -351,13 +351,13 @@ const TransferenciasPage = () => {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <ArrowLeftRight className="h-5 w-5" />
-              Nova Transferência de Estoque
+              Nova transferência de estoque
             </DialogTitle>
           </DialogHeader>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 py-4">
             <div>
-              <label className="text-sm font-medium mb-2 block">Armazém de Origem</label>
+              <label className="text-sm font-medium mb-2 block">Armazém de origem</label>
               <Select value={armazemOrigemId} onValueChange={setArmazemOrigemId}>
                 <SelectTrigger>
                   <SelectValue placeholder="Selecione o armazém de origem" />
@@ -373,7 +373,7 @@ const TransferenciasPage = () => {
             </div>
 
             <div>
-              <label className="text-sm font-medium mb-2 block">Armazém de Destino</label>
+              <label className="text-sm font-medium mb-2 block">Armazém de destino</label>
               <Select value={armazemDestinoId} onValueChange={setArmazemDestinoId}>
                 <SelectTrigger>
                   <SelectValue placeholder="Selecione o armazém de destino" />
@@ -513,7 +513,7 @@ const TransferenciasPage = () => {
 
               {selectedItens.length > 0 && (
                 <div className="bg-info/10 p-4 rounded-md">
-                  <h4 className="font-medium mb-2">Resumo da Transferência</h4>
+                  <h4 className="font-medium mb-2">Resumo da transferência</h4>
                   <div className="space-y-1 text-sm">
                     {selectedItens.map((item) => (
                       <div key={item.produtoId} className="flex justify-between">
@@ -558,7 +558,7 @@ const TransferenciasPage = () => {
               ) : (
                 <>
                   <Send className="mr-2 h-4 w-4" />
-                  Realizar Transferência
+                  Realizar transferência
                 </>
               )}
             </Button>

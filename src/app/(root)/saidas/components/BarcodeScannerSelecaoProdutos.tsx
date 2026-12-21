@@ -573,7 +573,7 @@ export default function BarcodeScannerSelecaoProdutos({
         <div className="flex items-center justify-between">
           <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
             <Scan className="h-5 w-5 text-primary" />
-            Leitura de Código de Barras
+            Leitura de código de barras
           </h3>
           <Button
             variant="outline"
@@ -582,7 +582,7 @@ export default function BarcodeScannerSelecaoProdutos({
             className="flex items-center gap-1.5 h-8"
           >
             <ArrowLeft className="h-4 w-4" />
-            Voltar para Modo Manual
+            Voltar para modo manual
           </Button>
         </div>
         <p className="text-sm text-muted-foreground">
@@ -595,7 +595,7 @@ export default function BarcodeScannerSelecaoProdutos({
         <BarcodeReader
           onScan={handleScan}
           continuousMode={true}
-          scanButtonLabel="Iniciar Câmera"
+          scanButtonLabel="Iniciar câmera"
           placeholder="Escaneie ou digite o código de barras"
           validateBarcode={validarCodigoBarras}
           allowManualInput={true}
@@ -673,7 +673,7 @@ export default function BarcodeScannerSelecaoProdutos({
         <div>
           <h3 className="text-lg font-semibold text-foreground mb-3 flex items-center gap-2">
             <Package className="h-5 w-5 text-primary" />
-            Produtos Selecionados ({totalEscaneado} itens)
+            Produtos selecionados ({totalEscaneado} itens)
           </h3>
 
           <div className="border border-border rounded-lg overflow-hidden">
@@ -745,7 +745,7 @@ export default function BarcodeScannerSelecaoProdutos({
           <div className="flex justify-between items-center mb-2">
             <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
               <History className="h-5 w-5 text-primary" />
-              Histórico de Leituras
+              Histórico de leituras
             </h3>
             <Button
               variant="ghost"
@@ -753,7 +753,7 @@ export default function BarcodeScannerSelecaoProdutos({
               onClick={limparHistorico}
               className="text-muted-foreground hover:text-foreground"
             >
-              Limpar Histórico
+              Limpar histórico
             </Button>
           </div>
 

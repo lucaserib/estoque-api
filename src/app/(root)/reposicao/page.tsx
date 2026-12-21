@@ -213,7 +213,7 @@ const ReposicaoPage = () => {
               ) : (
                 <>
                   <Search className="h-4 w-4" />
-                  Verificar Estoque
+                  Verificar estoque
                 </>
               )}
             </Button>
@@ -226,7 +226,7 @@ const ReposicaoPage = () => {
         <AlertDescription className="text-sm text-info">
           <strong>Importante:</strong> Esta análise considera as configurações
           de reposição de cada produto. Para ajustar os parâmetros, acesse a
-          página de Produtos e clique em "Ver Reposição" no produto desejado.
+          página de Produtos e clique em "Ver reposição" no produto desejado.
         </AlertDescription>
       </Alert>
 
@@ -297,7 +297,7 @@ const ReposicaoPage = () => {
                 </h3>
                 <p className="text-sm text-muted-foreground text-center max-w-md">
                   Todos os produtos estão com estoque adequado. Clique em
-                  "Verificar Estoque" para atualizar a análise.
+                  "Verificar estoque" para atualizar a análise.
                 </p>
               </div>
             ) : (
@@ -308,13 +308,13 @@ const ReposicaoPage = () => {
                     <DataTableHead sticky>Produto</DataTableHead>
                     <DataTableHead>Tipo</DataTableHead>
                     <DataTableHead className="text-right">
-                      Estoque Local
+                      Estoque local
                     </DataTableHead>
                     <DataTableHead className="text-right">
                       Estoque Full
                     </DataTableHead>
                     <DataTableHead className="text-right">
-                      Dias Rest.
+                      Dias rest.
                     </DataTableHead>
                     <DataTableHead className="text-right">
                       Média/Dia
@@ -326,7 +326,7 @@ const ReposicaoPage = () => {
                       Comprar
                     </DataTableHead>
                     <DataTableHead className="text-right">
-                      Custo Total
+                      Custo total
                     </DataTableHead>
                     <DataTableHead className="pr-4">Ações</DataTableHead>
                   </DataTableRow>

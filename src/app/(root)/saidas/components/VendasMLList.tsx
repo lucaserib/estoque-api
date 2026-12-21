@@ -36,7 +36,7 @@ const statusConfig = {
     color: "bg-success/10 text-success-text",
   },
   ready_to_ship: {
-    label: "Pronto para Envio",
+    label: "Pronto para envio",
     color: "bg-warning/10 text-warning-text",
   },
   shipped: {
@@ -44,7 +44,7 @@ const statusConfig = {
     color: "bg-info/10 text-info",
   },
   handling: {
-    label: "Em Preparação",
+    label: "Em preparação",
     color: "bg-warning/10 text-warning-text",
   },
   confirmed: {

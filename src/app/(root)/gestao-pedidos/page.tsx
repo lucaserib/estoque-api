@@ -90,7 +90,7 @@ const GestaoPedidos = () => {
         actions={
           <Button onClick={() => setIsFormOpen(true)} className="gap-2">
             <Plus className="h-4 w-4" />
-            <span className="hidden sm:inline">Novo Pedido</span>
+            <span className="hidden sm:inline">Novo pedido</span>
           </Button>
         }
       />
@@ -104,7 +104,7 @@ const GestaoPedidos = () => {
           <CardHeader className="bg-primary/10 border-b border-primary/20">
             <div className="flex justify-between items-center">
               <CardTitle className="text-xl font-bold text-foreground">
-                Novo Pedido de Compra
+                Novo pedido de compra
               </CardTitle>
               <Button variant="outline" onClick={() => setIsFormOpen(false)}>
                 Voltar
@@ -178,6 +178,7 @@ const GestaoPedidos = () => {
                   dateRange={filter.dateRange}
                   searchTerm={filter.searchTerm}
                   onRefresh={() => setActiveTab("pendentes")}
+                  aoCriarPedido={() => setIsFormOpen(true)}
                 />
               </TabsContent>
 
@@ -187,6 +188,7 @@ const GestaoPedidos = () => {
                   dateRange={filter.dateRange}
                   searchTerm={filter.searchTerm}
                   onRefresh={() => setActiveTab("concluidos")}
+                  aoCriarPedido={() => setIsFormOpen(true)}
                 />
               </TabsContent>
             </SectionCard>

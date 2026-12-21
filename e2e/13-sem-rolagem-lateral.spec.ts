@@ -11,6 +11,7 @@ const TELAS = [
   "/anuncios",
   "/operacao",
   "/saidas",
+  "/gestao-pedidos",
 ];
 
 const TELAS_DE_ENTRADA = ["/login", "/register", "/esqueci-senha", "/planos"];
@@ -31,6 +32,14 @@ const TELAS_DO_ADMIN = [
   "/admin/equipe-ia",
   "/admin/auditoria",
 ];
+
+async function entrarNoAdmin(page: Page) {
+  await page.goto("/login");
+  await page.locator("#email").fill("e2e-admin@skubo.test");
+  await page.locator("#password").fill(E2E_SENHA);
+  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await page.waitForURL((url) => !url.pathname.startsWith("/login"), { timeout: 15_000 });
+}
 
 async function rotasQueRolam(page: Page, rotas: string[]) {
   const comRolagem: string[] = [];
@@ -57,10 +66,28 @@ test("as telas de entrada não rolam para o lado, em nenhum tamanho de tela", as
 
 test("as telas do admin não rolam para o lado, em nenhum tamanho de tela", async ({ page }) => {
   test.setTimeout(120_000);
-  await page.goto("/login");
-  await page.locator("#email").fill("e2e-admin@skubo.test");
-  await page.locator("#password").fill(E2E_SENHA);
-  await page.getByRole("button", { name: "Entrar", exact: true }).click();
-  await page.waitForURL((url) => !url.pathname.startsWith("/login"), { timeout: 15_000 });
+  await entrarNoAdmin(page);
   expect(await rotasQueRolam(page, TELAS_DO_ADMIN)).toEqual([]);
+});
+
+test.describe("em 768 de largura, com o menu lateral aberto", () => {
+  test.use({ viewport: { width: 768, height: 1024 } });
+  test.beforeEach(() => {
+    test.skip(test.info().project.name !== "desktop-1440x900", "Um projeto basta para a largura de 768");
+  });
+
+  test("nenhuma tela principal rola para o lado", async ({ page }) => {
+    await login(page);
+    expect(await rotasQueRolam(page, TELAS)).toEqual([]);
+  });
+
+  test("as telas de entrada não rolam para o lado", async ({ page }) => {
+    expect(await rotasQueRolam(page, TELAS_DE_ENTRADA)).toEqual([]);
+  });
+
+  test("as telas do admin não rolam para o lado", async ({ page }) => {
+    test.setTimeout(120_000);
+    await entrarNoAdmin(page);
+    expect(await rotasQueRolam(page, TELAS_DO_ADMIN)).toEqual([]);
+  });
 });

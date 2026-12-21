@@ -599,7 +599,7 @@ const BarcodeReader = ({
           <div className="flex justify-between items-center mb-2">
             <h3 className="text-sm font-medium flex items-center gap-2">
               <Package className="h-4 w-4 text-muted-foreground" />
-              Scanned Items ({scannedItems.length})
+              Scanned items ({scannedItems.length})
             </h3>
             <Button
               variant="outline"
@@ -607,7 +607,7 @@ const BarcodeReader = ({
               onClick={clearScannedItems}
               className="h-7 text-xs"
             >
-              Clear All
+              Clear all
             </Button>
           </div>
           <div className="space-y-2 max-h-32 overflow-y-auto">

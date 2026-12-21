@@ -91,7 +91,7 @@ function CartaoProblema({ item }: { item: ItemDiagnostico }) {
   const Icone = ICONE_AREA[item.area];
   const gravidade = ROTULO_GRAVIDADE[item.gravidade];
   return (
-    <li className="card-hover flex flex-col gap-3 rounded-card border border-border/80 bg-card p-4 shadow-card sm:flex-row sm:items-center sm:gap-4">
+    <li className="card-hover flex flex-col gap-3 rounded-card border border-border/80 bg-card p-4 shadow-card xl:flex-row xl:items-center xl:gap-4">
       <span
         className={cn(
           "flex h-10 w-10 shrink-0 items-center justify-center rounded-lg",
@@ -124,7 +124,7 @@ function CartaoProblema({ item }: { item: ItemDiagnostico }) {
           <p className="mt-1 text-xs font-medium text-foreground">Valor envolvido: {formatBRL(item.valorEmRisco)}</p>
         )}
       </div>
-      <div className="flex shrink-0 flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2 xl:shrink-0">
         {KUBO_POR_ITEM[item.id] && <BotaoResolverComKubo perguntaChave={KUBO_POR_ITEM[item.id]} variant="ghost" className="text-primary hover:bg-primary/10 hover:text-primary" />}
         <BotaoDelegar item={item} />
         {iaVisivel && (

@@ -324,7 +324,7 @@ const PedidosPendentes = () => {
     <div className="rounded-card border border-border bg-card p-5 shadow-card">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-display text-lg font-semibold text-foreground">
-          Pedidos Pendentes ({filteredPedidos.length})
+          Pedidos pendentes ({filteredPedidos.length})
         </h2>
         <Button
           onClick={refreshData}
@@ -642,7 +642,7 @@ const PedidosPendentes = () => {
                 </>
               ) : (
                 <>
-                  <Check className="h-4 w-4 mr-2" /> Confirmar Recebimento
+                  <Check className="h-4 w-4 mr-2" /> Confirmar recebimento
                 </>
               )}
             </Button>

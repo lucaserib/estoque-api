@@ -289,7 +289,7 @@ export const ProdutoTableRow = memo<ProdutoTableRowProps>(
               size="sm"
               onClick={() => onViewReplenishment(produto)}
               className={actionButtonClass}
-              title="Sugestão de Reposição"
+              title="Sugestão de reposição"
             >
               <TrendingUp className="w-4 h-4" />
             </Button>

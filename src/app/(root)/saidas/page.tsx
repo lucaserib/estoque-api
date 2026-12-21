@@ -194,9 +194,9 @@ const SaidasPage = () => {
         title="Saídas"
         subtitle="Gerencie todas as saídas de produtos: manuais e vendas do Mercado Livre."
         actions={
-          <Button onClick={() => setShowCreateModal(true)} className="gap-2" aria-label="Nova Saída Manual">
+          <Button onClick={() => setShowCreateModal(true)} className="gap-2" aria-label="Nova saída manual">
             <PlusCircle className="h-4 w-4" />
-            <span className="hidden sm:inline">Nova Saída Manual</span>
+            <span className="hidden sm:inline">Nova saída manual</span>
           </Button>
         }
       />
@@ -269,7 +269,7 @@ const SaidasPage = () => {
                         className="flex items-center cursor-pointer"
                       >
                         <BarChart3 className="mr-2 h-4 w-4" />
-                        <span>Análise Completa de Vendas</span>
+                        <span>Análise completa de vendas</span>
                         <ExternalLink className="ml-auto h-3 w-3 opacity-50" />
                       </Link>
                     </DropdownMenuItem>
@@ -286,7 +286,7 @@ const SaidasPage = () => {
               <TabsList className="grid grid-cols-2 gap-2">
                 <TabsTrigger value="manual" className="flex items-center gap-2">
                   <Package className="h-4 w-4" />
-                  <span className="hidden sm:inline">Saídas Manuais</span>
+                  <span className="hidden sm:inline">Saídas manuais</span>
                   <span className="sm:hidden">Manual</span>
                 </TabsTrigger>
                 <TabsTrigger value="mercadolivre" className="flex items-center gap-2">

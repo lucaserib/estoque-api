@@ -228,7 +228,7 @@ export function PedidoConfirmDialog({
             <div className="flex items-center justify-between">
               <DialogTitle className="text-xl font-bold flex items-center gap-2 text-foreground">
                 <CheckCircle2 className="h-5 w-5 text-success-text" />
-                Confirmar Recebimento - Pedido #{pedido.id}
+                Confirmar recebimento - Pedido #{pedido.id}
               </DialogTitle>
 
               <Button
@@ -258,14 +258,14 @@ export function PedidoConfirmDialog({
                   className="flex items-center gap-1.5"
                 >
                   <Package className="h-4 w-4" />
-                  Conferência Manual
+                  Conferência manual
                 </TabsTrigger>
                 <TabsTrigger
                   value="barcode"
                   className="flex items-center gap-1.5"
                 >
                   <Barcode className="h-4 w-4" />
-                  Código de Barras
+                  Código de barras
                 </TabsTrigger>
               </TabsList>
             </Tabs>
@@ -350,7 +350,7 @@ export function PedidoConfirmDialog({
                 <div className="flex items-center justify-between mb-3 mt-6">
                   <h3 className="font-medium text-foreground flex items-center gap-2">
                     <Package className="h-4 w-4 text-primary" />
-                    Produtos Recebidos
+                    Produtos recebidos
                   </h3>
 
                   {hasMenorQuantidade() && (
@@ -369,13 +369,13 @@ export function PedidoConfirmDialog({
                       <DataTableRow>
                         <DataTableHead className="pl-4">Produto</DataTableHead>
                         <DataTableHead className="text-center w-24">
-                          Qtd. Pedida
+                          Qtd. pedida
                         </DataTableHead>
                         <DataTableHead className="text-center w-28">
-                          Qtd. Recebida
+                          Qtd. recebida
                         </DataTableHead>
                         <DataTableHead className="text-right w-32">
-                          Custo Unit.
+                          Custo unit.
                         </DataTableHead>
                         <DataTableHead className="text-right w-24">
                           Mult.
@@ -515,7 +515,7 @@ export function PedidoConfirmDialog({
                           colSpan={5}
                           className="pl-4 text-right text-foreground font-semibold"
                         >
-                          Total do Pedido:
+                          Total do pedido:
                         </DataTableCell>
                         <DataTableCell numeric className="pr-4 font-bold text-success-text">
                           {formatBRL(calcularValorTotal())}
@@ -556,7 +556,7 @@ export function PedidoConfirmDialog({
               ) : (
                 <>
                   <CheckCircle2 className="h-4 w-4" />
-                  Confirmar Recebimento
+                  Confirmar recebimento
                 </>
               )}
             </Button>

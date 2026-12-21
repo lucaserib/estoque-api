@@ -123,7 +123,7 @@ export function ProdutoEstoqueDialog({
             <div>
               <h3 className="text-lg font-semibold mb-3 flex items-center gap-2">
                 <Warehouse className="h-5 w-5 text-primary" />
-                Estoque por Armazém
+                Estoque por armazém
               </h3>
 
               {isLoading ? (
@@ -152,7 +152,7 @@ export function ProdutoEstoqueDialog({
                           Quantidade
                         </TableHead>
                         <TableHead className="font-medium text-center">
-                          Est. Segurança
+                          Est. segurança
                         </TableHead>
                         <TableHead className="font-medium">Status</TableHead>
                       </TableRow>

@@ -491,7 +491,7 @@ const NovoPedidoForm = ({ onSuccess }: NovoPedidoFormProps) => {
         />
 
         <div className="border rounded-md p-4 bg-muted/30">
-          <h3 className="text-lg font-semibold mb-4">Adicionar Produtos</h3>
+          <h3 className="text-lg font-semibold mb-4">Adicionar produtos</h3>
 
           {!form.getValues("fornecedorId") ? (
             <div className="text-center p-4 text-muted-foreground">
@@ -645,7 +645,7 @@ const NovoPedidoForm = ({ onSuccess }: NovoPedidoFormProps) => {
                             Quantidade
                           </TableHead>
                           <TableHead className="w-28 text-right">
-                            Preço Unit.
+                            Preço unit.
                           </TableHead>
                           <TableHead className="w-28 text-right">
                             Subtotal
@@ -717,7 +717,7 @@ const NovoPedidoForm = ({ onSuccess }: NovoPedidoFormProps) => {
                             colSpan={3}
                             className="text-right font-semibold"
                           >
-                            Valor Total:
+                            Valor total:
                           </TableCell>
                           <TableCell className="text-right font-bold">
                             {formatBRL(calculateTotal())}
@@ -748,7 +748,7 @@ const NovoPedidoForm = ({ onSuccess }: NovoPedidoFormProps) => {
                 Processando...
               </>
             ) : (
-              "Criar Pedido"
+              "Criar pedido"
             )}
           </Button>
         </div>

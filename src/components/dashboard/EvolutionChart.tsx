@@ -190,7 +190,7 @@ const EvolutionChart = ({ data, bare = false, metric: controlledMetric }: Evolut
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
         <CardTitle className="flex items-center gap-2 text-base">
           <TrendingUp className="h-4 w-4 text-muted-foreground" />
-          Evolução de Vendas
+          Evolução de vendas
         </CardTitle>
         <EvolutionChartTabs value={metric} onChange={setInternalMetric} />
       </CardHeader>

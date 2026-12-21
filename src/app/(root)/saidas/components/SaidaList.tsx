@@ -128,7 +128,7 @@ export function SaidaList({ saidas }: SaidaListProps) {
         return;
       }
 
-      const sheetName = "Detalhes Todas as Saídas";
+      const sheetName = "Detalhes todas as saídas";
 
       const fileName = `saidas_detalhes_completos_${saidas.length}`;
 
@@ -301,7 +301,7 @@ export function SaidaList({ saidas }: SaidaListProps) {
         });
       }
 
-      const sheetName = "Detalhes da Saída";
+      const sheetName = "Detalhes da saída";
 
       const fileDate = format(new Date(saida.data), "dd-MM-yyyy");
       const fileName = `saida_detalhes_${fileDate}`;
@@ -376,7 +376,7 @@ export function SaidaList({ saidas }: SaidaListProps) {
           )}
           <ExportButton
             onClick={handleExportAllSaidas}
-            label="Exportar Todas"
+            label="Exportar todas"
           />
         </div>
       </div>

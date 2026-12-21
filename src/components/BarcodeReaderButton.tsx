@@ -30,8 +30,8 @@ interface BarcodeReaderButtonProps {
 
 const BarcodeReaderButton = ({
   onScan,
-  buttonLabel = "Ler Código de Barras",
-  dialogTitle = "Scanner de Código de Barras",
+  buttonLabel = "Ler código de barras",
+  dialogTitle = "Scanner de código de barras",
   buttonVariant = "default",
   size = "default",
   className = "",
@@ -98,7 +98,7 @@ const BarcodeReaderButton = ({
             ) : (
               <BarcodeReader
                 onScan={handleBarcodeScan}
-                scanButtonLabel="Iniciar Scanner"
+                scanButtonLabel="Iniciar scanner"
                 validateBarcode={validateBarcode}
                 continuousMode={false}
               />

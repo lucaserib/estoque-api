@@ -318,7 +318,7 @@ export function ProdutoFornecedorDialog({
             <div>
               <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
                 <Truck className="h-5 w-5 text-primary" />
-                Fornecedores Vinculados
+                Fornecedores vinculados
               </h3>
 
               {isLoading ? (
@@ -464,7 +464,7 @@ export function ProdutoFornecedorDialog({
             <div className="bg-background p-4 rounded-lg border border-border">
               <h3 className="text-md font-semibold mb-4 flex items-center gap-2">
                 <Plus className="h-4 w-4 text-primary" />
-                Vincular Novo Fornecedor
+                Vincular novo fornecedor
               </h3>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
@@ -543,7 +543,7 @@ export function ProdutoFornecedorDialog({
                 ) : (
                   <>
                     <Plus className="h-4 w-4" />
-                    Vincular Fornecedor
+                    Vincular fornecedor
                   </>
                 )}
               </Button>

@@ -222,7 +222,7 @@ function MercadoLivreProdutosContent() {
 
       console.log(
         `✅ ${data.products?.length || 0} produtos carregados. Ordenação: ${
-          sortBy === "sales" ? "Mais Vendidos" : sortBy
+          sortBy === "sales" ? "Mais vendidos" : sortBy
         }`
       );
     } catch (error) {

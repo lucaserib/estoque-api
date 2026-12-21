@@ -46,7 +46,7 @@ export function EstoqueDeleteDialog({
         <AlertDialogHeader>
           <div className="flex items-center gap-2 text-destructive-text">
             <AlertTriangle className="h-5 w-5" />
-            <AlertDialogTitle>Excluir Estoque</AlertDialogTitle>
+            <AlertDialogTitle>Excluir estoque</AlertDialogTitle>
           </div>
           <AlertDialogDescription className="pt-3">
             Tem certeza que deseja excluir o estoque do produto{" "}

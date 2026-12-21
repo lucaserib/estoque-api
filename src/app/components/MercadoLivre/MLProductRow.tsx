@@ -109,7 +109,7 @@ export default function MLProductRow({
       under_review: {
         variant: "outline",
         color: "bg-info/10 text-info",
-        text: "Em Análise",
+        text: "Em análise",
       },
     };
 

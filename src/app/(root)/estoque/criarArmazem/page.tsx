@@ -86,11 +86,11 @@ const CriarArmazem = () => {
 
   return (
     <div className="mx-auto max-w-md space-y-5">
-      <PageHeader title="Criar Armazém" />
+      <PageHeader title="Criar armazém" />
       <div className="rounded-card border border-border bg-card p-6 shadow-card">
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="nome">Nome do Armazém</Label>
+            <Label htmlFor="nome">Nome do armazém</Label>
             <Input type="text" id="nome" name="nome" value={nome} onChange={(e) => setNome(e.target.value)} />
           </div>
           {message && (
@@ -99,13 +99,13 @@ const CriarArmazem = () => {
             </p>
           )}
           <Button type="submit" className="w-full">
-            Criar Armazém
+            Criar armazém
           </Button>
         </form>
       </div>
 
       <section className="space-y-3">
-        <h2 className="font-display text-base font-semibold text-foreground">Armazéns Criados</h2>
+        <h2 className="font-display text-base font-semibold text-foreground">Armazéns criados</h2>
         <ul className="space-y-2">
           {armazens.map((armazem) => (
             <li key={armazem.id} className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card p-3">

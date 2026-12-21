@@ -225,7 +225,7 @@ const BarcodeScannerConferencia = ({
           <div className="flex items-center gap-2">
             <QrCode className="h-5 w-5 text-primary" />
             <h3 className="font-medium text-primary">
-              Modo de Conferência por Código de Barras
+              Modo de conferência por código de barras
             </h3>
             <Badge className="bg-success/10 text-success-text ml-2">
               {calcularTotalContado()} itens contados
@@ -240,7 +240,7 @@ const BarcodeScannerConferencia = ({
               disabled={calcularTotalContado() === 0}
             >
               <RefreshCw className="h-4 w-4" />
-              <span>Zerar Contagem</span>
+              <span>Zerar contagem</span>
               {calcularTotalContado() > 0 && (
                 <Badge
                   variant="secondary"
@@ -257,7 +257,7 @@ const BarcodeScannerConferencia = ({
               className="flex items-center gap-1.5"
             >
               <ArrowLeft className="h-4 w-4" />
-              Voltar ao Modo Manual
+              Voltar ao modo manual
             </Button>
           </div>
         </div>
@@ -307,7 +307,7 @@ const BarcodeScannerConferencia = ({
       <BarcodeReader
         onScan={handleScan}
         placeholder="Escaneie ou digite o código EAN-13"
-        scanButtonLabel="Iniciar Câmera"
+        scanButtonLabel="Iniciar câmera"
         continuousMode={true}
         validateBarcode={validarCodigoBarras}
       />
@@ -317,7 +317,7 @@ const BarcodeScannerConferencia = ({
           <div className="flex items-center justify-between">
             <h3 className="font-medium flex items-center gap-2">
               <Barcode className="h-4 w-4 text-primary" />
-              Produtos do Pedido
+              Produtos do pedido
             </h3>
             <Badge
               variant="outline"
@@ -435,7 +435,7 @@ const BarcodeScannerConferencia = ({
           <div className="bg-warning/20 px-4 py-3 border-b border-warning/30 flex justify-between items-center">
             <h3 className="font-medium flex items-center gap-2 text-warning-text">
               <AlertCircle className="h-4 w-4 text-warning-text" />
-              Produtos Não Encontrados no Pedido
+              Produtos não encontrados no pedido
             </h3>
             <Button
               variant="outline"
@@ -478,7 +478,7 @@ const BarcodeScannerConferencia = ({
           <div className="bg-background px-4 py-3 border-b border-border flex justify-between items-center">
             <h3 className="font-medium flex items-center gap-2">
               <Package className="h-4 w-4 text-primary" />
-              Histórico de Leituras
+              Histórico de leituras
             </h3>
             <Button
               variant="outline"

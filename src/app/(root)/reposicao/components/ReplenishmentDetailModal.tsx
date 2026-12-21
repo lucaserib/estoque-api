@@ -250,7 +250,7 @@ export function ReplenishmentDetailModal({
               <div>
                 <DialogTitle className="flex items-center gap-2 text-xl font-bold text-foreground">
                   <Package className="h-5 w-5 text-primary" />
-                  Análise Detalhada de Reposição
+                  Análise detalhada de reposição
                 </DialogTitle>
                 <DialogDescription className="text-muted-foreground mt-2">
                   {produto && (
@@ -300,7 +300,7 @@ export function ReplenishmentDetailModal({
                     <Card>
                       <CardHeader className="pb-3">
                         <CardTitle className="text-sm font-medium text-muted-foreground">
-                          Estoque Local
+                          Estoque local
                         </CardTitle>
                       </CardHeader>
                       <CardContent>
@@ -344,7 +344,7 @@ export function ReplenishmentDetailModal({
                     <Card>
                       <CardHeader className="pb-3">
                         <CardTitle className="text-sm font-medium text-muted-foreground">
-                          Média Diária
+                          Média diária
                         </CardTitle>
                       </CardHeader>
                       <CardContent>
@@ -366,7 +366,7 @@ export function ReplenishmentDetailModal({
                       <CardHeader>
                         <CardTitle className="flex items-center gap-2 text-lg">
                           <AlertCircle className="h-5 w-5 text-primary" />
-                          Ações Recomendadas
+                          Ações recomendadas
                         </CardTitle>
                       </CardHeader>
                       <CardContent className="space-y-3">
@@ -453,7 +453,7 @@ export function ReplenishmentDetailModal({
                                 toast.info("Funcionalidade em desenvolvimento");
                               }}
                             >
-                              {acao.tipo === "transferir_full" ? "Transferir" : "Gerar Pedido"}
+                              {acao.tipo === "transferir_full" ? "Transferir" : "Gerar pedido"}
                             </Button>
                           </div>
                         ))}
@@ -476,7 +476,7 @@ export function ReplenishmentDetailModal({
                         <CardContent className="pt-4 space-y-3">
                           <div className="grid grid-cols-2 gap-2 text-sm">
                             <div>
-                              <p className="text-muted-foreground">Ponto Reposição:</p>
+                              <p className="text-muted-foreground">Ponto reposição:</p>
                               <p className="font-bold text-info">
                                 {sugestao.reposicaoFull.pontoReposicao} un
                               </p>
@@ -502,7 +502,7 @@ export function ReplenishmentDetailModal({
                         <CardTitle className="flex items-center justify-between text-sm">
                           <span className="flex items-center gap-2">
                             <ShoppingCart className="h-4 w-4 text-warning-text" />
-                            Reposição Local
+                            Reposição local
                           </span>
                           {getStatusBadge(sugestao.reposicaoLocal.status)}
                         </CardTitle>
@@ -510,7 +510,7 @@ export function ReplenishmentDetailModal({
                       <CardContent className="pt-4 space-y-3">
                         <div className="grid grid-cols-2 gap-2 text-sm">
                           <div>
-                            <p className="text-muted-foreground">Ponto Reposição:</p>
+                            <p className="text-muted-foreground">Ponto reposição:</p>
                             <p className="font-bold text-warning-text">
                               {sugestao.reposicaoLocal.pontoReposicao} un
                             </p>
@@ -543,7 +543,7 @@ export function ReplenishmentDetailModal({
                 <CardHeader>
                   <CardTitle className="text-base flex items-center gap-2">
                     <Calendar className="h-5 w-5 text-primary" />
-                    Período de Análise de Vendas
+                    Período de análise de vendas
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
@@ -692,13 +692,13 @@ export function ReplenishmentDetailModal({
                           <p className="font-semibold">{produto.sku}</p>
                         </div>
                         <div>
-                          <p className="text-muted-foreground">Custo Médio:</p>
+                          <p className="text-muted-foreground">Custo médio:</p>
                           <p className="font-semibold text-success-text">
                             {formatCurrency(produto.custoMedio)}
                           </p>
                         </div>
                         <div>
-                          <p className="text-muted-foreground">Estoque Total:</p>
+                          <p className="text-muted-foreground">Estoque total:</p>
                           <p className="font-semibold">
                             {produto.estoques.reduce((sum, e) => sum + e.quantidade, 0)} un
                           </p>
@@ -745,7 +745,7 @@ export function ReplenishmentDetailModal({
               ) : (
                 <>
                   <Save className="h-4 w-4 mr-2" />
-                  Salvar Configuração
+                  Salvar configuração
                 </>
               )}
             </Button>

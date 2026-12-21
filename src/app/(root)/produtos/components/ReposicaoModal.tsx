@@ -205,7 +205,7 @@ export function ReposicaoModal({
           <DialogHeader className="p-6 pb-4">
             <DialogTitle className="flex items-center gap-2 text-xl font-bold text-foreground">
               <TrendingUp className="h-5 w-5 text-primary" />
-              Sugestão de Reposição
+              Sugestão de reposição
             </DialogTitle>
             <DialogDescription className="text-muted-foreground mt-2">
               <span className="font-semibold text-foreground">
@@ -220,7 +220,7 @@ export function ReposicaoModal({
         <div className="space-y-6 p-6">
           <div className="space-y-4">
             <h3 className="font-semibold text-sm text-foreground">
-              Parâmetros de Reposição
+              Parâmetros de reposição
             </h3>
 
             <div className="bg-primary/10 p-4 rounded-lg border-2 border-primary/30">
@@ -228,7 +228,7 @@ export function ReposicaoModal({
                 htmlFor="analysisPeriodDays"
                 className="text-sm font-semibold text-primary mb-2 block"
               >
-                Período de Análise de Vendas
+                Período de análise de vendas
               </Label>
               <div className="grid grid-cols-3 gap-2">
                 <button
@@ -355,7 +355,7 @@ export function ReposicaoModal({
             <div className="space-y-5">
               <div className="flex items-center justify-between">
                 <h3 className="font-semibold text-sm text-foreground">
-                  Análise Inteligente
+                  Análise inteligente
                 </h3>
                 {getStatusBadge(sugestao.statusGeral)}
               </div>
@@ -363,7 +363,7 @@ export function ReposicaoModal({
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                 <div className="bg-background p-3 rounded-lg border border-border">
                   <p className="text-xs text-muted-foreground mb-1">
-                    Estoque Local
+                    Estoque local
                   </p>
                   <p className="text-2xl font-bold text-foreground">
                     {sugestao.estoqueLocal}
@@ -413,7 +413,7 @@ export function ReposicaoModal({
                 </div>
                 <div className="bg-background p-4 rounded-lg border border-border">
                   <p className="text-sm font-medium text-muted-foreground mb-2">
-                    Média Diária
+                    Média diária
                   </p>
                   <p className="text-3xl font-bold text-primary">
                     {sugestao.mediaDiaria.toFixed(2)}
@@ -441,7 +441,7 @@ export function ReposicaoModal({
                     <div className="grid grid-cols-3 gap-3">
                       <div>
                         <p className="text-xs text-info mb-1">
-                          Dias Restantes
+                          Dias restantes
                         </p>
                         <p className="text-xl font-bold text-info">
                           {sugestao.reposicaoFull.diasRestantes > 999
@@ -451,7 +451,7 @@ export function ReposicaoModal({
                       </div>
                       <div>
                         <p className="text-xs text-info mb-1">
-                          Ponto de Reposição
+                          Ponto de reposição
                         </p>
                         <p className="text-xl font-bold text-info">
                           {sugestao.reposicaoFull.pontoReposicao}
@@ -505,7 +505,7 @@ export function ReposicaoModal({
                               }
                             >
                               <Truck className="h-4 w-4" />
-                              Transferir Agora
+                              Transferir agora
                             </Button>
                           )}
                         </div>
@@ -538,7 +538,7 @@ export function ReposicaoModal({
                   <div className="grid grid-cols-3 gap-3">
                     <div>
                       <p className="text-xs text-warning-text mb-1">
-                        Dias Restantes
+                        Dias restantes
                       </p>
                       <p className="text-xl font-bold text-warning-text">
                         {sugestao.reposicaoLocal.diasRestantes > 999
@@ -548,7 +548,7 @@ export function ReposicaoModal({
                     </div>
                     <div>
                       <p className="text-xs text-warning-text mb-1">
-                        Ponto de Reposição
+                        Ponto de reposição
                       </p>
                       <p className="text-xl font-bold text-warning-text">
                         {sugestao.reposicaoLocal.pontoReposicao}
@@ -603,7 +603,7 @@ export function ReposicaoModal({
                           }
                         >
                           <ShoppingCart className="h-4 w-4" />
-                          Gerar Pedido
+                          Gerar pedido
                         </Button>
                       </div>
                     </div>
@@ -624,7 +624,7 @@ export function ReposicaoModal({
                   <div className="mt-5 border-t-2 border-border pt-5">
                     <h3 className="font-semibold text-sm text-foreground mb-3 flex items-center gap-2">
                       <TrendingUp className="h-4 w-4 text-primary" />
-                      Plano de Ação Recomendado
+                      Plano de ação recomendado
                     </h3>
                     <div className="space-y-2">
                       {sugestao.acoesPrioritarias.map((acao, index) => (
@@ -712,7 +712,7 @@ export function ReposicaoModal({
                           >
                             {acao.tipo === "transferir_full"
                               ? "Transferir"
-                              : "Gerar Pedido"}
+                              : "Gerar pedido"}
                           </Button>
                         </div>
                       ))}
@@ -734,7 +734,7 @@ export function ReposicaoModal({
             <div className="space-y-2 text-xs text-muted-foreground">
               <div>
                 <p className="font-medium text-foreground">
-                  Cálculos Base:
+                  Cálculos base:
                 </p>
                 <ul className="list-disc list-inside space-y-0.5 ml-2">
                   <li>
@@ -803,7 +803,7 @@ export function ReposicaoModal({
               ) : (
                 <>
                   <Save className="h-4 w-4 mr-2" />
-                  Salvar Configuração
+                  Salvar configuração
                 </>
               )}
             </Button>

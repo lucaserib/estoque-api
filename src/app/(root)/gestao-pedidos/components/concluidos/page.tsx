@@ -109,7 +109,7 @@ const PedidosConcluidos = () => {
     <div className="rounded-card border border-border bg-card p-5 shadow-card">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-display text-lg font-semibold text-foreground">
-          Pedidos Concluídos ({filteredPedidos.length})
+          Pedidos concluídos ({filteredPedidos.length})
         </h2>
         <Button variant="outline" size="sm" onClick={refreshData}>
           Atualizar

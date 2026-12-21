@@ -117,7 +117,7 @@ export function ProdutoEditarDialog({
             <div className="flex items-center justify-between">
               <DialogTitle className="text-xl font-bold flex items-center gap-2 text-foreground">
                 <Edit className="h-5 w-5 text-primary" />
-                Editar Produto
+                Editar produto
               </DialogTitle>
               <Button
                 variant="ghost"

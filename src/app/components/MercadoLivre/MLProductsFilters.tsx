@@ -69,11 +69,11 @@ export default function MLProductsFilters({
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="smart">Inteligente</SelectItem>
-            <SelectItem value="sales">Mais Vendidos</SelectItem>
+            <SelectItem value="sales">Mais vendidos</SelectItem>
             <SelectItem value="title">Título</SelectItem>
             <SelectItem value="price">Preço</SelectItem>
             <SelectItem value="stock">Estoque</SelectItem>
-            <SelectItem value="lastSync">Última Sincronização</SelectItem>
+            <SelectItem value="lastSync">Última sincronização</SelectItem>
           </SelectContent>
         </Select>
 
@@ -97,11 +97,11 @@ export default function MLProductsFilters({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Todos os Status</SelectItem>
+            <SelectItem value="all">Todos os status</SelectItem>
             <SelectItem value="active">Ativos</SelectItem>
             <SelectItem value="paused">Pausados</SelectItem>
             <SelectItem value="closed">Fechados</SelectItem>
-            <SelectItem value="under_review">Em Revisão</SelectItem>
+            <SelectItem value="under_review">Em revisão</SelectItem>
           </SelectContent>
         </Select>
 
@@ -110,11 +110,11 @@ export default function MLProductsFilters({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Todo Estoque</SelectItem>
-            <SelectItem value="ok">Em Estoque</SelectItem>
-            <SelectItem value="low">Estoque Baixo</SelectItem>
-            <SelectItem value="out">Sem Estoque</SelectItem>
-            <SelectItem value="unlinked">Não Vinculado</SelectItem>
+            <SelectItem value="all">Todo estoque</SelectItem>
+            <SelectItem value="ok">Em estoque</SelectItem>
+            <SelectItem value="low">Estoque baixo</SelectItem>
+            <SelectItem value="out">Sem estoque</SelectItem>
+            <SelectItem value="unlinked">Não vinculado</SelectItem>
           </SelectContent>
         </Select>
       </div>

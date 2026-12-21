@@ -91,7 +91,7 @@ export function FornecedorEditDialog({
 
           <div className="px-6 pt-6 pb-8">
             <h3 className="text-lg font-semibold leading-6 text-foreground mb-6">
-              Editar Fornecedor
+              Editar fornecedor
             </h3>
 
             <form onSubmit={handleSubmit} className="space-y-4">
@@ -109,7 +109,7 @@ export function FornecedorEditDialog({
               </div>
               <div>
                 <label className="block text-sm font-medium text-foreground">
-                  Inscrição Estadual
+                  Inscrição estadual
                 </label>
                 <Input
                   type="text"

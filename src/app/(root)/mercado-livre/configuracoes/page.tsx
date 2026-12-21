@@ -130,7 +130,7 @@ export default function MercadoLivreConfiguracoesPage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Plus className="h-5 w-5" />
-            Conectar Nova Conta
+            Conectar nova conta
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -139,7 +139,7 @@ export default function MercadoLivreConfiguracoesPage() {
           </p>
           <Button onClick={handleConnect}>
             <Store className="h-4 w-4 mr-2" />
-            Conectar Conta
+            Conectar conta
           </Button>
         </CardContent>
       </Card>
@@ -148,7 +148,7 @@ export default function MercadoLivreConfiguracoesPage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Settings className="h-5 w-5" />
-            Contas Conectadas ({accounts.length})
+            Contas conectadas ({accounts.length})
           </CardTitle>
         </CardHeader>
         <CardContent>

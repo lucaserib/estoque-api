@@ -26,7 +26,6 @@ import { PedidoRow } from "./PedidoRow";
 import { PedidoPagination } from "./PedidoPagination";
 import { PedidoDetalhesDialog } from "./PedidoDetalhesDialog";
 import { PedidoConfirmDialog } from "./PedidoConfirmDialog";
-import Link from "next/link";
 import { generateMultiplePedidosPDF } from "@/utils/pdf";
 
 interface PedidosTableProps {
@@ -34,6 +33,7 @@ interface PedidosTableProps {
   dateRange?: DateRange;
   searchTerm?: string;
   onRefresh?: () => void;
+  aoCriarPedido?: () => void;
 }
 
 const PedidosTable = ({
@@ -41,6 +41,7 @@ const PedidosTable = ({
   dateRange,
   searchTerm,
   onRefresh,
+  aoCriarPedido,
 }: PedidosTableProps) => {
   const [data, setData] = useState<Pedido[]>([]);
   const [loading, setLoading] = useState(true);
@@ -315,11 +316,11 @@ const PedidosTable = ({
               ? "Não há pedidos concluídos para o período selecionado."
               : "Não há pedidos que correspondam aos critérios selecionados."}
           </p>
-          <Link href="/gestao-pedidos/novo">
-            <Button className="mt-2">
-              <PlusCircle className="mr-2 h-4 w-4" /> Criar Novo Pedido
+          {aoCriarPedido && (
+            <Button className="mt-2" onClick={aoCriarPedido}>
+              <PlusCircle className="mr-2 h-4 w-4" /> Criar novo pedido
             </Button>
-          </Link>
+          )}
         </div>
       </div>
     );
@@ -349,7 +350,7 @@ const PedidosTable = ({
             ) : (
               <>
                 <FileDown className="mr-2 h-4 w-4" />
-                Baixar Selecionados
+                Baixar selecionados
               </>
             )}
           </Button>
@@ -383,7 +384,7 @@ const PedidosTable = ({
                 </TableHead>
                 <TableHead className="font-medium">Valor Total</TableHead>
                 <TableHead className="font-medium">
-                  {status === "pendente" ? "Data Prevista" : "Data Conclusão"}
+                  {status === "pendente" ? "Data prevista" : "Data conclusão"}
                 </TableHead>
                 <TableHead className="font-medium text-right">Ações</TableHead>
               </TableRow>

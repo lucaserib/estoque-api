@@ -379,7 +379,7 @@ const EstoquePage = () => {
   return (
     <div className="mx-auto w-full max-w-7xl space-y-6">
       <PageHeader
-        title="Gestão de Estoque"
+        title="Gestão de estoque"
         subtitle="Gerencie seu estoque por armazém e monitore níveis de produtos"
         actions={
           <Button
@@ -387,7 +387,7 @@ const EstoquePage = () => {
             className="gap-2"
           >
             <PlusCircle className="h-4 w-4" />
-            Novo Armazém
+            Novo armazém
           </Button>
         }
       />
@@ -420,7 +420,7 @@ const EstoquePage = () => {
             <div className="flex items-center gap-2">
               <LucideLoaderCircle className="h-6 w-6 animate-spin text-primary" />
               <span className="text-muted-foreground">
-                Carregando Armazéns...
+                Carregando armazéns...
               </span>
             </div>
           </div>
@@ -439,7 +439,7 @@ const EstoquePage = () => {
               onClick={() => setIsNewWarehouseOpen(true)}
             >
               <PlusCircle className="h-4 w-4 mr-2" />
-              Criar Armazém
+              Criar armazém
             </Button>
           </CardContent>
         </Card>
@@ -538,7 +538,7 @@ const EstoquePage = () => {
                                   Quantidade
                                 </DataTableHead>
                                 <DataTableHead className="text-center">
-                                  Est. Segurança
+                                  Est. segurança
                                 </DataTableHead>
                                 <DataTableHead className="text-center">
                                   Status
@@ -661,7 +661,7 @@ const EstoquePage = () => {
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
         <DialogContent className="sm:max-w-md bg-card border border-border">
           <DialogHeader>
-            <DialogTitle>Atualizar Estoque de Segurança</DialogTitle>
+            <DialogTitle>Atualizar estoque de segurança</DialogTitle>
           </DialogHeader>
           {produtoEmEdicao && (
             <div className="space-y-4 py-2">
@@ -697,7 +697,7 @@ const EstoquePage = () => {
                   htmlFor="estoqueSeguranca"
                   className="text-sm font-medium"
                 >
-                  Estoque de Segurança
+                  Estoque de segurança
                 </label>
 
                 <div className="space-y-3">
@@ -777,7 +777,7 @@ const EstoquePage = () => {
                             ) : (
                               <>
                                 <CalculatorIcon className="h-3.5 w-3.5 mr-2" />
-                                Calcular Estoque de Segurança
+                                Calcular estoque de segurança
                               </>
                             )}
                           </Button>
@@ -839,12 +839,12 @@ const EstoquePage = () => {
       <Dialog open={isNewWarehouseOpen} onOpenChange={setIsNewWarehouseOpen}>
         <DialogContent className="sm:max-w-md bg-card border border-border">
           <DialogHeader>
-            <DialogTitle>Novo Armazém</DialogTitle>
+            <DialogTitle>Novo armazém</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div className="space-y-2">
               <label htmlFor="nomeArmazem" className="text-sm font-medium">
-                Nome do Armazém
+                Nome do armazém
               </label>
               <Input
                 id="nomeArmazem"
@@ -871,7 +871,7 @@ const EstoquePage = () => {
                   Criando...
                 </>
               ) : (
-                "Criar Armazém"
+                "Criar armazém"
               )}
             </Button>
           </DialogFooter>

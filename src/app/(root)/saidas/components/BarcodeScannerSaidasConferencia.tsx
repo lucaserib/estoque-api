@@ -284,7 +284,7 @@ const BarcodeScannerSaidasConferencia = ({
           <div className="flex items-center gap-2">
             <QrCode className="h-5 w-5 text-primary" />
             <h3 className="font-medium text-primary">
-              Conferência de Saída por Código de Barras
+              Conferência de saída por código de barras
             </h3>
             <Badge className="bg-primary/10 text-primary ml-2">
               {calcularTotalContado()} de {calcularTotalEsperado()} itens
@@ -305,7 +305,7 @@ const BarcodeScannerSaidasConferencia = ({
               disabled={calcularTotalContado() === 0}
             >
               <RefreshCw className="h-4 w-4" />
-              <span>Zerar Contagem</span>
+              <span>Zerar contagem</span>
               {calcularTotalContado() > 0 && (
                 <Badge variant="secondary" className="ml-1 bg-warning/10 border-0 text-xs">
                   {calcularTotalContado()}
@@ -319,7 +319,7 @@ const BarcodeScannerSaidasConferencia = ({
               className="flex items-center gap-1.5"
             >
               <ArrowLeft className="h-4 w-4" />
-              Voltar ao Modo Manual
+              Voltar ao modo manual
             </Button>
           </div>
         </div>
@@ -381,7 +381,7 @@ const BarcodeScannerSaidasConferencia = ({
       <BarcodeReader
         onScan={handleScan}
         placeholder="Escaneie ou digite o código EAN-13"
-        scanButtonLabel="Iniciar Câmera"
+        scanButtonLabel="Iniciar câmera"
         continuousMode={true}
         validateBarcode={validarCodigoBarras}
       />
@@ -391,7 +391,7 @@ const BarcodeScannerSaidasConferencia = ({
           <div className="flex items-center justify-between">
             <h3 className="font-medium flex items-center gap-2">
               <Barcode className="h-4 w-4 text-primary" />
-              Produtos da Saída
+              Produtos da saída
             </h3>
             <Badge variant="outline" className="bg-primary/10 text-primary">
               <Package className="h-3 w-3 mr-1" />
@@ -408,7 +408,7 @@ const BarcodeScannerSaidasConferencia = ({
                 <DataTableHead>Produto</DataTableHead>
                 <DataTableHead className="w-20 text-right">Esperado</DataTableHead>
                 <DataTableHead className="w-32">Código EAN</DataTableHead>
-                <DataTableHead className="pr-4 text-right">Última Leitura</DataTableHead>
+                <DataTableHead className="pr-4 text-right">Última leitura</DataTableHead>
               </DataTableRow>
             </DataTableHeader>
             <DataTableBody>
@@ -523,7 +523,7 @@ const BarcodeScannerSaidasConferencia = ({
           <div className="bg-warning/15 px-4 py-3 border-b border-warning/30 flex justify-between items-center">
             <h3 className="font-medium flex items-center gap-2 text-warning-text">
               <AlertCircle className="h-4 w-4 text-warning-text" />
-              Produtos Não Encontrados na Saída
+              Produtos não encontrados na saída
             </h3>
             <Button
               variant="outline"
@@ -566,7 +566,7 @@ const BarcodeScannerSaidasConferencia = ({
           <div className="bg-background px-4 py-3 border-b border-border flex justify-between items-center">
             <h3 className="font-medium flex items-center gap-2">
               <Package className="h-4 w-4 text-primary" />
-              Histórico de Leituras
+              Histórico de leituras
             </h3>
             <Button
               variant="outline"

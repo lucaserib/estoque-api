@@ -391,7 +391,7 @@ export function FornecedorProdutoDialog({
             <div>
               <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
                 <Package className="h-5 w-5 text-primary" />
-                Produtos Vinculados
+                Produtos vinculados
               </h3>
 
               {isLoading ? (
@@ -545,13 +545,13 @@ export function FornecedorProdutoDialog({
             <div className="bg-background p-4 rounded-lg border border-border">
               <h3 className="text-md font-semibold mb-4 flex items-center gap-2">
                 <Plus className="h-4 w-4 text-primary" />
-                Vincular Novo Produto
+                Vincular novo produto
               </h3>
 
               <div className="space-y-4">
                 <div className="flex-1">
                   <Label htmlFor="produtoSearch" className="mb-2 block">
-                    Buscar Produto
+                    Buscar produto
                   </Label>
                   <div className="relative">
                     <Input
@@ -689,7 +689,7 @@ export function FornecedorProdutoDialog({
                   ) : (
                     <>
                       <Plus className="h-4 w-4" />
-                      Vincular Produto
+                      Vincular produto
                     </>
                   )}
                 </Button>

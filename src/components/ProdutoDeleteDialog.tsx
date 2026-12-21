@@ -53,7 +53,7 @@ export function ProdutoDeleteDialog({
         <AlertDialogHeader>
           <div className="flex items-center gap-2 text-destructive-text">
             <AlertTriangle className="h-5 w-5" />
-            <AlertDialogTitle>Excluir Produto</AlertDialogTitle>
+            <AlertDialogTitle>Excluir produto</AlertDialogTitle>
           </div>
           <AlertDialogDescription className="pt-3">
             Tem certeza que deseja excluir o produto{" "}

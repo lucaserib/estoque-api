@@ -220,7 +220,7 @@ export default function ImportarEstoquePage() {
   return (
     <div className="mx-auto w-full max-w-4xl space-y-6">
       <PageHeader
-        title="Importar Estoque"
+        title="Importar estoque"
         subtitle="Suba uma planilha para atualizar estoque, custo ou só custo em lote"
         actions={
           <Button variant="outline" onClick={() => router.push("/produtos")}>
