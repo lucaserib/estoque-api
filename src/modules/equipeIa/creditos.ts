@@ -1,6 +1,7 @@
 import type { RecursoIa } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { debitarCreditos, estornarCreditos, saldoCreditos, SemCreditosIaError } from "@/modules/ia/creditos";
+import { CAMINHO_DOS_PLANOS, corpoDoAvisoDeCreditos, faixaDeAviso } from "./avisoDeCreditos";
 import { garantirCreditosIncluidos, type PlanoDaConta } from "./plano";
 import type { TipoGasto } from "./oferta";
 
@@ -10,13 +11,7 @@ export function chaveDoTrabalho(trabalhoId: string): string {
   return `equipe:${trabalhoId}`;
 }
 
-export function faixaDeAviso(usados: number, total: number): 0 | 80 | 100 {
-  if (total <= 0) return 0;
-  const fracao = usados / total;
-  if (fracao >= 1) return 100;
-  if (fracao >= 0.8) return 80;
-  return 0;
-}
+export { faixaDeAviso };
 
 async function usadosNoCiclo(contaId: string, desde: Date): Promise<number> {
   const somas = await prisma.movimentoCreditoIa.groupBy({
@@ -39,11 +34,8 @@ export async function avisarUsoDeCreditos(contaId: string, plano: PlanoDaConta, 
       userId: contaId,
       type: "EQUIPE_IA",
       title: titulo,
-      body:
-        faixa === 100
-          ? "As perguntas continuam chegando para você em Aprovações. Nada é cobrado a mais: compre um pacote ou troque de plano para a equipe voltar."
-          : `Foram ${usados} de ${usados + saldo} créditos neste ciclo. Nada é cobrado a mais sem você pedir.`,
-      link: "/equipe-ia/planos",
+      body: corpoDoAvisoDeCreditos(faixa, usados, usados + saldo),
+      link: CAMINHO_DOS_PLANOS,
     },
   });
   return faixa;

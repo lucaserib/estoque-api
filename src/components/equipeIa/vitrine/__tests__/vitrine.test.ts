@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { OFERTA_PADRAO } from "@/modules/equipeIa/oferta";
-import { LOJAS_DE_DEMONSTRACAO, montarVitrine } from "@/modules/equipeIa/vitrine";
+import { LOJAS_DE_DEMONSTRACAO, montarVitrine, paginaPublicaDoAgente } from "@/modules/equipeIa/vitrine";
 import { Vitrine } from "../Vitrine";
 
 describe("vitrine pública da Equipe IA", () => {
@@ -42,5 +42,25 @@ describe("vitrine pública da Equipe IA", () => {
   it("com a Equipe IA ainda fechada para todos, a página avisa que a liberação é aos poucos", () => {
     const pagina = renderToStaticMarkup(createElement(Vitrine, { vitrine: montarVitrine(OFERTA_PADRAO, false), destino: "/register" }));
     expect(pagina).toContain("liberada aos poucos");
+  });
+
+  it("sem a equipe incluída na oferta, os planos seguem como contratação à parte", () => {
+    const pagina = renderToStaticMarkup(createElement(Vitrine, { vitrine: montarVitrine(OFERTA_PADRAO, true), destino: "/register" }));
+    expect(pagina).toContain("contratada à parte da assinatura do Skubo");
+    expect(pagina).not.toContain("na assinatura do Skubo, com");
+  });
+
+  it("com a equipe incluída, diz quem já vem, o preço e quantos agentes ficam para os planos", () => {
+    const incluida = { nomes: "Kubo e Nina", plural: true, creditos: "45 créditos por mês", preco: "A partir de R$ 41,00 por mês.", passoSeguinte: "Os outros 5 agentes entram nos planos da Equipe IA." };
+    const pagina = renderToStaticMarkup(createElement(Vitrine, { vitrine: montarVitrine(OFERTA_PADRAO, true, incluida), destino: "/register" }));
+    expect(pagina).toContain("Kubo e Nina já vêm na assinatura do Skubo, com 45 créditos por mês. A partir de R$ 41,00 por mês. Os outros 5 agentes entram nos planos da Equipe IA.");
+    expect(pagina).toContain("Os planos abaixo aumentam a equipe e os créditos.");
+    expect(pagina).not.toContain("contratada à parte");
+    expect(pagina).not.toMatch(/[—–]/);
+  });
+
+  it("a página pública da Nina não promete intervalo nem prazo", () => {
+    const nina = paginaPublicaDoAgente(OFERTA_PADRAO, "nina")!;
+    expect(nina.quando).not.toMatch(/minutos|na hora|segundos/);
   });
 });

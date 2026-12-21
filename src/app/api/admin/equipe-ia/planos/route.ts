@@ -10,6 +10,7 @@ import {
   pacotesAtivos,
   salvarConfiguracaoComercial,
 } from "@/modules/comercial/configuracao";
+import { revalidarPaginasDaOferta } from "@/modules/comercial/revalidarOferta";
 
 export const dynamic = "force-dynamic";
 
@@ -45,6 +46,7 @@ export async function PUT(request: NextRequest) {
     void _criadaPor;
     void _observacao;
     const nova = await salvarConfiguracaoComercial({ ...dados, equipeIa: corpo?.oferta }, admin.email, motivo);
+    revalidarPaginasDaOferta();
     await auditar({
       adminEmail: admin.email,
       acao: "EQUIPE_IA_PLANOS",

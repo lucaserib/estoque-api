@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { useSession, signOut } from "next-auth/react";
-import { BellRing, CheckCircle2, Loader2, LogOut, TicketPercent } from "lucide-react";
+import { BellRing, CheckCircle2, Loader2, LogOut, TicketPercent, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -24,6 +25,7 @@ interface StatusAssinatura {
   paymentsConfigured: boolean;
   podeGerenciar: boolean;
   nomeLoja: string | null;
+  equipe?: { incluida: string; passoSeguinte: string | null } | null;
   situacao: {
     status: StatusConta;
     podeUsar: boolean;
@@ -113,6 +115,27 @@ function AvisoDaSituacao({
     <Card className="border-warning bg-warning/5">
       <CardContent className="p-4 text-sm">Seu teste grátis terminou. Escolha um plano para continuar usando o Skubo.</CardContent>
     </Card>
+  );
+}
+
+function EquipeIncluida({ frase }: { frase: string }) {
+  return (
+    <p className="flex items-start gap-2 text-sm text-fg2" data-testid="equipe-incluida">
+      <Users aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+      {frase}
+    </p>
+  );
+}
+
+function PassoSeguinteDaEquipe({ equipe, podeUsar, comFrase }: { equipe: NonNullable<StatusAssinatura["equipe"]>; podeUsar: boolean; comFrase: boolean }) {
+  return (
+    <p className="text-sm text-muted-foreground" data-testid="passo-seguinte-equipe">
+      {comFrase && `Sua assinatura traz ${equipe.incluida}. `}
+      {equipe.passoSeguinte && `${equipe.passoSeguinte} `}
+      <Link href={podeUsar ? "/equipe-ia/planos" : "/planos/equipe-ia#planos"} className="rounded-md font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        Ver os planos da Equipe IA
+      </Link>
+    </p>
   );
 }
 
@@ -293,6 +316,7 @@ export default function AssinaturaPage() {
                           <p className="text-sm text-muted-foreground">Depois {formatBRL(planos.precos.mensalCentavos)}/mês</p>
                         )}
                       </div>
+                      {status?.equipe && <EquipeIncluida frase={status.equipe.incluida} />}
                       <Button className="w-full" disabled={!podeAssinar || redirecionando !== null} onClick={() => assinar("MONTHLY")}>
                         {redirecionando === "MONTHLY" ? <Loader2 className="h-4 w-4 animate-spin" /> : "Assinar mensal"}
                       </Button>
@@ -317,6 +341,7 @@ export default function AssinaturaPage() {
                           Equivale a {formatBRL(Math.round(planos.precos.anualCentavos / 12))}/mês
                         </p>
                       </div>
+                      {status?.equipe && <EquipeIncluida frase={status.equipe.incluida} />}
                       <Button className="w-full" disabled={!podeAssinar || redirecionando !== null} onClick={() => assinar("ANNUAL")}>
                         {redirecionando === "ANNUAL" ? <Loader2 className="h-4 w-4 animate-spin" /> : "Assinar anual"}
                       </Button>
@@ -358,6 +383,8 @@ export default function AssinaturaPage() {
                 )}
               </>
             )}
+
+            {status?.equipe && <PassoSeguinteDaEquipe equipe={status.equipe} podeUsar={status.situacao.podeUsar} comFrase={assinaturaAtiva || !planos} />}
 
             <CartaoCreditosIa />
             {status?.podeGerenciar && <CobrancasDaConta />}

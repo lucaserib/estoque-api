@@ -2,19 +2,27 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { CheckCircle2, Gift, Sparkles } from "lucide-react";
+import { CheckCircle2, CircleDollarSign, Gift, PackageSearch, Sparkles, Users } from "lucide-react";
 import { obterConfiguracaoComercial, pacotesAtivos } from "@/modules/comercial/configuracao";
+import type { IdDaFrente } from "@/modules/comercial/comunicacao";
+import { obterOfertaComEquipe, ofertaComEquipe } from "@/modules/comercial/ofertaComEquipe";
 import { formatBRL } from "@/lib/format";
 import { consultarConvite } from "@/modules/indicacao/convite";
-import { equipeIaLigadaNoServidor } from "@/modules/equipeIa/config";
+import { degustacaoGeralLigada, equipeIaLigadaNoServidor, equipeNaOfertaPublica } from "@/modules/equipeIa/config";
 import { obterConfiguracaoPlataforma } from "@/modules/equipeIa/configuracao";
 import { destinoDoCadastro } from "./destino";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = {
-  title: "Planos · Skubo",
-  description: "Estoque, reposição e lucro do Mercado Livre e do Bling num lugar só. Teste grátis, sem cartão.",
-};
+
+const ICONE_DA_FRENTE: Record<IdDaFrente, typeof Users> = { falta: PackageSearch, sobra: CircleDollarSign, equipe: Users };
+
+export async function generateMetadata(): Promise<Metadata> {
+  const oferta = await obterOfertaComEquipe();
+  return {
+    title: "Planos · Skubo",
+    description: oferta ? `${oferta.frase} ${oferta.preco} Teste grátis, sem cartão.` : "Estoque, reposição e lucro do Mercado Livre e do Bling num lugar só. Teste grátis, sem cartão.",
+  };
+}
 
 export default async function PlanosPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const [configuracao, parametros] = await Promise.all([obterConfiguracaoComercial(), searchParams]);
@@ -23,14 +31,26 @@ export default async function PlanosPage({ searchParams }: { searchParams: Promi
   const textos = configuracao.textosOferta;
   const primeiroMes = configuracao.precoPrimeiroMesCentavos;
   const pacotes = pacotesAtivos(configuracao);
-  const equipeAberta = equipeIaLigadaNoServidor() && (await obterConfiguracaoPlataforma().then((p) => p.ligada && p.liberarTodas).catch(() => false));
+  const equipeAberta = equipeIaLigadaNoServidor() && (await obterConfiguracaoPlataforma().then((p) => p.ligada && (p.liberarTodas || degustacaoGeralLigada())).catch(() => false));
   const planosDaEquipe = configuracao.equipeIa.planos.filter((p) => p.ativo && !p.incluido);
+  const oferta = ofertaComEquipe(configuracao, equipeNaOfertaPublica());
+  const equipeIncluida = oferta && (
+    <p className="mt-4 flex items-start gap-2 text-sm text-fg2" data-testid="equipe-incluida">
+      <Users aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+      {oferta.incluida}
+    </p>
+  );
 
   return (
     <div className="space-y-10">
-      <div className="mx-auto max-w-2xl text-center">
-        <h1 className="text-balance font-display text-title font-semibold sm:text-display">{textos.titulo}</h1>
-        <p className="mt-3 text-muted-foreground">{textos.subtitulo}</p>
+      <div className={cn("mx-auto text-center", oferta ? "max-w-3xl" : "max-w-2xl")}>
+        <h1 className="text-balance font-display text-title font-semibold sm:text-display">{oferta ? oferta.frase : textos.titulo}</h1>
+        {oferta && (
+          <p className="mt-4 text-lg font-medium text-foreground" data-testid="preco-da-oferta">
+            {oferta.preco}
+          </p>
+        )}
+        <p className={cn("text-muted-foreground", oferta ? "mt-1" : "mt-3")}>{textos.subtitulo}</p>
         {convite?.valido && (
           <p className="mx-auto mt-5 flex max-w-xl items-start justify-center gap-2 rounded-card border border-primary/25 bg-primary-soft px-4 py-3 text-left text-sm" data-testid="banner-convite">
             <Gift className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
@@ -42,45 +62,67 @@ export default async function PlanosPage({ searchParams }: { searchParams: Promi
         )}
       </div>
 
-      <div className="mx-auto grid max-w-3xl gap-4 sm:grid-cols-2">
-        <section className="flex flex-col rounded-card border border-border bg-card p-6 shadow-card" aria-labelledby="plano-mensal">
-          <h2 id="plano-mensal" className="text-lg font-semibold">Mensal</h2>
-          {textos.chamadaMensal && primeiroMes !== null && <p className="mt-1 text-sm text-primary">{textos.chamadaMensal}</p>}
-          <p className="mt-4 font-display text-title font-semibold tabular-nums">
-            {formatBRL(primeiroMes ?? configuracao.precoMensalCentavos)}
-            <span className="text-sm font-normal text-muted-foreground">{primeiroMes !== null ? " no 1º mês" : " /mês"}</span>
-          </p>
-          {primeiroMes !== null && (
-            <p className="text-sm text-muted-foreground">Depois {formatBRL(configuracao.precoMensalCentavos)}/mês</p>
-          )}
-          <Link
-            href={destino}
-            className={cn(buttonVariants({ variant: "outline", size: "lg" }), "mt-6")}
-          >
-            {textos.chamadaTeste}
-          </Link>
-        </section>
+      {oferta && (
+        <ul className="grid gap-4 md:grid-cols-3" aria-label="O que o Skubo faz pela loja">
+          {oferta.frentes.map((frente) => {
+            const Icone = ICONE_DA_FRENTE[frente.id];
+            return (
+              <li key={frente.id} className="rounded-card border border-border bg-card p-5 shadow-card" data-testid={`frente-${frente.id}`}>
+                <span aria-hidden className="grid h-10 w-10 place-items-center rounded-lg bg-primary-soft text-primary">
+                  <Icone className="h-5 w-5" />
+                </span>
+                <h2 className="mt-4 font-display text-lg font-semibold text-foreground">{frente.titulo}</h2>
+                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{frente.texto}</p>
+              </li>
+            );
+          })}
+        </ul>
+      )}
 
-        <section className="flex flex-col rounded-card border-2 border-primary bg-card p-6 shadow-card" aria-labelledby="plano-anual">
-          <div className="flex items-center justify-between gap-2">
-            <h2 id="plano-anual" className="text-lg font-semibold">Anual</h2>
-            {textos.seloAnual && (
-              <span className="rounded-full bg-primary/[0.12] px-2.5 py-1 text-xs font-medium text-primary">{textos.seloAnual}</span>
+      <section className="space-y-5" aria-label="Planos do Skubo">
+        {oferta && <h2 className="text-center font-display text-2xl font-semibold text-foreground">{textos.titulo}</h2>}
+        <div className="mx-auto grid max-w-3xl gap-4 sm:grid-cols-2">
+          <section className="flex flex-col rounded-card border border-border bg-card p-6 shadow-card" aria-labelledby="plano-mensal">
+            <h2 id="plano-mensal" className="text-lg font-semibold">Mensal</h2>
+            {textos.chamadaMensal && primeiroMes !== null && <p className="mt-1 text-sm text-primary">{textos.chamadaMensal}</p>}
+            <p className="mt-4 font-display text-title font-semibold tabular-nums">
+              {formatBRL(primeiroMes ?? configuracao.precoMensalCentavos)}
+              <span className="text-sm font-normal text-muted-foreground">{primeiroMes !== null ? " no 1º mês" : " /mês"}</span>
+            </p>
+            {primeiroMes !== null && (
+              <p className="text-sm text-muted-foreground">Depois {formatBRL(configuracao.precoMensalCentavos)}/mês</p>
             )}
-          </div>
-          <p className="mt-4 font-display text-title font-semibold tabular-nums">
-            {formatBRL(configuracao.precoAnualCentavos)}
-            <span className="text-sm font-normal text-muted-foreground"> /ano</span>
-          </p>
-          <p className="text-sm text-muted-foreground">Equivale a {formatBRL(Math.round(configuracao.precoAnualCentavos / 12))}/mês</p>
-          <Link
-            href={destino}
-            className={cn(buttonVariants({ size: "lg" }), "mt-6")}
-          >
-            {textos.chamadaTeste}
-          </Link>
-        </section>
-      </div>
+            {equipeIncluida}
+            <Link
+              href={destino}
+              className={cn(buttonVariants({ variant: "outline", size: "lg" }), "mt-6")}
+            >
+              {textos.chamadaTeste}
+            </Link>
+          </section>
+
+          <section className="flex flex-col rounded-card border-2 border-primary bg-card p-6 shadow-card" aria-labelledby="plano-anual">
+            <div className="flex items-center justify-between gap-2">
+              <h2 id="plano-anual" className="text-lg font-semibold">Anual</h2>
+              {textos.seloAnual && (
+                <span className="rounded-full bg-primary/[0.12] px-2.5 py-1 text-xs font-medium text-primary">{textos.seloAnual}</span>
+              )}
+            </div>
+            <p className="mt-4 font-display text-title font-semibold tabular-nums">
+              {formatBRL(configuracao.precoAnualCentavos)}
+              <span className="text-sm font-normal text-muted-foreground"> /ano</span>
+            </p>
+            <p className="text-sm text-muted-foreground">Equivale a {formatBRL(Math.round(configuracao.precoAnualCentavos / 12))}/mês</p>
+            {equipeIncluida}
+            <Link
+              href={destino}
+              className={cn(buttonVariants({ size: "lg" }), "mt-6")}
+            >
+              {textos.chamadaTeste}
+            </Link>
+          </section>
+        </div>
+      </section>
 
       {textos.beneficios.length > 0 && (
         <ul className="mx-auto grid max-w-3xl gap-2 text-sm text-fg2 sm:grid-cols-2">
@@ -100,7 +142,7 @@ export default async function PlanosPage({ searchParams }: { searchParams: Promi
             Skubo IA
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Pergunte o que quiser sobre estoque, vendas e lucro da sua loja. {configuracao.iaPerguntasTeste} créditos grátis no teste (cada pergunta usa 5); depois,
+            Pergunte o que quiser sobre estoque, vendas e lucro da sua loja. {configuracao.iaPerguntasTeste} créditos grátis no teste (cada pergunta usa {configuracao.iaPesoPorRecurso.CHAT}); depois,
             pacotes avulsos, sem mensalidade.
           </p>
           <ul className="mt-4 flex flex-wrap gap-3">
@@ -116,10 +158,13 @@ export default async function PlanosPage({ searchParams }: { searchParams: Promi
       {equipeAberta && planosDaEquipe.length > 0 && (
         <section className="mx-auto max-w-3xl rounded-card border border-border bg-card p-6 shadow-card" aria-labelledby="equipe-ia">
           <h2 id="equipe-ia" className="text-lg font-semibold">
-            Equipe IA
+            {oferta ? "Passo seguinte: os planos da Equipe IA" : "Equipe IA"}
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Agentes que respondem perguntas e organizam o trabalho da loja no Mercado Livre, dentro dos limites que você define. {configuracao.equipeIa.textos.subtitulo}
+            {oferta
+              ? `${oferta.nomes} já ${oferta.plural ? "vêm" : "vem"} na assinatura.${oferta.passoSeguinte ? ` ${oferta.passoSeguinte}` : ""}`
+              : "Agentes que respondem perguntas e organizam o trabalho da loja no Mercado Livre, dentro dos limites que você define."}{" "}
+            {configuracao.equipeIa.textos.subtitulo}
           </p>
           <ul className="mt-4 grid gap-3 sm:grid-cols-3">
             {planosDaEquipe.map((plano) => (
@@ -130,7 +175,8 @@ export default async function PlanosPage({ searchParams }: { searchParams: Promi
             ))}
           </ul>
           <p className="mt-3 text-xs text-muted-foreground">
-            Teste grátis de {configuracao.equipeIa.teste.dias} dias com {configuracao.equipeIa.teste.creditos} créditos. Contratação dentro do Skubo, além da assinatura.
+            Teste grátis de {configuracao.equipeIa.teste.dias} dias com {configuracao.equipeIa.teste.creditos} créditos.{" "}
+            {oferta ? "Os planos da Equipe IA são contratados dentro do Skubo e somam à assinatura." : "Contratação dentro do Skubo, além da assinatura."}
           </p>
           <Link href="/planos/equipe-ia" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "mt-4")}>
             Conhecer a equipe

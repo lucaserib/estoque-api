@@ -2,7 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { obterSituacaoConta } from "@/modules/conta/situacao";
 import { modeloRapido } from "@/modules/ia/config";
 import { obterTabelaPrecos, precoDoModelo } from "@/modules/ia/precos";
-import { contasLiberadasDaEquipe, equipeIaLigadaNoServidor } from "./config";
+import { contasLiberadasDaEquipe, degustacaoGeralLigada, equipeIaLigadaNoServidor } from "./config";
 import { obterConfiguracaoPlataforma, type ConfiguracaoPlataforma } from "./configuracao";
 
 export type MotivoSemEquipe = "SERVIDOR" | "ADMIN" | "CONTA_NAO_LIBERADA" | "ASSINATURA_SKUBO" | "SEM_PRECO";
@@ -33,7 +33,7 @@ export const TEXTO_DO_MOTIVO: Record<MotivoSemEquipe, string> = {
 };
 
 export function contaEstaLiberada(contaId: string, email: string | null, plataforma: Pick<ConfiguracaoPlataforma, "liberarTodas" | "contasLiberadas">): boolean {
-  if (plataforma.liberarTodas) return true;
+  if (plataforma.liberarTodas || degustacaoGeralLigada()) return true;
   const lista = new Set([...contasLiberadasDaEquipe(), ...plataforma.contasLiberadas.map((c) => c.toLowerCase())]);
   return lista.has(contaId.toLowerCase()) || Boolean(email && lista.has(email.toLowerCase()));
 }
@@ -44,19 +44,31 @@ export interface AcessoEquipe {
   texto: string | null;
 }
 
-export async function obterAcessoEquipe(contaId: string, agora: Date = new Date()): Promise<AcessoEquipe> {
+export function vemNaAssinatura(entrada: EntradaAcesso): boolean {
+  return decidirAcesso({ ...entrada, assinaturaSkuboAtiva: true }) === null;
+}
+
+async function lerEntrada(contaId: string, agora: Date): Promise<EntradaAcesso> {
   const [plataforma, dono, situacao, tabela] = await Promise.all([
     obterConfiguracaoPlataforma(),
     prisma.user.findUnique({ where: { id: contaId }, select: { email: true } }),
     obterSituacaoConta(contaId, agora),
     obterTabelaPrecos(),
   ]);
-  const motivo = decidirAcesso({
+  return {
     ligadaNoServidor: equipeIaLigadaNoServidor(),
     interruptorAdmin: plataforma.ligada,
     contaLiberada: contaEstaLiberada(contaId, dono?.email ?? null, plataforma),
     assinaturaSkuboAtiva: situacao.podeUsar,
     precoDoModeloRapido: precoDoModelo(tabela, modeloRapido()) !== null,
-  });
+  };
+}
+
+export async function obterAcessoEquipe(contaId: string, agora: Date = new Date()): Promise<AcessoEquipe> {
+  const motivo = decidirAcesso(await lerEntrada(contaId, agora));
   return { disponivel: motivo === null, motivo, texto: motivo ? TEXTO_DO_MOTIVO[motivo] : null };
+}
+
+export async function equipeVemNaAssinatura(contaId: string, agora: Date = new Date()): Promise<boolean> {
+  return vemNaAssinatura(await lerEntrada(contaId, agora));
 }

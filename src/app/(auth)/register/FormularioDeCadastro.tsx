@@ -16,6 +16,7 @@ import {
   type DadosLoja,
 } from "@/components/cadastro/CamposLoja";
 import { CampoDeSenha } from "@/components/entrada/CampoDeSenha";
+import type { OfertaNaEntrada } from "@/components/entrada/diasDeTeste";
 import { DivisorDaEntrada, LinkDaEntrada, TituloDaEntrada } from "@/components/entrada/partes";
 import { rastrearMeta } from "@/components/publico/ConsentimentoCookies";
 import { Alert } from "@/components/ui/alert";
@@ -25,7 +26,7 @@ import { Label } from "@/components/ui/label";
 
 const SENHA_MINIMA = 8;
 
-export function FormularioDeCadastro({ fraseDoTeste }: { fraseDoTeste: string | null }) {
+export function FormularioDeCadastro({ fraseDoTeste, oferta = null }: { fraseDoTeste: string | null; oferta?: OfertaNaEntrada | null }) {
   const [acesso, setAcesso] = useState({ name: "", email: "", password: "", whatsapp: "" });
   const [loja, setLoja] = useState<DadosLoja>(DADOS_LOJA_VAZIOS);
   const [aceites, setAceites] = useState<Aceites>({ termos: false, marketing: false });
@@ -129,11 +130,11 @@ export function FormularioDeCadastro({ fraseDoTeste }: { fraseDoTeste: string | 
 
   const subtitulo = inviteToken
     ? "Você foi convidado para o Skubo. Defina sua senha para concluir o cadastro."
-    : [fraseDoTeste, "Comece a controlar seu estoque em minutos."].filter(Boolean).join(" ");
+    : [fraseDoTeste, oferta ? oferta.preco : "Comece a controlar seu estoque em minutos."].filter(Boolean).join(" ");
 
   return (
     <div className="w-full" data-alinhar="topo">
-      <TituloDaEntrada titulo="Crie sua conta" subtitulo={subtitulo} />
+      <TituloDaEntrada titulo="Crie sua conta" subtitulo={subtitulo} chamada={inviteToken ? null : oferta?.frase} />
 
       <div className={cn("mt-7", passo === 2 && "hidden sm:block")}>
         <Button type="button" variant="outline" size="lg" onClick={handleGoogleSignIn} disabled={isLoading} className="w-full [&_svg]:size-[18px]">

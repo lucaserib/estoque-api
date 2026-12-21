@@ -143,6 +143,6 @@ export function tetoEmCentavos(creditos: number, oferta: Pick<OfertaEquipeIa, "f
   return Math.round(creditos * oferta.fatorTetoCentavosPorCredito);
 }
 
-export function planoIncluido(oferta: OfertaEquipeIa): PlanoEquipe | null {
+export function planoIncluido(oferta: Pick<OfertaEquipeIa, "planos">): PlanoEquipe | null {
   return oferta.planos.find((p) => p.incluido && p.ativo) ?? null;
 }

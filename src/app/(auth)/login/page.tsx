@@ -1,6 +1,7 @@
-import { diasDeTesteDaOferta, fraseDoTeste } from "@/components/entrada/diasDeTeste";
+import { diasDeTesteDaOferta, fraseDoTeste, ofertaNaEntrada } from "@/components/entrada/diasDeTeste";
 import { FormularioDeLogin } from "./FormularioDeLogin";
 
 export default async function LoginPage() {
-  return <FormularioDeLogin fraseDoTeste={fraseDoTeste(await diasDeTesteDaOferta())} />;
+  const [dias, oferta] = await Promise.all([diasDeTesteDaOferta(), ofertaNaEntrada()]);
+  return <FormularioDeLogin fraseDoTeste={fraseDoTeste(dias)} oferta={oferta} />;
 }

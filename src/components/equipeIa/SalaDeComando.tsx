@@ -10,7 +10,9 @@ import { toast } from "sonner";
 import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLayout } from "@/app/context/LayoutContext";
+import { cn } from "@/lib/utils";
 import { AGENTES, IDS_AGENTES } from "@/modules/equipeIa/agentes";
+import { avisoDeCreditosAcabando } from "@/modules/equipeIa/avisoDeCreditos";
 import { BarraDePedido } from "./BarraDePedido";
 import { Cena, type AgenteDaCena } from "./cena/Cena";
 import { caminhoDoErro, prazoCurto } from "./cena/estados";
@@ -125,6 +127,7 @@ export function SalaDeComando() {
 
   const semCredito = estado.creditos.saldo === 0 && estado.primeiraVisita.ninaLigada;
   const totalCreditos = estado.creditos.usadosNoCiclo + estado.creditos.saldo;
+  const creditosAcabando = avisoDeCreditosAcabando(estado.creditos.usadosNoCiclo, estado.creditos.saldo);
   const agenteAberto = aberto?.tipo === "agente" ? estado.agentes.find((a) => a.id === aberto.id) : null;
   const loja = { nome: nomeLoja ?? estado.loja.nome, logoUrl: logoUrl ?? estado.loja.logoUrl };
   const corDaNina = estado.agentes.find((a) => a.id === "nina")?.cor ?? "hsl(var(--primary))";
@@ -188,8 +191,13 @@ export function SalaDeComando() {
                   <span className="text-muted-foreground"> de {totalCreditos} créditos usados</span>
                 </span>
                 <span className="mt-1 block h-1.5 w-full overflow-hidden rounded-full bg-muted" aria-hidden>
-                  <span className="block h-full rounded-full bg-primary" style={{ width: `${Math.min(100, (estado.creditos.usadosNoCiclo / totalCreditos) * 100)}%` }} />
+                  <span className={cn("block h-full rounded-full", creditosAcabando ? "bg-warning" : "bg-primary")} style={{ width: `${Math.min(100, (estado.creditos.usadosNoCiclo / totalCreditos) * 100)}%` }} />
                 </span>
+                {creditosAcabando && (
+                  <span className="mt-1 block text-xs text-warning-text" data-testid="creditos-acabando">
+                    {creditosAcabando.texto} <span className="font-medium text-primary">{creditosAcabando.rotulo}</span>
+                  </span>
+                )}
               </>
             ) : (
               <span className="text-muted-foreground">
@@ -222,7 +230,7 @@ export function SalaDeComando() {
                 corLoja={estado.config.corLoja}
                 loja={loja}
                 semCredito={semCredito}
-                avisoDoKubo={semCredito ? { texto: "Os créditos da equipe acabaram. As perguntas seguem chegando para você em Aprovações.", rotulo: "Ver pacotes", href: "/equipe-ia/planos" } : null}
+                avisoDoKubo={semCredito ? { texto: "Os créditos da equipe acabaram. As perguntas seguem chegando para você em Aprovações.", rotulo: "Ver planos", href: "/equipe-ia/planos" } : null}
                 selecionado={agenteAberto?.id ?? null}
                 aoEscolher={escolherNaCena}
                 aoPersonalizar={personalizar}

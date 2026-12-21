@@ -34,8 +34,17 @@ export interface PlanoDaVitrine {
   equipe: MembroDoPlano[];
 }
 
+export interface IncluidaNaVitrine {
+  nomes: string;
+  plural: boolean;
+  creditos: string;
+  preco: string;
+  passoSeguinte: string | null;
+}
+
 export interface DadosDaVitrine {
   aberta: boolean;
+  incluida: IncluidaNaVitrine | null;
   agentes: AgenteDaVitrine[];
   planos: PlanoDaVitrine[];
   teste: { dias: number; creditos: number };
@@ -119,9 +128,10 @@ export const CICLO_DE_EXEMPLO: PassoDoCicloDeExemplo[] = [
   { agente: "nina", tipo: "RESUMO", texto: "Respondi o prazo para Recife." },
 ];
 
-export function montarVitrine(oferta: Pick<OfertaEquipeIa, "planos" | "teste">, aberta: boolean): DadosDaVitrine {
+export function montarVitrine(oferta: Pick<OfertaEquipeIa, "planos" | "teste">, aberta: boolean, incluida: IncluidaNaVitrine | null = null): DadosDaVitrine {
   return {
     aberta,
+    incluida,
     agentes: IDS_AGENTES.map((id) => {
       const a = AGENTES[id];
       return { id, nome: a.nome, papel: a.papel, faz: a.faz, nunca: a.nunca, cor: a.cor, corEscura: a.corEscura, soSugere: a.dependeDoCiclo20, ...ESTADO_DE_DEMONSTRACAO[id] };
@@ -138,7 +148,7 @@ export const AGENTES_PUBLICOS: IdAgente[] = ["nina", "caio", "duda", "teo", "lia
 
 const QUANDO_TRABALHA: Record<IdAgente, string> = {
   kubo: "Recebe seus pedidos a qualquer hora e monta o resumo do dia às 8h e a reunião da semana na sexta às 17h.",
-  nina: "A cada 15 minutos confere as perguntas sem resposta e as mensagens de pós-venda. Quando o Mercado Livre avisa uma pergunta nova, começa na hora.",
+  nina: "Confere as perguntas sem resposta e as mensagens de pós-venda ao longo do dia. Quando o Mercado Livre avisa uma pergunta nova, ela entra na fila da Nina.",
   caio: "Às 8h e às 16h confere os prazos das reclamações. Quando o Mercado Livre avisa uma reclamação nova, monta o dossiê na hora.",
   duda: "Todo dia às 6h revê os preços, com no máximo 5 sugestões por dia.",
   teo: "Todo dia às 6h30 compara o gasto do Ads com o lucro, e na segunda às 7h faz a análise da semana.",

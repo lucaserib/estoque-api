@@ -265,7 +265,7 @@ const SECOES = [
           <Link href="/equipe-ia" className="text-primary hover:underline">
             Sala de comando
           </Link>
-          . A Equipe IA está chegando às lojas aos poucos: se o menu não aparece, ela ainda não foi liberada para a sua.
+          . Se o menu não aparece, a Equipe IA ainda não está liberada para a sua loja.
         </p>
         <ul className="list-disc space-y-1.5 pl-5">
           <li>

@@ -5,6 +5,7 @@ import { AGENTES } from "@/modules/equipeIa/agentes";
 import {
   audioDaEquipeLigado,
   contasLiberadasDaEquipe,
+  degustacaoGeralLigada,
   equipeIaLigadaNoServidor,
   escritaNoMlLigada,
   mlProvedorFalso,
@@ -67,7 +68,20 @@ export async function montarProntidao(agora: Date = new Date()) {
     grupo: "Chaves",
     titulo: "Quem pode usar",
     situacao: "ok",
-    detalhe: plataforma.liberarTodas ? "Todas as lojas." : `${plataforma.contasLiberadas.length + contasLiberadasDaEquipe().size} conta(s) na lista (admin e EQUIPE_IA_CONTAS_LIBERADAS).`,
+    detalhe: plataforma.liberarTodas
+      ? "Todas as lojas."
+      : degustacaoGeralLigada()
+        ? "Todas as lojas com assinatura ativa, pela degustação geral."
+        : `${plataforma.contasLiberadas.length + contasLiberadasDaEquipe().size} conta(s) na lista (admin e EQUIPE_IA_CONTAS_LIBERADAS).`,
+  });
+  add({
+    id: "degustacao-geral",
+    grupo: "Chaves",
+    titulo: "EQUIPE_IA_DEGUSTACAO_GERAL (degustação para todo assinante)",
+    situacao: "ok",
+    detalhe: degustacaoGeralLigada()
+      ? "Ligada: toda loja com assinatura ativa entra, e o site e o app anunciam a equipe incluída."
+      : "Desligada: só entram as lojas da lista, e o site não fala da equipe incluída.",
   });
   add({
     id: "escrita",

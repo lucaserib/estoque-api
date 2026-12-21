@@ -5,6 +5,7 @@ import { useState } from "react";
 import { FcGoogle } from "react-icons/fc";
 import Link from "next/link";
 import { CampoDeSenha } from "@/components/entrada/CampoDeSenha";
+import type { OfertaNaEntrada } from "@/components/entrada/diasDeTeste";
 import { DivisorDaEntrada, LinkDaEntrada, TituloDaEntrada } from "@/components/entrada/partes";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -23,7 +24,7 @@ function mensagemDeErro(codigo: string | undefined): string {
   return "E-mail ou senha inválidos";
 }
 
-export function FormularioDeLogin({ fraseDoTeste }: { fraseDoTeste: string | null }) {
+export function FormularioDeLogin({ fraseDoTeste, oferta = null }: { fraseDoTeste: string | null; oferta?: OfertaNaEntrada | null }) {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [falhas, setFalhas] = useState(0);
@@ -66,7 +67,11 @@ export function FormularioDeLogin({ fraseDoTeste }: { fraseDoTeste: string | nul
 
   return (
     <div className="w-full">
-      <TituloDaEntrada titulo="Entrar no Skubo" subtitulo="Estoque, lucro e equipe de IA para quem vende no Mercado Livre." />
+      {oferta ? (
+        <TituloDaEntrada titulo="Entrar no Skubo" chamada={`${oferta.frase} ${oferta.preco}`} />
+      ) : (
+        <TituloDaEntrada titulo="Entrar no Skubo" subtitulo="Estoque, lucro e equipe de IA para quem vende no Mercado Livre." />
+      )}
 
       <Button type="button" variant="outline" size="lg" onClick={handleGoogleSignIn} disabled={isLoading} className="mt-7 w-full [&_svg]:size-[18px]">
         <FcGoogle aria-hidden />

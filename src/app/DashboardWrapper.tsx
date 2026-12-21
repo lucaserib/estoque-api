@@ -8,6 +8,7 @@ import { useLayout } from "./context/LayoutContext";
 import { useTheme } from "next-themes";
 import { useSession } from "next-auth/react";
 import { TourSlides } from "@/components/onboarding/TourSlides";
+import type { EquipeNoTour } from "@/modules/onboarding/tourSlides";
 import { InstalarCelularBanner } from "@/components/InstalarCelularBanner";
 import { Kubo } from "@/components/agente/Kubo";
 import { NovaTarefaGlobal } from "@/components/operacao/NovaTarefa";
@@ -19,6 +20,16 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
   const { setTheme } = useTheme();
   const { status } = useSession();
   const [tourAberto, setTourAberto] = useState(false);
+  const [equipeNoTour, setEquipeNoTour] = useState<EquipeNoTour | null>(null);
+
+  const abrirTour = useCallback(async () => {
+    const equipe = await fetch("/api/equipe-ia/incluida")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((dados) => dados?.equipe ?? null)
+      .catch(() => null);
+    setEquipeNoTour(equipe);
+    setTourAberto(true);
+  }, []);
 
   useEffect(() => {
     setTheme(isDarkMode ? "dark" : "light");
@@ -33,16 +44,18 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
     fetch("/api/onboarding/tour-visto")
       .then((res) => (res.ok ? res.json() : null))
       .then((dados) => {
-        if (dados && !dados.tourVisto) setTourAberto(true);
+        if (dados && !dados.tourVisto) abrirTour();
       })
       .catch(() => {});
-  }, [status]);
+  }, [status, abrirTour]);
 
   useEffect(() => {
-    const abrir = () => setTourAberto(true);
+    const abrir = () => {
+      abrirTour();
+    };
     window.addEventListener(EVENTO_ABRIR_TOUR, abrir);
     return () => window.removeEventListener(EVENTO_ABRIR_TOUR, abrir);
-  }, []);
+  }, [abrirTour]);
 
   const marcarTourVisto = useCallback(() => {
     fetch("/api/onboarding/tour-visto", { method: "POST" }).catch(() => {});
@@ -73,7 +86,7 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
       {status === "authenticated" && <Kubo />}
       {status === "authenticated" && <NovaTarefaGlobal />}
 
-      <TourSlides open={tourAberto} onOpenChange={setTourAberto} onConcluido={marcarTourVisto} />
+      <TourSlides open={tourAberto} onOpenChange={setTourAberto} onConcluido={marcarTourVisto} equipe={equipeNoTour} />
     </div>
   );
 };

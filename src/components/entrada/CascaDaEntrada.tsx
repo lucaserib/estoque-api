@@ -4,9 +4,11 @@ import { CapturaOrigem } from "@/components/publico/CapturaOrigem";
 import { ConsentimentoCookies } from "@/components/publico/ConsentimentoCookies";
 import { RodapeLegal } from "@/components/publico/RodapeLegal";
 import { cn } from "@/lib/utils";
+import { obterOfertaComEquipe } from "@/modules/comercial/ofertaComEquipe";
 import { PainelDaEntrada } from "./PainelDaEntrada";
 
-export function CascaDaEntrada({ children, painel = true }: { children: React.ReactNode; painel?: boolean }) {
+export async function CascaDaEntrada({ children, painel = true }: { children: React.ReactNode; painel?: boolean }) {
+  const oferta = painel ? await obterOfertaComEquipe() : null;
   return (
     <div className="flex min-h-dvh w-full bg-background">
       <CapturaOrigem />
@@ -20,7 +22,7 @@ export function CascaDaEntrada({ children, painel = true }: { children: React.Re
         <RodapeLegal className="pb-6" />
         <ConsentimentoCookies classeDaBarra={painel ? "lg:right-auto lg:w-[45%]" : undefined} />
       </div>
-      {painel && <PainelDaEntrada />}
+      {painel && <PainelDaEntrada oferta={oferta && { titulo: oferta.frase, subtitulo: oferta.preco, provas: oferta.frentes.map((f) => f.resumo) }} />}
     </div>
   );
 }

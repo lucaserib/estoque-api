@@ -4,14 +4,16 @@ import { prisma } from "@/lib/prisma";
 import { permissaoErrorResponse, podeEditar } from "@/lib/permissoes";
 import { isMercadoPagoConfigured } from "@/services/mercadoPagoService";
 import { obterSituacaoConta } from "@/modules/conta/situacao";
+import { obterOfertaComEquipeDaConta } from "@/modules/comercial/ofertaComEquipe";
 
 export async function GET(request: NextRequest) {
   try {
     const user = await verifyUser(request);
-    const [situacao, assinatura, configuracao] = await Promise.all([
+    const [situacao, assinatura, configuracao, oferta] = await Promise.all([
       obterSituacaoConta(user.contaId),
       prisma.subscription.findUnique({ where: { userId: user.contaId } }),
       prisma.configuracaoGeral.findUnique({ where: { userId: user.contaId }, select: { nomeLoja: true } }),
+      obterOfertaComEquipeDaConta(user.contaId).catch(() => null),
     ]);
 
     return NextResponse.json({
@@ -24,6 +26,7 @@ export async function GET(request: NextRequest) {
       situacao,
       podeGerenciar: podeEditar(user.role, "INTEGRACOES_USUARIOS_ASSINATURA"),
       nomeLoja: configuracao?.nomeLoja ?? null,
+      equipe: oferta && { incluida: oferta.incluida, passoSeguinte: oferta.passoSeguinte },
     });
   } catch (error) {
     const respostaAcesso = permissaoErrorResponse(error);

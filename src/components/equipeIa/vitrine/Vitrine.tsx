@@ -57,6 +57,12 @@ export function Vitrine({ vitrine, destino }: { vitrine: DadosDaVitrine; destino
               Ver os planos
             </a>
           </div>
+          {vitrine.incluida && (
+            <p className="mt-4 max-w-[56ch] text-sm text-fg2" data-testid="incluida-na-vitrine">
+              {vitrine.incluida.nomes} já {vitrine.incluida.plural ? "vêm" : "vem"} na assinatura do Skubo, com {vitrine.incluida.creditos}. {vitrine.incluida.preco}
+              {vitrine.incluida.passoSeguinte ? ` ${vitrine.incluida.passoSeguinte}` : ""}
+            </p>
+          )}
           {!vitrine.aberta && (
             <p className="mt-4 text-sm text-muted-foreground">A Equipe IA está sendo liberada aos poucos para as lojas do Skubo. O resto do Skubo você usa desde o primeiro dia.</p>
           )}
@@ -175,7 +181,10 @@ export function Vitrine({ vitrine, destino }: { vitrine: DadosDaVitrine; destino
             Escolha o tamanho da equipe
           </h2>
           <p className="mt-2 text-muted-foreground">
-            O plano define quem entra na equipe e quanto trabalho cabe no mês. O teste dura {vitrine.teste.dias} dias, com a equipe inteira e {vitrine.teste.creditos} créditos. A Equipe IA é contratada à parte da assinatura do Skubo.
+            O plano define quem entra na equipe e quanto trabalho cabe no mês. O teste dura {vitrine.teste.dias} dias, com a equipe inteira e {vitrine.teste.creditos} créditos.{" "}
+            {vitrine.incluida
+              ? `${vitrine.incluida.nomes} já ${vitrine.incluida.plural ? "vêm" : "vem"} na assinatura do Skubo, com ${vitrine.incluida.creditos}. Os planos abaixo aumentam a equipe e os créditos.`
+              : "A Equipe IA é contratada à parte da assinatura do Skubo."}
           </p>
         </div>
         <div className="grid gap-4 md:grid-cols-3">

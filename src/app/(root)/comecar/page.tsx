@@ -129,6 +129,7 @@ export default function ComecarPage() {
   const [erro, setErro] = useState(false);
   const [spotlightAberto, setSpotlightAberto] = useState(false);
   const [sincronizacaoAberta, setSincronizacaoAberta] = useState(false);
+  const [equipeIncluida, setEquipeIncluida] = useState<string | null>(null);
   const pontuacaoAnterior = useRef<number | null>(null);
 
   const carregar = useCallback(async () => {
@@ -151,6 +152,13 @@ export default function ComecarPage() {
   useEffect(() => {
     carregar();
   }, [carregar]);
+
+  useEffect(() => {
+    fetch("/api/equipe-ia/incluida")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((dados) => setEquipeIncluida(dados?.equipe?.frase ?? null))
+      .catch(() => {});
+  }, []);
 
   const pular = useCallback(
     async (etapa: EtapaOnboarding) => {
@@ -327,6 +335,14 @@ export default function ComecarPage() {
               <li>Aviso antes do estoque acabar, local e Full.</li>
               <li>Pedido de compra pronto por fornecedor.</li>
               <li>Faturamento com frete e notas do Bling.</li>
+              {equipeIncluida && (
+                <li data-testid="equipe-incluida">
+                  <Link href="/equipe-ia" className="font-medium text-primary underline-offset-4 hover:underline">
+                    {equipeIncluida}
+                  </Link>
+                  .
+                </li>
+              )}
             </ul>
           </div>
           <div className="rounded-card border border-border/80 bg-card p-2 shadow-card">

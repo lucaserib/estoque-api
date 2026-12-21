@@ -208,7 +208,7 @@ Tela: /equipe-ia
 Tags: equipe ia, agentes, nina, kubo, sala de comando
 
 ## Não vejo a Equipe IA no menu. Por quê?
-Ela está chegando às lojas aos poucos. Quando for liberada para a sua, o menu ganha a seção Equipe IA. A assinatura do Skubo precisa estar ativa.
+A seção Equipe IA aparece no menu quando ela está liberada para a sua loja. A assinatura do Skubo precisa estar ativa.
 Tela: /equipe-ia
 Tags: equipe ia, menu, liberar, não aparece
 
