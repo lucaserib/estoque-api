@@ -104,3 +104,33 @@ O plano Free do Neon dá 100 CU-horas por mês por projeto e desliga o banco dep
 3. Subir para o Launch quando a loja estiver com o Mercado Livre e o Bling ligados e vendendo todo dia. Com as rotinas espaçadas, a conta fica pequena, e é o único jeito de não depender da sorte do mês.
 
 Nada disso foi aplicado: a decisão é do dono.
+
+## Etapas 5 e 6: publicação e prova
+
+**Commits em `master`, em ordem:**
+- `b6db8bd` chore: rotinas frequentes nos minutos 0 e 30 (20/12);
+- `ce126ed` feat: Sala aberta (Ciclo 23) e coerência visual (Ciclo 24) (20/12);
+- `f9049fc` chore: `.gitignore`;
+- `923853f` fix: rótulos em frase comum, Central sem rolar de lado em 768 e novo pedido no estado vazio;
+- `4fa4abd` docs: este registro e o `CLAUDE.md`.
+
+**Deploy:** o push de `4fa4abd` gerou `dpl_CLRUmExfji3qMyBaAGQaVMwLpVvA`, pronto às 9h15 de 21/12/2026 e servindo www.skuboapp.com.
+
+**Prova em produção:**
+1. O deploy ativo é o do commit enviado (a Vercel acha o deploy de produção pelo `githubCommitSha` de `4fa4abd`).
+2. `/login` traz "Entrar no Skubo" e não traz "1.284" nem "Controle de estoque multicanal".
+3. As páginas respondem assim:
+   - `/register`, `/esqueci-senha`, `/planos` e `/termos` respondem 200 com o rodapé legal novo, e as três últimas já vêm com o título novo no HTML do servidor;
+   - o título do cadastro é desenhado no navegador, dentro de um `Suspense`;
+   - uma rota que não existe, sem sessão, responde 307 para `/login`, como manda o middleware.
+4. **Registros depois do deploy:** em 20 minutos, nenhum erro no deploy novo. Na rodada das 9h30, `equipe-ia-fila`, `email-fila` e `cobranca-reprocessar` responderam 200, e `ia-resumo-semanal` também, às 9h20 e às 9h30.
+5. `EQUIPE_IA` e `EQUIPE_IA_CONTAS_LIBERADAS` existem em produção (conferidos só pelo nome).
+
+## O que ficou para o próximo ciclo
+
+- **`window.confirm`:** ainda está em 21 arquivos. Trocar pelo diálogo do kit muda comportamento, e os e2e de Usuários e do Conector dependem dele.
+- **Regra antiga do `global.css`:** `z-index` 10 e `pointer-events` em todo controle e em toda classe `absolute`.
+- **Filas sem trabalho:** fazer a fila da Equipe IA e a de e-mail saírem sem abrir conexão quando não há nada a fazer (Etapa 4).
+- **Banco antigo:** quando a cota renovar, decidir se os dados dele vêm para o banco novo. Hoje a produção começou vazia.
+- **Preview e Desenvolvimento:** ainda usam o banco antigo, o client do Google antigo e o endereço de retorno do ML antigo.
+- **Telas sem configuração em produção:** e-mail (Resend), imagens (Blob) e cobrança (Mercado Pago).
