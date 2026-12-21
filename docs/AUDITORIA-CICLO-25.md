@@ -95,13 +95,16 @@ O plano Free do Neon dá 100 CU-horas por mês por projeto e desliga o banco dep
 | Saída | Custo | Efeito |
 | --- | --- | --- |
 | Manter o Free com as rotinas espaçadas (já aplicado) | zero | cabe enquanto o uso for baixo; volta a estourar quando a loja tiver movimento o dia todo |
-| Fila da Equipe IA e fila de e-mail saírem antes de abrir conexão quando não há o que fazer (sem provedor de e-mail configurado, sem conta liberada na Equipe IA) | zero, uma mudança pequena de código | tira das rotinas a maior parte das horas que sobraram; não resolve os avisos do ML |
+| Fila da Equipe IA e fila de e-mail saírem antes de abrir conexão quando não há o que fazer | zero, uma mudança pequena de código | nenhum enquanto a Equipe IA estiver ligada: ver a correção abaixo |
 | Plano pago do Neon (Launch, cobrado na fatura da Vercel) | cerca de US$ 0,11 por CU-hora mais armazenamento; no uso de agora, poucos dólares por mês | acaba o risco de bloqueio, e o custo acompanha o uso |
 
+**Correção (21/12, à tarde):** a saída antecipada das filas foi conferida antes de ser aplicada e não economiza nada hoje. Com `EQUIPE_IA=1` e a loja do dono liberada, a fila da Equipe IA precisa do banco para saber se há rotina vencida, reserva a liberar ou trabalho na fila, e roda nos mesmos minutos 0 e 30 que a fila de e-mail e o reprocessamento de cobrança. O banco acorda de qualquer jeito, e as outras rotinas daquele minuto cabem na mesma janela. Ela só passaria a valer com a Equipe IA desligada para todo mundo. Por isso não foi aplicada.
+
+As diárias também já caem quase todas nos minutos 0 e 30; só `catalogo-diario` (6h45) e `ia-creditos-expiracao` (3h10) acordam o banco à parte, umas duas janelas de 5 minutos por dia, perto de 1,5 CU-hora por mês.
+
 **Recomendação:**
-1. Já: fazer as duas filas saírem cedo, sem custo.
-2. Olhar o uso de CU-horas na aba Storage da Vercel na metade de cada mês.
-3. Subir para o Launch quando a loja estiver com o Mercado Livre e o Bling ligados e vendendo todo dia. Com as rotinas espaçadas, a conta fica pequena, e é o único jeito de não depender da sorte do mês.
+1. Olhar o uso de CU-horas na aba Storage da Vercel na metade de cada mês.
+2. Subir para o Launch quando a loja estiver com o Mercado Livre e o Bling ligados e vendendo todo dia. Com as rotinas espaçadas, a conta fica pequena, e é o único jeito de não depender da sorte do mês.
 
 Nada disso foi aplicado: a decisão é do dono.
 
@@ -123,14 +126,13 @@ Nada disso foi aplicado: a decisão é do dono.
    - `/register`, `/esqueci-senha`, `/planos` e `/termos` respondem 200 com o rodapé legal novo, e as três últimas já vêm com o título novo no HTML do servidor;
    - o título do cadastro é desenhado no navegador, dentro de um `Suspense`;
    - uma rota que não existe, sem sessão, responde 307 para `/login`, como manda o middleware.
-4. **Registros depois do deploy:** em 20 minutos, nenhum erro no deploy novo. Na rodada das 9h30, `equipe-ia-fila`, `email-fila` e `cobranca-reprocessar` responderam 200, e `ia-resumo-semanal` também, às 9h20 e às 9h30.
+4. **Registros depois do deploy:** em 20 minutos, nenhum erro no deploy novo. Na rodada das 9h30, `equipe-ia-fila`, `email-fila` e `cobranca-reprocessar` responderam 200, e `ia-resumo-semanal` também, às 9h20 e às 9h30. Na rodada das 12h30 as três responderam 200 de novo.
 5. `EQUIPE_IA` e `EQUIPE_IA_CONTAS_LIBERADAS` existem em produção (conferidos só pelo nome).
 
 ## O que ficou para o próximo ciclo
 
 - **`window.confirm`:** ainda está em 21 arquivos. Trocar pelo diálogo do kit muda comportamento, e os e2e de Usuários e do Conector dependem dele.
 - **Regra antiga do `global.css`:** `z-index` 10 e `pointer-events` em todo controle e em toda classe `absolute`.
-- **Filas sem trabalho:** fazer a fila da Equipe IA e a de e-mail saírem sem abrir conexão quando não há nada a fazer (Etapa 4).
 - **Banco antigo:** quando a cota renovar, decidir se os dados dele vêm para o banco novo. Hoje a produção começou vazia.
 - **Preview e Desenvolvimento:** ainda usam o banco antigo, o client do Google antigo e o endereço de retorno do ML antigo.
 - **Telas sem configuração em produção:** e-mail (Resend), imagens (Blob) e cobrança (Mercado Pago).
