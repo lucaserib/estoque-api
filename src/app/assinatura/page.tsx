@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSession, signOut } from "next-auth/react";
-import { BellRing, CheckCircle2, Loader2, LogOut, TicketPercent, Users } from "lucide-react";
+import { BellRing, CheckCircle2, CreditCard, Loader2, LogOut, TicketPercent, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -25,6 +25,7 @@ interface StatusAssinatura {
   paymentsConfigured: boolean;
   podeGerenciar: boolean;
   nomeLoja: string | null;
+  primeiraCobrancaCentavos: number | null;
   equipe?: { incluida: string; passoSeguinte: string | null } | null;
   situacao: {
     status: StatusConta;
@@ -33,6 +34,8 @@ interface StatusAssinatura {
     diasRestantesTeste: number | null;
     periodoTerminaEm: string | null;
     donoNome: string | null;
+    cartaoPendente: boolean;
+    primeiraCobrancaEm: string | null;
   };
 }
 
@@ -44,7 +47,28 @@ interface Planos {
 
 type Plano = "MONTHLY" | "ANNUAL";
 
-function AvisoDaSituacao({
+function AvisoDoCartao({ testeTerminaEm, planos }: { testeTerminaEm: string; planos: Planos | null }) {
+  const data = formatDateBR(testeTerminaEm);
+  const mensal = planos ? formatBRL(planos.precos.primeiroMesCentavos ?? planos.precos.mensalCentavos) : null;
+  const anual = planos ? formatBRL(planos.precos.anualCentavos) : null;
+  return (
+    <Card className="border-info bg-info/5" data-testid="passo-do-cartao">
+      <CardContent className="space-y-2 p-4 text-sm">
+        <p className="flex items-center gap-2 font-semibold text-foreground">
+          <CreditCard aria-hidden className="h-4 w-4 text-info" />
+          Falta o cartão para começar o teste
+        </p>
+        <p>
+          Escolha o plano e informe o cartão no Mercado Pago. O teste grátis vai até {data}, e a primeira cobrança só acontece
+          nesse dia{mensal && anual ? `: ${mensal} no mensal ou ${anual} no anual` : ""}.
+        </p>
+        <p className="text-fg2">Se não quiser continuar, cancele antes aqui em Assinatura, em um passo, e nada é cobrado. O Skubo não guarda os dados do cartão.</p>
+      </CardContent>
+    </Card>
+  );
+}
+
+function AvisoDaPrimeiraCobranca({
   status,
   onCancelar,
   cancelando,
@@ -53,7 +77,39 @@ function AvisoDaSituacao({
   onCancelar: () => void;
   cancelando: boolean;
 }) {
+  const data = formatDateBR(status.situacao.primeiraCobrancaEm!);
+  const valor = status.primeiraCobrancaCentavos ? `, de ${formatBRL(status.primeiraCobrancaCentavos)},` : "";
+  return (
+    <Card className="border-success bg-success/5" data-testid="primeira-cobranca">
+      <CardContent className="flex flex-col gap-3 p-4 text-sm sm:flex-row sm:items-center sm:justify-between">
+        <span>
+          Cartão confirmado. O teste grátis vai até {data}, e a primeira cobrança{valor} é nesse dia, no cartão que você informou. Se não
+          quiser continuar, cancele antes e nada é cobrado.
+        </span>
+        {status.podeGerenciar && (
+          <Button variant="outline" size="sm" onClick={onCancelar} disabled={cancelando} className="shrink-0">
+            {cancelando ? <Loader2 className="h-4 w-4 animate-spin" /> : "Cancelar antes da cobrança"}
+          </Button>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function AvisoDaSituacao({
+  status,
+  planos,
+  onCancelar,
+  cancelando,
+}: {
+  status: StatusAssinatura;
+  planos: Planos | null;
+  onCancelar: () => void;
+  cancelando: boolean;
+}) {
   const { situacao } = status;
+  if (situacao.cartaoPendente && situacao.testeTerminaEm) return <AvisoDoCartao testeTerminaEm={situacao.testeTerminaEm} planos={planos} />;
+  if (situacao.status === "ATIVA" && situacao.primeiraCobrancaEm) return <AvisoDaPrimeiraCobranca status={status} onCancelar={onCancelar} cancelando={cancelando} />;
   if (situacao.status === "TESTE" && situacao.testeTerminaEm) {
     return (
       <Card className="border-info bg-info/5">
@@ -204,7 +260,8 @@ export default function AssinaturaPage() {
     try {
       const resposta = await fetch("/api/mercadopago/cancel", { method: "POST" });
       if (!resposta.ok) throw new Error();
-      toast.success("Assinatura cancelada.");
+      const corpo = await resposta.json().catch(() => null);
+      toast.success(corpo?.semCobranca ? "Cancelado antes da cobrança. Nada será cobrado." : "Assinatura cancelada.");
       await carregar();
     } catch {
       toast.error("Não foi possível cancelar agora.");
@@ -248,6 +305,8 @@ export default function AssinaturaPage() {
   const podeAssinar = Boolean(status?.podeGerenciar && status.paymentsConfigured && status.situacao.status !== "BLOQUEADA");
   const assinaturaAtiva = status?.situacao.status === "ATIVA";
   const primeiroMes = planos?.precos.primeiroMesCentavos ?? null;
+  const esperandoCartao = Boolean(status?.situacao.cartaoPendente);
+  const cancelaAntesDaCobranca = status?.situacao.primeiraCobrancaEm ? formatDateBR(status.situacao.primeiraCobrancaEm) : null;
 
   return (
     <CascaSolta
@@ -263,9 +322,13 @@ export default function AssinaturaPage() {
       <ConfirmDialog
         open={confirmandoCancelamento}
         onOpenChange={setConfirmandoCancelamento}
-        title="Cancelar sua assinatura?"
-        description="Você continua usando até o fim do período já pago."
-        confirmLabel="Cancelar assinatura"
+        title={cancelaAntesDaCobranca ? "Cancelar antes da primeira cobrança?" : "Cancelar sua assinatura?"}
+        description={
+          cancelaAntesDaCobranca
+            ? `Nada será cobrado. Você usa o Skubo até ${cancelaAntesDaCobranca}, quando o teste termina.`
+            : "Você continua usando até o fim do período já pago."
+        }
+        confirmLabel={cancelaAntesDaCobranca ? "Cancelar antes da cobrança" : "Cancelar assinatura"}
         cancelLabel="Voltar"
         onConfirm={executarCancelamento}
       />
@@ -279,7 +342,7 @@ export default function AssinaturaPage() {
           <VisaoDoMembro status={status} />
         ) : (
           <>
-            {status && <AvisoDaSituacao status={status} onCancelar={cancelar} cancelando={cancelando} />}
+            {status && <AvisoDaSituacao status={status} planos={planos} onCancelar={cancelar} cancelando={cancelando} />}
             {assinaturaAtiva && <CartaoPedirIndicacao forcar />}
 
             {status && !status.paymentsConfigured && (
@@ -317,8 +380,13 @@ export default function AssinaturaPage() {
                         )}
                       </div>
                       {status?.equipe && <EquipeIncluida frase={status.equipe.incluida} />}
-                      <Button className="w-full" disabled={!podeAssinar || redirecionando !== null} onClick={() => assinar("MONTHLY")}>
-                        {redirecionando === "MONTHLY" ? <Loader2 className="h-4 w-4 animate-spin" /> : "Assinar mensal"}
+                      <Button
+                        className="w-full"
+                        disabled={!podeAssinar || redirecionando !== null}
+                        onClick={() => assinar("MONTHLY")}
+                        aria-label={esperandoCartao ? "Informar o cartão para o plano mensal" : undefined}
+                      >
+                        {redirecionando === "MONTHLY" ? <Loader2 className="h-4 w-4 animate-spin" /> : esperandoCartao ? "Informar o cartão" : "Assinar mensal"}
                       </Button>
                     </CardContent>
                   </Card>
@@ -342,8 +410,13 @@ export default function AssinaturaPage() {
                         </p>
                       </div>
                       {status?.equipe && <EquipeIncluida frase={status.equipe.incluida} />}
-                      <Button className="w-full" disabled={!podeAssinar || redirecionando !== null} onClick={() => assinar("ANNUAL")}>
-                        {redirecionando === "ANNUAL" ? <Loader2 className="h-4 w-4 animate-spin" /> : "Assinar anual"}
+                      <Button
+                        className="w-full"
+                        disabled={!podeAssinar || redirecionando !== null}
+                        onClick={() => assinar("ANNUAL")}
+                        aria-label={esperandoCartao ? "Informar o cartão para o plano anual" : undefined}
+                      >
+                        {redirecionando === "ANNUAL" ? <Loader2 className="h-4 w-4 animate-spin" /> : esperandoCartao ? "Informar o cartão" : "Assinar anual"}
                       </Button>
                     </CardContent>
                   </Card>

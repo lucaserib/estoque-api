@@ -153,7 +153,11 @@ Tela: /ajuda/celular
 Tags: celular, app, instalar, pwa
 
 ## Como funciona o teste grátis?
-Toda loja começa com 7 dias grátis, sem cartão. Em **Assinatura** você vê quantos dias faltam e escolhe o plano.
+Toda loja começa com 7 dias grátis. Se o cadastro pedir um cartão, a primeira cobrança só acontece no fim do teste. Em **Assinatura** você vê quantos dias faltam, a data e o valor da primeira cobrança e escolhe o plano.
+Tela: /assinatura
+
+## Posso cancelar antes da primeira cobrança?
+Pode. Em **Assinatura**, use "Cancelar antes da cobrança". Nada é cobrado e você usa o Skubo até o fim do teste.
 Tela: /assinatura
 Tags: teste grátis, assinatura, plano
 

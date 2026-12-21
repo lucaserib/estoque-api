@@ -64,6 +64,14 @@ describe("convite de indicação", () => {
     expect(cadastro.registrarIndicacaoNoCadastro).toHaveBeenCalledWith("conta-1", "SKU-AB12", AGORA);
   });
 
+  it("cartão autorizado no teste, sem pagamento ainda: o código ainda pode ser informado", async () => {
+    const fimDoTeste = new Date(AGORA.getTime() + 5 * 24 * 60 * 60 * 1000);
+    prismaMock.subscription.findUnique.mockResolvedValueOnce({ status: "ACTIVE", billingCyclesCompleted: 0, currentPeriodStart: fimDoTeste } as never);
+    expect(await motivoParaNaoInformarCodigo(dono, AGORA)).toBeNull();
+    prismaMock.subscription.findUnique.mockResolvedValueOnce({ status: "ACTIVE", billingCyclesCompleted: 1, currentPeriodStart: new Date("2026-10-01T12:00:00Z") } as never);
+    expect(await motivoParaNaoInformarCodigo(dono, AGORA)).toMatch(/antes do primeiro pagamento/);
+  });
+
   it("recusa membro da equipe, conta antiga, quem já pagou, quem já foi indicado e o próprio código", async () => {
     expect(await motivoParaNaoInformarCodigo({ id: "membro", contaId: "conta-1" }, AGORA)).toMatch(/criou a conta/);
     prismaMock.user.findUnique.mockResolvedValueOnce({ createdAt: new Date("2026-10-01T12:00:00Z") });

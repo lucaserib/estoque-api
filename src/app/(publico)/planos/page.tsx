@@ -11,16 +11,19 @@ import { consultarConvite } from "@/modules/indicacao/convite";
 import { degustacaoGeralLigada, equipeIaLigadaNoServidor, equipeNaOfertaPublica } from "@/modules/equipeIa/config";
 import { obterConfiguracaoPlataforma } from "@/modules/equipeIa/configuracao";
 import { destinoDoCadastro } from "./destino";
+import { avisoDoCartaoNaEntrada, cobrancaDoTeste, fraseDoTeste } from "@/modules/comercial/textoDoTeste";
+import { testeComCartaoLigado } from "@/modules/cobranca/testeComCartao";
 
 export const dynamic = "force-dynamic";
 
 const ICONE_DA_FRENTE: Record<IdDaFrente, typeof Users> = { falta: PackageSearch, sobra: CircleDollarSign, equipe: Users };
 
 export async function generateMetadata(): Promise<Metadata> {
-  const oferta = await obterOfertaComEquipe();
+  const [oferta, configuracao] = await Promise.all([obterOfertaComEquipe(), obterConfiguracaoComercial()]);
+  const teste = fraseDoTeste(configuracao.diasTeste);
   return {
     title: "Planos · Skubo",
-    description: oferta ? `${oferta.frase} ${oferta.preco} Teste grátis, sem cartão.` : "Estoque, reposição e lucro do Mercado Livre e do Bling num lugar só. Teste grátis, sem cartão.",
+    description: oferta ? `${oferta.frase} ${oferta.preco} ${teste}` : `Estoque, reposição e lucro do Mercado Livre e do Bling num lugar só. ${teste}`,
   };
 }
 
@@ -34,6 +37,7 @@ export default async function PlanosPage({ searchParams }: { searchParams: Promi
   const equipeAberta = equipeIaLigadaNoServidor() && (await obterConfiguracaoPlataforma().then((p) => p.ligada && (p.liberarTodas || degustacaoGeralLigada())).catch(() => false));
   const planosDaEquipe = configuracao.equipeIa.planos.filter((p) => p.ativo && !p.incluido);
   const oferta = ofertaComEquipe(configuracao, equipeNaOfertaPublica());
+  const avisoDoCartao = testeComCartaoLigado() ? avisoDoCartaoNaEntrada(cobrancaDoTeste(configuracao)) : null;
   const equipeIncluida = oferta && (
     <p className="mt-4 flex items-start gap-2 text-sm text-fg2" data-testid="equipe-incluida">
       <Users aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
@@ -122,6 +126,11 @@ export default async function PlanosPage({ searchParams }: { searchParams: Promi
             </Link>
           </section>
         </div>
+        {avisoDoCartao && (
+          <p className="mx-auto max-w-2xl text-center text-sm leading-relaxed text-muted-foreground" data-testid="aviso-cartao">
+            {avisoDoCartao}
+          </p>
+        )}
       </section>
 
       {textos.beneficios.length > 0 && (

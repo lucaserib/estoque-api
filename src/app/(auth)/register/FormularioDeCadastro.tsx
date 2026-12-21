@@ -26,7 +26,15 @@ import { Label } from "@/components/ui/label";
 
 const SENHA_MINIMA = 8;
 
-export function FormularioDeCadastro({ fraseDoTeste, oferta = null }: { fraseDoTeste: string | null; oferta?: OfertaNaEntrada | null }) {
+export function FormularioDeCadastro({
+  fraseDoTeste,
+  oferta = null,
+  avisoDoCartao = null,
+}: {
+  fraseDoTeste: string | null;
+  oferta?: OfertaNaEntrada | null;
+  avisoDoCartao?: string | null;
+}) {
   const [acesso, setAcesso] = useState({ name: "", email: "", password: "", whatsapp: "" });
   const [loja, setLoja] = useState<DadosLoja>(DADOS_LOJA_VAZIOS);
   const [aceites, setAceites] = useState<Aceites>({ termos: false, marketing: false });
@@ -232,6 +240,11 @@ export function FormularioDeCadastro({ fraseDoTeste, oferta = null }: { fraseDoT
           <Button type="submit" size="lg" disabled={isLoading} className="w-full">
             {isLoading ? "Criando conta..." : "Criar conta"}
           </Button>
+          {avisoDoCartao && !inviteToken && (
+            <p className="text-xs leading-relaxed text-muted-foreground" data-testid="aviso-cartao">
+              {avisoDoCartao}
+            </p>
+          )}
         </div>
         {error && passo === 1 && <Alert variant="destructive" className="sm:hidden">{error}</Alert>}
       </form>

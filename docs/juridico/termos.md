@@ -2,7 +2,7 @@
 
 # Termos de Uso do Skubo
 
-Versão: 2026-11-08
+Versão: 2026-12-21
 
 ## 1. O que é o Skubo
 
@@ -19,7 +19,7 @@ Ao criar uma conta ou usar o Skubo, você concorda com estes Termos e com a [Pol
 
 ## 3. Teste grátis, planos e pagamento
 
-- Toda loja nova tem um período de teste grátis, sem cartão. A duração e os preços vigentes ficam em [Planos](/planos).
+- Toda loja nova tem um período de teste grátis. Quando o cadastro pede um cartão, a primeira cobrança acontece no fim do teste, na data e no valor mostrados antes de você confirmar, e você pode cancelar antes, em Assinatura, sem pagar nada. A duração e os preços vigentes ficam em [Planos](/planos).
 - Depois do teste, é preciso uma assinatura ativa (mensal ou anual) para continuar. Os pagamentos são processados pelo Mercado Pago; o Skubo não guarda dados de cartão.
 - Se você assinar durante o teste, o cartão é autorizado na hora e a primeira cobrança acontece no fim do teste.
 - Promoções (como preço menor no primeiro mês) e cupons valem só para a cobrança indicada e uma vez por loja.

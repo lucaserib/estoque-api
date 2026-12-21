@@ -11,6 +11,7 @@ import { restaurarPrecoDepoisDoDesconto } from "@/modules/indicacao/recompensa";
 import { enviarEventoMeta } from "@/modules/marketing/metaCapi";
 import { MercadoPagoService, centavosParaReais, type MercadoPagoPreapproval } from "@/services/mercadoPagoService";
 import { fimDoPeriodo } from "../periodo";
+import { fimDoAcessoAoCancelar, periodoAoAutorizar } from "../testeComCartao";
 import { linksPesquisaCancelamento } from "../pesquisa";
 import { lancarDescontoDeIndicacao } from "../livro";
 import { registrarAlerta } from "../registro";
@@ -153,15 +154,15 @@ export async function tratarPreapprovalDoSkubo(preapproval: MercadoPagoPreapprov
   if (preapproval.status === "authorized") {
     if (assinatura.pausadaAte) return "PAUSA_EM_ANDAMENTO";
     const inicioCobranca = preapproval.auto_recurring.start_date ? new Date(preapproval.auto_recurring.start_date) : null;
-    const inicio = inicioCobranca && inicioCobranca.getTime() > agora.getTime() ? inicioCobranca : agora;
+    const periodo = periodoAoAutorizar(inicioCobranca, agora, assinatura.plan);
     const primeiraVez = assinatura.status !== "ACTIVE";
     await prisma.subscription.update({
       where: { id: assinatura.id },
       data: {
         status: "ACTIVE",
-        currentPeriodStart: assinatura.status === "ACTIVE" ? assinatura.currentPeriodStart : inicio,
-        currentPeriodEnd: assinatura.status === "ACTIVE" && assinatura.currentPeriodEnd ? assinatura.currentPeriodEnd : fimDoPeriodo(inicio, assinatura.plan),
-        proximaCobrancaEm: preapproval.next_payment_date ? new Date(preapproval.next_payment_date) : inicio,
+        currentPeriodStart: assinatura.status === "ACTIVE" ? assinatura.currentPeriodStart : periodo.inicio,
+        currentPeriodEnd: assinatura.status === "ACTIVE" && assinatura.currentPeriodEnd ? assinatura.currentPeriodEnd : periodo.fim,
+        proximaCobrancaEm: preapproval.next_payment_date ? new Date(preapproval.next_payment_date) : periodo.inicio,
       },
     });
     invalidarSituacaoConta(assinatura.userId);
@@ -174,9 +175,10 @@ export async function tratarPreapprovalDoSkubo(preapproval: MercadoPagoPreapprov
 
   if (preapproval.status === "cancelled") {
     if (assinatura.status === "CANCELED") return "JA_CANCELADA";
-    await prisma.subscription.update({ where: { id: assinatura.id }, data: { status: "CANCELED" } });
+    const usaAte = fimDoAcessoAoCancelar(assinatura, agora);
+    await prisma.subscription.update({ where: { id: assinatura.id }, data: { status: "CANCELED", currentPeriodEnd: usaAte } });
     invalidarSituacaoConta(assinatura.userId);
-    await aoCancelar(assinatura);
+    await aoCancelar({ ...assinatura, currentPeriodEnd: usaAte });
     return "CANCELADA";
   }
 

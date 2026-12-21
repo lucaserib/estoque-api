@@ -579,3 +579,58 @@ Achados que pesam no desenho:
 - Em assinatura sem plano, o e-mail informado no pagamento precisa ser o mesmo de `payer_email`, senão o pagamento é recusado.
 - Ao receber o cartão, o Mercado Pago valida o cartão; conforme o cartão, com uma cobrança de valor mínimo que é devolvida. Este ponto veio de um resumo da página, não do texto literal: confirmar no sandbox.
 - Assinaturas não têm credencial de teste própria: o teste usa as credenciais de produção de uma conta vendedora de teste, e uma conta compradora de teste do mesmo país.
+
+### Etapa 2: teste com cartão
+
+**Como liga.** Uma variável nova, `TESTE_COM_CARTAO`, desligada por padrão. Quem liga é o Lucas. Login e cadastro são estáticos e leem a variável no build, então ligar pede um deploy novo depois de gravá-la.
+
+| Estado | Cadastro | Teste | Textos |
+|---|---|---|---|
+| Desligada (padrão) | como hoje, sem cartão | como hoje | "*7* dias grátis." em todo lugar; nenhum texto diz "sem cartão" |
+| Ligada | a conta nasce pedindo cartão | só começa a usar depois de informar o cartão | cadastro e `/planos` dizem que o cartão é pedido, quando e de quanto é a primeira cobrança e como cancelar |
+
+**Desenho.** Mesmo provedor e mesma chamada de hoje (Mercado Pago, Preapproval). Nada de cartão no banco do Skubo e nenhum preço novo.
+
+1. **Cadastro.** Com a variável ligada, a assinatura nasce em `TRIALING` com `testeComCartao = true`. O fim do teste é o de sempre: cadastro mais `diasTeste` da configuração, mais o bônus da indicação.
+2. **Cartão na entrada.** Enquanto o cartão não chega, a situação da conta é `TESTE` com `cartaoPendente`, e `podeUsar` é falso quando o Mercado Pago está configurado. O layout já manda quem não pode usar para `/assinatura`, que mostra o passo do cartão: "Falta o cartão para começar o teste", com a data do fim do teste e o valor da primeira cobrança no mensal e no anual, lidos de `/api/planos`. Sem o Mercado Pago configurado, o cartão não trava o app.
+3. **Informar o cartão.** O botão "Informar o cartão" usa a rota de sempre (`POST /api/mercadopago/subscribe`): Preapproval com `start_date` igual ao fim do teste e o valor da primeira cobrança. O cartão é digitado no Mercado Pago. O Skubo grava o id da assinatura e, agora, o valor da primeira cobrança (`primeiraCobrancaCentavos`, com o cupom já aplicado).
+4. **Cartão autorizado.** O aviso do Mercado Pago marca `ACTIVE` com o período começando **e terminando** no fim do teste, porque nada foi pago ainda. A situação ganha `primeiraCobrancaEm`. Em `/assinatura`: "Cartão confirmado. O teste grátis vai até *data*, e a primeira cobrança, de *valor*, é nesse dia..." com o botão "Cancelar antes da cobrança".
+5. **Aviso antes da cobrança.** Dois dias antes, o e-mail "Primeira cobrança chegando" (`primeira-cobranca`, editável no admin como os outros) e uma notificação no app com data, valor e como cancelar. Sai pelo cron `ciclo-de-vida`, que já manda o "teste acabando" e é idempotente por conta e data. Só sai com a variável ligada.
+6. **Primeira cobrança.** No fim do teste o Mercado Pago cobra. Aprovada, segue o caminho de hoje (`aoAprovar`: período pago a partir da aprovação, recibo). Recusada, a conta fica `INADIMPLENTE` com a tolerância de 5 dias contada do fim do teste, o e-mail "pagamento falhou" sai e o Mercado Pago tenta de novo.
+7. **Cancelar antes.** Em `/assinatura`, um botão e a confirmação: cancela no Mercado Pago, a conta usa até o fim do teste e nada é cobrado. O aviso de cancelamento do Mercado Pago segue a mesma regra.
+8. **Transição.** Quem já estava em teste no dia do deploy tem `testeComCartao = false` (o padrão da coluna): termina o teste como começou e só informa o cartão se assinar. Se a variável for desligada depois, ninguém fica esperando cartão. Ninguém é cobrado sem ter autorizado um cartão no Mercado Pago.
+
+**Decisões.**
+
+1. **O furo do mês grátis foi fechado também com a variável desligada.** Autorizar o cartão no teste dava um período pago de um mês depois do fim do teste. Cancelar antes da primeira cobrança, ou ter a primeira cobrança recusada, deixava a loja usar esse mês sem pagar. É perda de receita, não fluxo desenhado. Agora o período só existe depois do pagamento, nos dois estados da variável. As assinaturas que já estão nesse estado em produção são corrigidas na hora do cancelamento (a rota e o aviso do Mercado Pago cortam no fim do teste); a tolerância de quem já foi autorizado antes do deploy continua contando do fim do mês, como antes.
+2. **O relógio do teste começa no cadastro**, como hoje, e não quando o cartão chega. O passo do cartão vem logo depois do cadastro e mostra a data exata.
+3. **O aviso usa o cron `ciclo-de-vida`.** O pedido falava em cron diário. O `ciclo-de-vida` roda a cada hora, mas cada aviso sai uma vez só por conta e por data de cobrança, e é ele que já manda e-mail e notificação juntos (o "teste acabando" de hoje). Um cron diário separado repetiria esse trabalho.
+4. **"Em um passo" é um botão mais a confirmação**, como todo cancelamento do app. Não há pesquisa, oferta para ficar nem contato com o suporte no meio.
+5. **O texto do banco.** A versão vigente da configuração comercial dizia "7 dias grátis, sem cartão" no subtítulo de `/planos` e `/assinatura`. A configuração nunca é editada, então uma migração cria a versão seguinte com os mesmos preços e regras e o texto sem a frase, só se a versão vigente tiver "sem cartão". O admin passa a recusar textos da oferta que digam que o teste dispensa cartão.
+6. **Manual, perguntas frequentes e termos são texto fixo** e também servem de base para o Kubo e a Equipe IA. A frase nova vale nos dois estados da variável: "Se o cadastro pedir um cartão, a primeira cobrança só acontece no fim do teste...". As perguntas frequentes ganharam "Posso cancelar antes da primeira cobrança?".
+7. **Termos de uso.** A cláusula do teste mudou e a versão do documento foi para 2026-12-21. O aceite guardado não é comparado com essa versão, então ninguém é obrigado a aceitar de novo. O documento continua marcado como rascunho para revisão de advogado.
+8. **E-mail de renovação anual** passou a exigir uma cobrança já feita. Sem isso, num teste longo (indicação soma dias), a primeira cobrança do anual sairia como "renovação".
+9. **Nenhum texto diz "nada é cobrado hoje".** Ao receber o cartão, o Mercado Pago pode validá-lo com um valor pequeno e devolvê-lo em seguida (dito num resumo da documentação, sem confirmação no texto literal). Os textos dizem só o que é certo: a primeira cobrança acontece no fim do teste, e quem cancela antes não paga nada.
+10. **Depois de autorizado, ninguém mexe na data da primeira cobrança.** O Mercado Pago não deixa mudar `start_date` de assinatura autorizada. Quem autorizou o cartão está `ACTIVE`, e o crédito de indicação na hora, o bônus de dias do cadastro e a ação "estender teste" do admin só mexem em `TRIALING`. Antes do cartão, estender o teste muda a data que vai para o Mercado Pago, como deve.
+11. **E2E com o Mercado Pago falso.** O e2e usa o provedor falso do repositório (`MP_PROVEDOR_FALSO=1`), que segue o mesmo caminho do aviso real. O cartão de teste do Mercado Pago exige credenciais de teste e o checkout deles na rede, fora do alcance do e2e. Os passos para a prova no modo de teste estão em "O que fica com o Lucas".
+
+**Antes e depois dos textos.** Valores em itálico vêm da configuração comercial.
+
+| Tela | Antes | Depois, variável desligada | Depois, variável ligada |
+|---|---|---|---|
+| Login, sob o formulário | *7* dias grátis, sem cartão. | *7* dias grátis. | *7* dias grátis. |
+| Cadastro, sob o título | *7* dias grátis, sem cartão. Comece a controlar seu estoque em minutos. | *7* dias grátis. Comece a controlar seu estoque em minutos. | igual à desligada |
+| Cadastro, sob "Criar conta" | não havia | não aparece | Depois do cadastro, pedimos um cartão no Mercado Pago. A primeira cobrança, de *R$ 19,70* no plano mensal, só acontece *7* dias depois, e dá para cancelar antes em Assinatura, sem pagar nada. |
+| `/planos`, descrição da página | ... Teste grátis, sem cartão. | ... *7* dias grátis. | igual à desligada |
+| `/planos`, abaixo dos planos | não havia | não aparece | o mesmo aviso do cadastro |
+| `/planos` e `/assinatura`, subtítulo (configuração) | 7 dias grátis, sem cartão. Depois, escolha como quer continuar. | 7 dias grátis. Depois, escolha como quer continuar. | igual |
+| `/assinatura`, conta esperando o cartão | não havia | não acontece | Falta o cartão para começar o teste. Escolha o plano e informe o cartão no Mercado Pago. O teste grátis vai até *data*, e a primeira cobrança só acontece nesse dia: *R$ 19,70* no mensal ou *R$ 389,70* no anual. Se não quiser continuar, cancele antes aqui em Assinatura, em um passo, e nada é cobrado. O Skubo não guarda os dados do cartão. Botões: "Informar o cartão". |
+| `/assinatura`, cartão confirmado no teste | Assinatura ativa · renova em *data um mês depois do fim do teste* | Cartão confirmado. O teste grátis vai até *data*, e a primeira cobrança, de *valor*, é nesse dia, no cartão que você informou. Se não quiser continuar, cancele antes e nada é cobrado. Botão "Cancelar antes da cobrança". | igual |
+| Confirmação do cancelamento antes da cobrança | Cancelar sua assinatura? Você continua usando até o fim do período já pago. | Cancelar antes da primeira cobrança? Nada será cobrado. Você usa o Skubo até *data*, quando o teste termina. | igual |
+| E-mail e notificação, 2 dias antes da primeira cobrança | não havia | não sai | Sua primeira cobrança do Skubo é em *data*. ... *valor*, no cartão que você informou no Mercado Pago. Para continuar, não precisa fazer nada. Se não quiser continuar, cancele antes dessa data em Assinatura e nada é cobrado. |
+| Manual (app e `MANUAL-DO-USUARIO.md`) | Toda loja começa com 7 dias grátis, sem cartão. | Toda loja começa com 7 dias grátis. Se o cadastro pedir um cartão, a primeira cobrança só acontece no fim do teste, e dá para cancelar antes, em Assinatura, sem pagar nada. | igual |
+| Perguntas frequentes | Toda loja começa com 7 dias grátis, sem cartão. | a frase do manual, mais a pergunta "Posso cancelar antes da primeira cobrança?" | igual |
+| Termos de uso, cláusula 3 | Toda loja nova tem um período de teste grátis, sem cartão. | Toda loja nova tem um período de teste grátis. Quando o cadastro pede um cartão, a primeira cobrança acontece no fim do teste, na data e no valor mostrados antes de você confirmar, e você pode cancelar antes, em Assinatura, sem pagar nada. | igual |
+| Admin do Kubo, suporte | o Kubo usa as 40 perguntas de ... (já eram 70) | o Kubo usa as perguntas de ... | igual |
+
+**Testes novos.** `cobranca/__tests__/testeComCartao.test.ts` (variável, início, transição, período ao autorizar, primeira cobrança pendente, janela do aviso, cancelamento), casos novos em `conta/__tests__/situacao.test.ts` (cartão pendente, transição, sem Mercado Pago, cartão confirmado, cobrança recusada, cancelada antes), `api/mercadopago/cancel/__tests__/route.test.ts` (novo), casos em `subscribe` e `webhook`, `email/__tests__/cicloDeVida.test.ts` (aviso com e sem valor gravado, variável desligada, renovação anual), `comercial/__tests__/textoDoTeste.test.ts` (frases, valores da configuração, admin recusando a frase, varredura de `src`, manual, perguntas frequentes e termos), `comercial/__tests__/migracaoSemCartao.banco.test.ts` (o SQL da migração num Postgres de verdade, dentro de uma transação desfeita) e o e2e `18-teste-com-cartao`.

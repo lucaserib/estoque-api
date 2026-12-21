@@ -21,6 +21,7 @@ export async function GET(request: NextRequest) {
       plan: assinatura?.plan ?? null,
       trialEndsAt: assinatura?.trialEndsAt ?? null,
       currentPeriodEnd: assinatura?.currentPeriodEnd ?? null,
+      primeiraCobrancaCentavos: assinatura?.primeiraCobrancaCentavos ?? null,
       active: situacao.podeUsar,
       paymentsConfigured: isMercadoPagoConfigured(),
       situacao,

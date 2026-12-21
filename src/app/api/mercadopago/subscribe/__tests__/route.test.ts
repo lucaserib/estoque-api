@@ -57,7 +57,7 @@ describe("POST /api/mercadopago/subscribe", () => {
     );
     expect(prismaMock.subscription.update).toHaveBeenCalledWith({
       where: { userId: "dono-1" },
-      data: expect.objectContaining({ plan: "MONTHLY", precoContratadoCentavos: 3790, configuracaoVersao: 3 }),
+      data: expect.objectContaining({ plan: "MONTHLY", precoContratadoCentavos: 3790, configuracaoVersao: 3, primeiraCobrancaCentavos: 1970 }),
     });
   });
 
@@ -73,6 +73,9 @@ describe("POST /api/mercadopago/subscribe", () => {
     expect(cupons.validarCupom).toHaveBeenCalledWith("bemvindo", "PRIMEIRA_COBRANCA_MENSAL", "dono-1", 1970, { referencia: "sub-1" });
     expect(mp.createPreapproval).toHaveBeenCalledWith(expect.objectContaining({ transactionAmount: 10 }));
     expect(cupons.registrarUsoCupom).toHaveBeenCalledWith("cup-1", "dono-1", "sub-1");
+    expect(prismaMock.subscription.update).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ primeiraCobrancaCentavos: 1000 }) })
+    );
   });
 
   it("cupom inválido devolve 400 e não abre checkout", async () => {

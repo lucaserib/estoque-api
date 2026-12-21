@@ -73,6 +73,49 @@ describe("calcularSituacao", () => {
   });
 });
 
+describe("calcularSituacao com o teste pedindo cartão", () => {
+  const comCartao = { cobrancaObrigatoria: true, testeComCartao: true };
+  const fimDoTeste = new Date(AGORA.getTime() + 3 * DIA);
+
+  it("conta nova sem cartão fica no teste, mas só usa depois de informar o cartão", () => {
+    const s = calcularSituacao("c1", assinatura({ testeComCartao: true }), dono, AGORA, comCartao);
+    expect(s).toMatchObject({ status: "TESTE", podeUsar: false, cartaoPendente: true, primeiraCobrancaEm: null });
+  });
+
+  it("transição: teste começado sem cartão continua liberado até o fim", () => {
+    const s = calcularSituacao("c1", assinatura({ testeComCartao: false }), dono, AGORA, comCartao);
+    expect(s).toMatchObject({ status: "TESTE", podeUsar: true, cartaoPendente: false });
+  });
+
+  it("sem Mercado Pago configurado o cartão não trava o app", () => {
+    const s = calcularSituacao("c1", assinatura({ testeComCartao: true }), dono, AGORA, { cobrancaObrigatoria: false, testeComCartao: true });
+    expect(s).toMatchObject({ podeUsar: true, cartaoPendente: true });
+  });
+
+  it("cartão confirmado no teste: libera e mostra a data da primeira cobrança", () => {
+    const s = calcularSituacao(
+      "c1",
+      assinatura({ status: "ACTIVE", testeComCartao: true, billingCyclesCompleted: 0, currentPeriodStart: fimDoTeste, currentPeriodEnd: fimDoTeste }),
+      dono,
+      AGORA,
+      comCartao
+    );
+    expect(s).toMatchObject({ status: "ATIVA", podeUsar: true, cartaoPendente: false, primeiraCobrancaEm: fimDoTeste });
+  });
+
+  it("primeira cobrança recusada: a tolerância conta do fim do teste, não de um mês depois", () => {
+    const recusada = assinatura({ status: "PAST_DUE", testeComCartao: true, currentPeriodStart: fimDoTeste, currentPeriodEnd: fimDoTeste });
+    expect(calcularSituacao("c1", recusada, dono, new Date(fimDoTeste.getTime() + 2 * DIA), comCartao)).toMatchObject({ status: "INADIMPLENTE", podeUsar: true });
+    expect(calcularSituacao("c1", recusada, dono, new Date(fimDoTeste.getTime() + 6 * DIA), comCartao)).toMatchObject({ status: "INADIMPLENTE", podeUsar: false });
+  });
+
+  it("cancelada antes da primeira cobrança: usa até o fim do teste e depois para", () => {
+    const cancelada = assinatura({ status: "CANCELED", testeComCartao: true, currentPeriodStart: fimDoTeste, currentPeriodEnd: fimDoTeste });
+    expect(calcularSituacao("c1", cancelada, dono, AGORA, comCartao)).toMatchObject({ status: "CANCELADA", podeUsar: true, periodoTerminaEm: fimDoTeste });
+    expect(calcularSituacao("c1", cancelada, dono, new Date(fimDoTeste.getTime() + DIA), comCartao)).toMatchObject({ status: "CANCELADA", podeUsar: false });
+  });
+});
+
 describe("obterSituacaoConta", () => {
   const ORIGINAL = { ...process.env };
   beforeEach(() => {
@@ -97,6 +140,18 @@ describe("obterSituacaoConta", () => {
       })
     );
     expect(s).toMatchObject({ status: "TESTE", podeUsar: true, diasRestantesTeste: 7 });
+    expect(prismaMock.subscription.upsert).toHaveBeenCalledWith(expect.objectContaining({ create: expect.objectContaining({ testeComCartao: false }) }));
+  });
+
+  it("com TESTE_COM_CARTAO=1, o teste que nasce pede cartão antes de liberar o app", async () => {
+    process.env.TESTE_COM_CARTAO = "1";
+    prismaMock.user.findUnique.mockResolvedValue({ ...dono, contaId: null, subscription: null });
+    prismaMock.subscription.upsert.mockImplementation(async ({ create }) => ({ ...create, updatedAt: AGORA, plan: null, currentPeriodEnd: null }));
+
+    const s = await obterSituacaoConta("dono-1", AGORA);
+
+    expect(prismaMock.subscription.upsert).toHaveBeenCalledWith(expect.objectContaining({ create: expect.objectContaining({ testeComCartao: true }) }));
+    expect(s).toMatchObject({ status: "TESTE", podeUsar: false, cartaoPendente: true });
   });
 });
 

@@ -101,6 +101,7 @@ export async function POST(request: NextRequest) {
         precoContratadoCentavos: precos.recorrenteCentavos,
         configuracaoVersao: configuracao.versao,
         cupomPrimeiraCobrancaId: cupomId,
+        primeiraCobrancaCentavos,
       },
     });
 

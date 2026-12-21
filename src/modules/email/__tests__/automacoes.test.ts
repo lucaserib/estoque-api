@@ -24,6 +24,7 @@ describe("automações", () => {
         "indicacao-entrou",
         "indicacao-recompensa",
         "pagamento-falhou",
+        "primeira-cobranca",
         "primeira-reposicao",
         "renovacao-anual",
         "teste-acabando",

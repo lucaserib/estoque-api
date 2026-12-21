@@ -5,6 +5,7 @@ import { garantirPerfilCliente, type DadosPerfilCliente } from "@/modules/client
 import { dispararAutomacao } from "@/modules/email/automacoes";
 import { enviarConfirmacaoDeEmail } from "@/modules/usuarios/senha";
 import { criarAssinaturaDaConta } from "./situacao";
+import { testeComCartaoLigado } from "@/modules/cobranca/testeComCartao";
 import { concederLote, validadeEmDias } from "@/modules/ia/creditos";
 import { registrarIndicacaoNoCadastro } from "@/modules/indicacao/cadastro";
 
@@ -42,7 +43,7 @@ export async function aoCriarConta(
   }
   if (contaId) return;
 
-  await etapa("assinatura", () => criarAssinaturaDaConta(userId));
+  await etapa("assinatura", () => criarAssinaturaDaConta(userId, new Date(), { testeComCartao: testeComCartaoLigado() }));
   await etapa("perfil", () => garantirPerfilCliente(userId, opcoes.perfil ?? {}));
   await etapa("evento", () => registrarEvento(userId, "CONTA_CRIADA", { userId, propriedades: { origem } }));
   await etapa("perguntas do teste", async () => {

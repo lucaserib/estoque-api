@@ -358,7 +358,8 @@ const SECOES = [
     conteudo: (
       <div className="space-y-3">
         <p>
-          Toda loja começa com <strong>7 dias grátis, sem cartão</strong>. Em{" "}
+          Toda loja começa com <strong>7 dias grátis</strong>. Se o cadastro pedir um cartão, a primeira
+          cobrança só acontece no fim do teste, e dá para cancelar antes, em Assinatura, sem pagar nada. Em{" "}
           <Link href="/assinatura" className="text-primary hover:underline">
             Assinatura
           </Link>{" "}

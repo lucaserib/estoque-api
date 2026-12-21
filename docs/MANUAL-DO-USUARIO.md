@@ -161,7 +161,7 @@ Para tirar alguém da equipe, use o botão de remover na linha da pessoa: ela pe
 
 ## Assinatura e teste grátis
 
-Toda loja começa com **7 dias grátis, sem cartão**. Em **Assinatura** (`/assinatura`) você vê quantos dias faltam e escolhe o plano, mensal (o primeiro mês pode ter desconto) ou anual, e paga pelo Mercado Pago. Os preços estão sempre em `/planos`.
+Toda loja começa com **7 dias grátis**. Se o cadastro pedir um cartão, a primeira cobrança só acontece no fim do teste, e dá para cancelar antes, em Assinatura, sem pagar nada. Em **Assinatura** (`/assinatura`) você vê quantos dias faltam e escolhe o plano, mensal (o primeiro mês pode ter desconto) ou anual, e paga pelo Mercado Pago. Os preços estão sempre em `/planos`.
 
 - **Assinar durante o teste** não faz você perder os dias que faltam: o cartão é autorizado agora e a primeira cobrança só acontece no fim do teste.
 - **Cupom de desconto**: digite no campo de cupom antes de assinar.

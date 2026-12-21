@@ -11,6 +11,8 @@ export interface SituacaoConta {
   periodoTerminaEm: Date | null;
   inativaDesde: Date | null;
   diasDeCredito: number;
+  cartaoPendente: boolean;
+  primeiraCobrancaEm: Date | null;
   donoNome: string | null;
   donoEmail: string | null;
 }

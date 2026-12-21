@@ -119,6 +119,19 @@ export const AUTOMACOES_PADRAO: AutomacaoPadrao[] = [
     categoria: "TRANSACIONAL",
   },
   {
+    chave: "primeira-cobranca",
+    nome: "Primeira cobrança chegando",
+    descricao: "2 dias antes da primeira cobrança de quem informou o cartão no teste. Só sai com TESTE_COM_CARTAO=1.",
+    atrasoHoras: 0,
+    assunto: "Sua primeira cobrança do Skubo é em {{data}}",
+    preCabecalho: "{{valor}} no cartão que você informou. Dá para cancelar antes.",
+    corpoMarkdown:
+      "Olá, {{nome}}!\n\nO teste grátis da {{loja}} está terminando. A primeira cobrança é em **{{data}}**: **{{valor}}**, no cartão que você informou no Mercado Pago.\n\nPara continuar, não precisa fazer nada. Se não quiser continuar, cancele antes dessa data em Assinatura e nada é cobrado.",
+    rotuloBotao: "Ver minha assinatura",
+    urlBotao: "/assinatura",
+    categoria: "TRANSACIONAL",
+  },
+  {
     chave: "teste-terminou",
     nome: "Teste terminou",
     descricao: "No dia seguinte ao fim do teste, sem assinatura.",
