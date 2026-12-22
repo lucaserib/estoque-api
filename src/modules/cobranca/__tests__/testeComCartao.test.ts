@@ -114,8 +114,4 @@ describe("cancelamento", () => {
     const fimPago = new Date(AGORA.getTime() + 20 * DIA);
     expect(fimDoAcessoAoCancelar(confirmada({ billingCyclesCompleted: 1, currentPeriodStart: new Date(AGORA.getTime() - 10 * DIA), currentPeriodEnd: fimPago }), AGORA)).toEqual(fimPago);
   });
-
-  it("em teste, sem cartão autorizado: usa até o fim do teste", () => {
-    expect(fimDoAcessoAoCancelar(assinatura(), AGORA)).toEqual(FIM_DO_TESTE);
-  });
 });

@@ -5,7 +5,11 @@ const AGORA = new Date("2026-11-10T12:00:00.000Z");
 const FIM_TESTE = new Date("2026-11-14T12:00:00.000Z");
 
 const prismaMock = vi.hoisted(() => ({ subscription: { update: vi.fn(async () => ({})) } }));
-const mp = vi.hoisted(() => ({ createPreapproval: vi.fn(async () => ({ id: "pre-1", init_point: "https://mp/checkout" })) }));
+const mp = vi.hoisted(() => ({
+  createPreapproval: vi.fn(async () => ({ id: "pre-1", init_point: "https://mp/checkout" })),
+  cancelPreapproval: vi.fn(async () => ({})),
+}));
+const conferencia = vi.hoisted(() => ({ conferirAssinaturaNoMercadoPago: vi.fn(async () => "NADA_A_CONFERIR") }));
 const situacao = vi.hoisted(() => ({
   criarAssinaturaDaConta: vi.fn(),
   invalidarSituacaoConta: vi.fn(),
@@ -22,6 +26,7 @@ vi.mock("@/services/mercadoPagoService", async (importOriginal) => ({
   isMercadoPagoConfigured: () => true,
 }));
 vi.mock("@/modules/conta/situacao", () => situacao);
+vi.mock("@/modules/cobranca/conferirAssinatura", () => conferencia);
 vi.mock("@/modules/comercial/configuracao", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/modules/comercial/configuracao")>()),
   obterConfiguracaoComercial: vi.fn(async () => ({
@@ -47,6 +52,50 @@ describe("POST /api/mercadopago/subscribe", () => {
     vi.clearAllMocks();
     vi.useFakeTimers({ now: AGORA, toFake: ["Date"] });
     situacao.criarAssinaturaDaConta.mockResolvedValue({ id: "sub-1", status: "TRIALING", trialEndsAt: FIM_TESTE });
+    conferencia.conferirAssinaturaNoMercadoPago.mockResolvedValue("NADA_A_CONFERIR");
+    mp.cancelPreapproval.mockResolvedValue({});
+  });
+
+  it("checkout anterior já autorizado no Mercado Pago: a conta é conferida antes e não se cria outra assinatura", async () => {
+    conferencia.conferirAssinaturaNoMercadoPago.mockResolvedValue("ATIVA");
+    situacao.criarAssinaturaDaConta.mockResolvedValue({ id: "sub-1", status: "ACTIVE", trialEndsAt: FIM_TESTE, mpPreapprovalId: "pre-velho" });
+    const resposta = await POST(pedido({ plan: "MONTHLY" }));
+    expect(resposta.status).toBe(400);
+    expect(conferencia.conferirAssinaturaNoMercadoPago).toHaveBeenCalledWith("dono-1");
+    expect(conferencia.conferirAssinaturaNoMercadoPago.mock.invocationCallOrder[0]).toBeLessThan(situacao.criarAssinaturaDaConta.mock.invocationCallOrder[0]);
+    expect(mp.createPreapproval).not.toHaveBeenCalled();
+    expect(mp.cancelPreapproval).not.toHaveBeenCalled();
+  });
+
+  it("ao recomeçar o checkout, o anterior que ficou pendente é cancelado no Mercado Pago depois de gravar o novo", async () => {
+    conferencia.conferirAssinaturaNoMercadoPago.mockResolvedValue("PENDENTE");
+    situacao.criarAssinaturaDaConta.mockResolvedValue({ id: "sub-1", status: "TRIALING", trialEndsAt: FIM_TESTE, mpPreapprovalId: "pre-velho" });
+    const resposta = await POST(pedido({ plan: "MONTHLY" }));
+    expect(resposta.status).toBe(200);
+    expect(prismaMock.subscription.update).toHaveBeenCalledWith({ where: { userId: "dono-1" }, data: expect.objectContaining({ mpPreapprovalId: "pre-1" }) });
+    expect(mp.cancelPreapproval).toHaveBeenCalledTimes(1);
+    expect(mp.cancelPreapproval).toHaveBeenCalledWith("pre-velho");
+    expect(prismaMock.subscription.update.mock.invocationCallOrder[0]).toBeLessThan(mp.cancelPreapproval.mock.invocationCallOrder[0]);
+  });
+
+  it("sem checkout anterior pendente, nada é cancelado no Mercado Pago", async () => {
+    await POST(pedido({ plan: "MONTHLY" }));
+    conferencia.conferirAssinaturaNoMercadoPago.mockResolvedValue("JA_CANCELADA");
+    situacao.criarAssinaturaDaConta.mockResolvedValue({ id: "sub-1", status: "CANCELED", trialEndsAt: FIM_TESTE, mpPreapprovalId: "pre-cancelado" });
+    const resposta = await POST(pedido({ plan: "MONTHLY" }));
+    expect(resposta.status).toBe(200);
+    expect(mp.cancelPreapproval).not.toHaveBeenCalled();
+  });
+
+  it("falha ao cancelar o checkout anterior não derruba o checkout novo", async () => {
+    conferencia.conferirAssinaturaNoMercadoPago.mockResolvedValue("PENDENTE");
+    situacao.criarAssinaturaDaConta.mockResolvedValue({ id: "sub-1", status: "TRIALING", trialEndsAt: FIM_TESTE, mpPreapprovalId: "pre-velho" });
+    mp.cancelPreapproval.mockRejectedValue(new Error("Mercado Pago fora do ar"));
+    const erros = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const resposta = await POST(pedido({ plan: "MONTHLY" }));
+    expect(resposta.status).toBe(200);
+    expect(await resposta.json()).toMatchObject({ checkoutUrl: "https://mp/checkout" });
+    erros.mockRestore();
   });
 
   it("durante o teste, a cobrança começa no fim do teste e o preço contratado fica gravado", async () => {
@@ -125,6 +174,15 @@ describe("POST /api/mercadopago/subscribe", () => {
       expect(resposta.status).toBe(400);
       expect(await resposta.json()).toMatchObject({ code: "EMAIL_PAGADOR", error: expect.stringContaining("e-mail da sua conta do Mercado Pago") });
     }
+    expect(prismaMock.subscription.update).not.toHaveBeenCalled();
+  });
+
+  it("quando o Mercado Pago limita as chamadas, a resposta pede para tentar de novo em vez de erro genérico", async () => {
+    const { MercadoPagoRespostaError } = await import("@/services/mercadoPagoService");
+    mp.createPreapproval.mockRejectedValueOnce(new MercadoPagoRespostaError(429, "/preapproval", '{"message":"local_rate_limited","status":429}'));
+    const resposta = await POST(pedido({ plan: "MONTHLY" }));
+    expect(resposta.status).toBe(503);
+    expect(await resposta.json()).toEqual({ code: "MP_OCUPADO", error: "O Mercado Pago não respondeu agora. Espere alguns segundos e tente de novo." });
     expect(prismaMock.subscription.update).not.toHaveBeenCalled();
   });
 

@@ -14,6 +14,7 @@ import { fimDoPeriodo } from "../periodo";
 import { fimDoAcessoAoCancelar, periodoAoAutorizar } from "../testeComCartao";
 import { linksPesquisaCancelamento } from "../pesquisa";
 import { lancarDescontoDeIndicacao } from "../livro";
+import { lerReferencia } from "../referencia";
 import { registrarAlerta } from "../registro";
 import { contaPorId, type ContextoPagamento, type LinhaDeCobranca } from "./tipos";
 
@@ -144,11 +145,26 @@ export async function aoCancelar(assinatura: Pick<Subscription, "id" | "userId" 
   });
 }
 
+async function alertarAssinaturaSemVinculo(preapproval: MercadoPagoPreapproval): Promise<string> {
+  const ref = lerReferencia(preapproval.external_reference);
+  const conta = ref?.linha === "skubo" ? await contaPorId(ref.id) : null;
+  await registrarAlerta({
+    tipo: "ASSINATURA_SEM_VINCULO",
+    chave: `assinatura-sem-vinculo:${preapproval.id}`,
+    mpPaymentId: preapproval.id,
+    referencia: preapproval.external_reference,
+    contaId: conta?.existe ? conta.contaId : null,
+    detalhe: { preapprovalId: preapproval.id, valor: preapproval.auto_recurring.transaction_amount },
+  });
+  return "ASSINATURA_SEM_VINCULO";
+}
+
 export async function tratarPreapprovalDoSkubo(preapproval: MercadoPagoPreapproval, agora: Date): Promise<string> {
   const assinatura = await prisma.subscription.findUnique({ where: { mpPreapprovalId: preapproval.id } });
   if (!assinatura) {
     const legadoIa = await prisma.subscription.findUnique({ where: { mpPreapprovalIaId: preapproval.id }, select: { id: true } });
-    return legadoIa || preapproval.external_reference?.startsWith("ia:") ? "IGNORADO_ADDON_LEGADO" : "SEM_ASSINATURA";
+    if (legadoIa || preapproval.external_reference?.startsWith("ia:")) return "IGNORADO_ADDON_LEGADO";
+    return preapproval.status === "authorized" ? alertarAssinaturaSemVinculo(preapproval) : "SEM_ASSINATURA";
   }
 
   if (preapproval.status === "authorized") {
@@ -175,6 +191,11 @@ export async function tratarPreapprovalDoSkubo(preapproval: MercadoPagoPreapprov
 
   if (preapproval.status === "cancelled") {
     if (assinatura.status === "CANCELED") return "JA_CANCELADA";
+    if (assinatura.status === "TRIALING") {
+      await prisma.subscription.update({ where: { id: assinatura.id }, data: { mpPreapprovalId: null } });
+      invalidarSituacaoConta(assinatura.userId);
+      return "CHECKOUT_DESCARTADO";
+    }
     const usaAte = fimDoAcessoAoCancelar(assinatura, agora);
     await prisma.subscription.update({ where: { id: assinatura.id }, data: { status: "CANCELED", currentPeriodEnd: usaAte } });
     invalidarSituacaoConta(assinatura.userId);

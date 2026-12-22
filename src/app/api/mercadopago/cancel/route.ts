@@ -6,17 +6,19 @@ import { exigirPermissao, permissaoErrorResponse } from "@/lib/permissoes";
 import { aoCancelar } from "@/modules/cobranca/webhookMercadoPago";
 import { invalidarSituacaoConta } from "@/modules/conta/situacao";
 import { fimDoAcessoAoCancelar, primeiraCobrancaPendente } from "@/modules/cobranca/testeComCartao";
+import { conferirAssinaturaNoMercadoPago } from "@/modules/cobranca/conferirAssinatura";
 
 export async function POST(request: NextRequest) {
   try {
     const user = await verifyUser(request);
     exigirPermissao(user.role, "INTEGRACOES_USUARIOS_ASSINATURA");
 
+    await conferirAssinaturaNoMercadoPago(user.contaId);
     const subscription = await prisma.subscription.findUnique({
       where: { userId: user.contaId },
     });
 
-    if (!subscription?.mpPreapprovalId) {
+    if (!subscription?.mpPreapprovalId || subscription.status === "TRIALING") {
       return NextResponse.json(
         { error: "Nenhuma assinatura ativa encontrada" },
         { status: 404 }

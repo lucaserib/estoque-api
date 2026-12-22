@@ -10,6 +10,7 @@ const prismaMock = vi.hoisted(() => ({
 }));
 const mp = vi.hoisted(() => ({ cancelPreapproval: vi.fn(async () => ({})) }));
 const webhook = vi.hoisted(() => ({ aoCancelar: vi.fn(async () => undefined) }));
+const conferencia = vi.hoisted(() => ({ conferirAssinaturaNoMercadoPago: vi.fn(async () => "NADA_A_CONFERIR") }));
 
 vi.mock("@/lib/prisma", () => ({ prisma: prismaMock }));
 vi.mock("@/helpers/verifyUser", () => ({
@@ -17,6 +18,7 @@ vi.mock("@/helpers/verifyUser", () => ({
 }));
 vi.mock("@/services/mercadoPagoService", () => ({ MercadoPagoService: mp }));
 vi.mock("@/modules/cobranca/webhookMercadoPago", () => webhook);
+vi.mock("@/modules/cobranca/conferirAssinatura", () => conferencia);
 vi.mock("@/modules/conta/situacao", () => ({ invalidarSituacaoConta: vi.fn() }));
 
 const { POST } = await import("../route");
@@ -70,6 +72,28 @@ describe("POST /api/mercadopago/cancel", () => {
       where: { id: "sub-1" },
       data: { status: "CANCELED", currentPeriodEnd: fimPago },
     });
+  });
+
+  it("no passo do cartão, com o checkout só começado, não há assinatura para cancelar e a conta não muda", async () => {
+    prismaMock.subscription.findUnique.mockResolvedValue({ ...base, status: "TRIALING", billingCyclesCompleted: 0, currentPeriodStart: null, currentPeriodEnd: null });
+    const resposta = await POST(pedido());
+    expect(resposta.status).toBe(404);
+    expect(mp.cancelPreapproval).not.toHaveBeenCalled();
+    expect(prismaMock.subscription.update).not.toHaveBeenCalled();
+    expect(webhook.aoCancelar).not.toHaveBeenCalled();
+  });
+
+  it("confere a assinatura no Mercado Pago antes de ler a conta, para cancelar a que já foi autorizada", async () => {
+    prismaMock.subscription.findUnique.mockResolvedValue({
+      ...base,
+      billingCyclesCompleted: 0,
+      currentPeriodStart: FIM_DO_TESTE,
+      currentPeriodEnd: FIM_DO_TESTE,
+    });
+    const resposta = await POST(pedido());
+    expect(resposta.status).toBe(200);
+    expect(conferencia.conferirAssinaturaNoMercadoPago).toHaveBeenCalledWith("dono-1");
+    expect(conferencia.conferirAssinaturaNoMercadoPago.mock.invocationCallOrder[0]).toBeLessThan(prismaMock.subscription.findUnique.mock.invocationCallOrder[0]);
   });
 
   it("sem assinatura no Mercado Pago responde 404", async () => {

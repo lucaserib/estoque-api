@@ -35,6 +35,5 @@ export function entraNoAvisoDaPrimeiraCobranca(assinatura: AssinaturaDoTeste, ag
 export function fimDoAcessoAoCancelar(assinatura: AssinaturaDoTeste, agora: Date): Date | null {
   const primeira = primeiraCobrancaPendente(assinatura, agora);
   if (primeira) return primeira;
-  if (assinatura.status === "TRIALING") return assinatura.trialEndsAt;
   return assinatura.currentPeriodEnd;
 }

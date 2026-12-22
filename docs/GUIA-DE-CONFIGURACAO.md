@@ -210,6 +210,8 @@ Depois de configurar, rode a prova somente leitura (`npx vercel env pull .env.pr
 - o pagador precisa ser o e-mail da conta do Mercado Pago de quem paga. Na tela de assinatura, o link "Minha conta do Mercado Pago usa outro e-mail" abre o campo. No sandbox, o e-mail da conta compradora é `test_user_<número>@testuser.com`, com o número que vem depois de `TESTUSER` no nome do usuário;
 - o aviso (Webhooks → modo de teste) aponta para `https://<túnel>/api/mercadopago/webhook`, com Pagamentos e Planos e assinaturas. Sem ele a autorização do cartão ainda é confirmada na volta do checkout, mas as cobranças seguintes só entram pelo aviso ou pela conciliação diária.
 
+Só a conta real cria contas de teste: a API recusa o pedido feito com o token de uma conta de teste. Sem a compradora ainda dá para provar a autorização, o aviso e o cancelamento pela API, com o cartão de teste que o painel mostra; o que fica sem prova é a página de pagamento com o login do comprador.
+
 O passo a passo para subir o sandbox e os casos a conferir (assinar durante o teste, assinar depois do teste, cancelar antes da cobrança, pagamento recusado, pagar com saldo) estão em `docs/AUDITORIA-CICLO-24.md` → "Mercado Pago de verdade, em modo de teste".
 
 Para desenvolvimento e e2e existe um Mercado Pago simulado (`MP_PROVEDOR_FALSO=1`, rotas `/api/teste/mercadopago/*`). Ele é ignorado em produção (`VERCEL_ENV=production`), mas **não defina essa variável em nenhum ambiente público**.

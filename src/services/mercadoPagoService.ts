@@ -22,6 +22,10 @@ export class MercadoPagoRespostaError extends Error {
   }
 }
 
+export function limiteDeChamadas(error: unknown): boolean {
+  return error instanceof MercadoPagoRespostaError && error.status === 429;
+}
+
 export function pagadorRecusado(error: unknown): boolean {
   return error instanceof MercadoPagoRespostaError && error.status === 400 && /payer|collector|user bad request/i.test(error.corpo);
 }

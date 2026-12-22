@@ -725,7 +725,63 @@ NEXT_PUBLIC_APP_URL=https://<endereço do túnel> NEXTAUTH_URL=https://<endereç
 | e2e completo com o provedor falso, as duas variáveis ligadas | 162 passaram, 0 falharam, 66 pulados de propósito |
 | e2e completo com o provedor falso, as duas desligadas | 148 passaram, 0 falharam, 80 pulados de propósito |
 | Percurso real no sandbox, em navegador sem tela | cadastro, passo do cartão, recusa do e-mail com a mensagem nova e o campo aberto, assinatura criada no Mercado Pago com o e-mail de uma conta de teste e redirecionamento para a página de pagamento |
-| Pagamento real com cartão de teste | pendente: falta uma conta compradora de teste. A conta recebida é a vendedora, dona das credenciais, e o Mercado Pago não deixa a mesma conta pagar a si mesma |
+| Pagamento real com cartão de teste | pendente: falta uma conta compradora de teste. A conta recebida é a vendedora, dona das credenciais, e o Mercado Pago não deixa a mesma conta pagar a si mesma. O reteste abaixo provou a autorização pela API |
 
 **Testes novos:** `cobranca/__tests__/conferirAssinatura.test.ts` e casos em `api/mercadopago/subscribe/__tests__/route.test.ts` (endereço de volta, e-mail do pagador, recusa com mensagem, outros erros).
 
+### Reteste de 22/12/2026
+
+Tudo de novo, de manhã, com o que dava para provar sem a conta compradora.
+
+**O que o Mercado Pago real respondeu a mais:**
+
+| Pedido | Resposta |
+|---|---|
+| criar a conta compradora de teste pela API (`POST /users/test`) com o token da vendedora de teste | 403, "the caller.id must be a productive user". Só a conta real cria contas de teste |
+| token de cartão com a chave pública e `POST /preapproval` com `card_token_id` e `status: authorized`, cartão Mastercard de teste do painel (final 3311) | 201, `authorized`, com `free_trial` de 7 dias e `next_payment_date` no fim do teste |
+| o mesmo, com o Mastercard genérico da documentação | 400, "Unsupported_credit_card_for_recurring_payment" |
+| autorizar pela API a assinatura pendente que o app criou (`PUT /preapproval/{id}` com `card_token_id`) | 400, "You cannot authorize a preapproval, only the payer can" |
+| cancelar uma assinatura pendente (`PUT /preapproval/{id}` com `status: cancelled`) | 200, `cancelled` |
+| muitas chamadas em poucos segundos | 429 |
+| assinatura autorizada sem `start_date` (teste já vencido) | `free_trial` vazio, cobrança na hora e `next_payment_date` um mês depois. O pagamento apareceu em menos de um minuto, `approved`, com a referência da conta em `external_reference` |
+| autorizar com o titular de teste de saldo insuficiente (`FUND`) | 400, "CC_VAL_433 Credit card validation has failed". A recusa acontece na autorização, não na primeira cobrança |
+
+**O que o reteste achou e o que mudou:**
+
+| Problema | Como apareceu | Antes | Depois |
+|---|---|---|---|
+| Teste liberado sem cartão | conta no passo do cartão começa o checkout e chama `POST /api/mercadopago/cancel` | 200. A conta virava cancelada com acesso até o fim do teste e as rotas da loja respondiam 200, sem cartão nenhum | 404, "Nenhuma assinatura ativa encontrada". A conta continua no passo do cartão e as rotas da loja respondem 402 |
+| Checkout abandonado cancelava a conta | aviso de `cancelled` para o Preapproval de uma conta ainda em teste | conta cancelada, evento de cancelamento e e-mail de "cancelou" para quem nunca assinou | o Preapproval é esquecido (`CHECKOUT_DESCARTADO`) e a conta segue em teste, como estava |
+| Assinatura autorizada ignorada em silêncio | quem começa o checkout duas vezes e paga o primeiro link: a conta guarda só o último | o aviso respondia `SEM_ASSINATURA`, sem alerta. O cartão seria cobrado e a conta ficaria travada | recomeçar o checkout cancela no Mercado Pago o pendente anterior, depois de gravar o novo, e antes disso confere se o anterior já não foi autorizado. Se ainda assim chegar uma autorizada que a conta não guarda, vira o alerta `ASSINATURA_SEM_VINCULO` em Admin, Receita |
+| Limite de chamadas do Mercado Pago | 429 ao criar a assinatura | 500, "Erro ao criar assinatura" | 503 `MP_OCUPADO`, "O Mercado Pago não respondeu agora. Espere alguns segundos e tente de novo." |
+| Teste que falhava perto da meia-noite | `resumoDiario.banco.test.ts` | montava dados de "40 minutos atrás" sobre a hora real | fixa o meio-dia de São Paulo do dia. Reproduzido antes da correção fixando 00:25 |
+
+A regra por trás das duas primeiras linhas: assinatura que nunca foi autorizada não é cancelada, só o checkout é descartado. `fimDoAcessoAoCancelar` deixou de responder "fim do teste" para conta em teste, porque nenhum caminho cancela mais uma conta em teste.
+
+**Prova do reteste, contra o Mercado Pago de teste:**
+
+| O quê | Resultado |
+|---|---|
+| Percurso pelo túnel, em navegador sem tela | cadastro, passo do cartão, recusa do e-mail com o campo aberto, ida ao checkout do Mercado Pago, volta sem pagar continua no passo do cartão |
+| Recomeçar o checkout | a conta passa a guardar o novo; no Mercado Pago o anterior fica `cancelled` e o novo `pending` |
+| Volta do checkout com a assinatura autorizada | a tela de assinatura confere no Mercado Pago e mostra "Cartão confirmado", com a primeira cobrança no fim do teste. Conta ativa, rotas da loja 200, próxima cobrança igual à do Mercado Pago |
+| Cancelar pela tela, antes da cobrança | 200, "Cancelado antes da cobrança. Nada será cobrado.", acesso até o fim do teste e `cancelled` no Mercado Pago |
+| Aviso de autorizada | `ATIVA`, com a primeira cobrança no fim do teste |
+| Cliente cancela dentro do Mercado Pago | aviso de cancelada: `CANCELADA`, com acesso até o fim do teste. Repetido: `JA_CANCELADA` |
+| Autorizada que a conta não guarda | `ASSINATURA_SEM_VINCULO`, um alerta só, conta sem mudança |
+| Cancelar no passo do cartão | 404, conta continua travada, rota da loja 402 |
+| Primeira cobrança de verdade, assinando depois do teste | o Mercado Pago cobrou R$ 19,70 no cartão de teste. Aviso de pagamento: `APROVADO`, ciclo 1, período de um mês, pagamento gravado na linha `skubo`, 3 lançamentos no livro (receita, tarifa e imposto) e recibo na fila de e-mail. No Mercado Pago o valor da assinatura passou de 19,70 para 37,90, com a próxima cobrança um mês depois. Aviso repetido: `REPETIDO`, sem contar duas vezes |
+| Cancelar depois de pago | aviso de cancelada: `CANCELADA`, com acesso até o fim do período pago |
+| Checkout pendente cancelado no Mercado Pago | aviso: `CHECKOUT_DESCARTADO`, conta segue como estava |
+| Cobrança recusada | não deu para produzir: o cartão de teste de saldo insuficiente é recusado já na autorização. Segue coberta só pelos testes com o provedor falso |
+
+Nas linhas de assinatura autorizada, a autorização foi feita pela API com o cartão de teste, numa assinatura igual à que o app criou (mesma referência, valor e data), e a conta do banco local foi apontada para ela. O Mercado Pago não deixa autorizar pela API a assinatura que o app criou: só o pagador faz isso, na página de pagamento. Então continua **sem prova** a página de pagamento com o login do comprador, e junto com ela o pagamento com saldo. As assinaturas de teste criadas foram canceladas no fim. O aviso foi entregue à mão ao endereço local, porque o webhook ainda não está cadastrado no painel.
+
+| Checagem | Resultado |
+|---|---|
+| `npx tsc --noEmit` e `npm run lint` | limpos |
+| `npm test`, com `TESTE_BANCO_URL` | 332 arquivos, 2.235 testes, 0 falhas |
+| e2e completo com o provedor falso, as duas variáveis ligadas | 162 passaram, 0 falharam, 66 pulados de propósito |
+| e2e completo com o provedor falso, as duas desligadas | 148 passaram, 0 falharam, 80 pulados de propósito |
+
+**Testes novos:** `__jornadas__/__tests__/passoDoCartao.jornada.banco.test.ts` (4 casos no banco) e casos em `api/mercadopago/cancel/__tests__/route.test.ts` e `api/mercadopago/subscribe/__tests__/route.test.ts`.
