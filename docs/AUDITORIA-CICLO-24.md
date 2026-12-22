@@ -670,3 +670,62 @@ Tudo rodou no worktree `estoque-api-1-oferta`, com um Postgres 16 próprio (port
 4. **Termos de uso**: a cláusula do teste mudou (versão 2026-12-21). O documento continua marcado como rascunho para o advogado.
 5. **O texto de indicação** e os **e-mails do banco**, como em "Listado e não mexido".
 6. **Duas sessões no mesmo ramo.** Em 21/12/2026 outra sessão também recebeu este pedido e gravou uma segunda Etapa 1 (`83a6973`). As duas foram juntadas aqui, e a outra sessão parou de mexer no worktree até o Lucas decidir.
+
+## Mercado Pago de verdade, em modo de teste
+
+Em 22/12/2026, com as credenciais de uma conta vendedora de teste que o Lucas criou. As credenciais ficam em `.env.sandbox`, na raiz do worktree, fora do git. Nenhuma variável de produção foi criada ou mudada.
+
+### O que a API real respondeu
+
+Chamadas diretas a `POST /preapproval` com o token de teste, variando um campo por vez:
+
+| Pedido | Resposta |
+|---|---|
+| igual ao que o app manda, com `back_url` em https e pagador de uma conta de teste | 201, `pending`, com `init_point` em `mercadopago.com.br/subscriptions/checkout` |
+| `back_url` com `http://localhost` | 400, "Invalid value for back_url, must be a valid URL" |
+| `back_url` do túnel público (https) | 201 |
+| sem `payer_email`, ou vazio | 400, "payer_email is required" |
+| pagador com e-mail que não é de conta de teste | 400, "Both payer and collector must be real or test users" |
+| pagador com e-mail `@testuser.com` que não existe | 400, "User bad request" |
+| pagador igual ao vendedor | 400, "Payer and collector cannot be the same user" |
+
+Outros fatos medidos:
+
+- Com `start_date` no futuro, o Mercado Pago preenche sozinho `free_trial` (7 dias) e `next_payment_date` igual ao início. A data futura é o teste grátis do lado deles.
+- O e-mail de uma conta de teste é `test_user_<número do usuário>@testuser.com`, onde o número é o que vem depois de `TESTUSER` no nome do usuário.
+- Cinco pedidos seguidos em poucos segundos devolvem 429 (`local_rate_limited`).
+- A página de pagamento abre em `mercadopago.com.br` e pede o login do comprador. Num navegador sem login ela mostra só uma página de erro.
+
+### O que mudou no código
+
+1. **Endereço de volta.** `POST /api/mercadopago/subscribe` usava o endereço do pedido. Passou a usar o endereço público do app (`linkAbsoluto`, o mesmo das outras cobranças), porque o Mercado Pago recusa `localhost`. Em produção nada muda: o endereço público já é `https://www.skuboapp.com`.
+2. **E-mail de quem paga.** A assinatura mandava sempre o e-mail da conta do Skubo. A tela de assinatura ganhou o campo "E-mail da sua conta do Mercado Pago", opcional, que abre por um link e vai gravado em `mpPayerEmail`. Em branco, vale o e-mail do Skubo, como antes.
+3. **Recusa do pagador com mensagem.** Quando o Mercado Pago recusa o pagador, a rota responde 400 com o código `EMAIL_PAGADOR` e a frase "O Mercado Pago não aceitou este e-mail como pagador. Informe o e-mail da sua conta do Mercado Pago e tente de novo.", e a tela abre o campo sozinha. Antes era "Erro ao criar assinatura", 500. Outros erros do Mercado Pago continuam 500 (`MercadoPagoRespostaError`, `pagadorRecusado`).
+4. **Conferência na volta do checkout.** O Skubo só sabia que o cartão tinha sido autorizado pelo aviso do Mercado Pago. Se o aviso atrasasse, a pessoa voltava e via "Falta o cartão". `GET /api/mercadopago/status` passou a conferir a assinatura no Mercado Pago quando ela existe e ainda não foi confirmada (`cobranca/conferirAssinatura.ts`), e aplica pelo mesmo caminho do aviso. Só confere quem está em teste ou cancelado; quem está ativo ou com pagamento recusado não é tocado.
+
+### Como subir o sandbox na máquina
+
+```
+set -a; source .env.sandbox; set +a
+ngrok http 3220
+NEXT_PUBLIC_APP_URL=https://<endereço do túnel> NEXTAUTH_URL=https://<endereço do túnel> npx next dev -p 3220
+```
+
+- O banco é um Postgres local descartável (`skubo_sandbox`). `.env.sandbox` tem `MP_ACCESS_TOKEN`, `TESTE_COM_CARTAO=1` e o resto do que o app pede para subir.
+- O app precisa ser aberto pelo endereço do túnel, não por `localhost`: é para esse endereço que o Mercado Pago devolve a pessoa, e a sessão é por endereço.
+- O túnel gratuito muda de endereço a cada vez que sobe. O aviso (webhook) cadastrado no painel precisa acompanhar.
+- A conta do Skubo pode ter qualquer e-mail. No passo do cartão, informar o e-mail da conta compradora de teste.
+
+### Prova
+
+| O quê | Resultado |
+|---|---|
+| `npx tsc --noEmit` e `npm run lint` | limpos |
+| `npm test`, com `TESTE_BANCO_URL` | 331 arquivos. 2.224 testes passaram e 1 falhou: `resumoDiario.banco.test.ts` monta dados de até 40 minutos atrás e pede o resumo de hoje, então falha nos primeiros 40 minutos do dia (rodou às 00:06 e de novo às 00:25). O defeito já existia e não toca no pagamento |
+| e2e completo com o provedor falso, as duas variáveis ligadas | 162 passaram, 0 falharam, 66 pulados de propósito |
+| e2e completo com o provedor falso, as duas desligadas | 148 passaram, 0 falharam, 80 pulados de propósito |
+| Percurso real no sandbox, em navegador sem tela | cadastro, passo do cartão, recusa do e-mail com a mensagem nova e o campo aberto, assinatura criada no Mercado Pago com o e-mail de uma conta de teste e redirecionamento para a página de pagamento |
+| Pagamento real com cartão de teste | pendente: falta uma conta compradora de teste. A conta recebida é a vendedora, dona das credenciais, e o Mercado Pago não deixa a mesma conta pagar a si mesma |
+
+**Testes novos:** `cobranca/__tests__/conferirAssinatura.test.ts` e casos em `api/mercadopago/subscribe/__tests__/route.test.ts` (endereço de volta, e-mail do pagador, recusa com mensagem, outros erros).
+

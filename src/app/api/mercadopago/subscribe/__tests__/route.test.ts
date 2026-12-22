@@ -61,6 +61,18 @@ describe("POST /api/mercadopago/subscribe", () => {
     });
   });
 
+  it("o endereço de volta é o endereço público do app, que o Mercado Pago exige, e não o do pedido", async () => {
+    const antes = process.env.NEXT_PUBLIC_APP_URL;
+    process.env.NEXT_PUBLIC_APP_URL = "https://loja.skubo.test/";
+    try {
+      await POST(new NextRequest("http://localhost:3220/api/mercadopago/subscribe", { method: "POST", body: JSON.stringify({ plan: "MONTHLY" }) }));
+      expect(mp.createPreapproval).toHaveBeenCalledWith(expect.objectContaining({ backUrl: "https://loja.skubo.test/assinatura" }));
+    } finally {
+      if (antes === undefined) delete process.env.NEXT_PUBLIC_APP_URL;
+      else process.env.NEXT_PUBLIC_APP_URL = antes;
+    }
+  });
+
   it("teste vencido cobra na hora", async () => {
     situacao.criarAssinaturaDaConta.mockResolvedValue({ id: "sub-1", status: "TRIALING", trialEndsAt: new Date("2026-11-01") });
     await POST(pedido({ plan: "ANNUAL" }));
@@ -84,5 +96,45 @@ describe("POST /api/mercadopago/subscribe", () => {
     const resposta = await POST(pedido({ plan: "MONTHLY", cupom: "repetido" }));
     expect(resposta.status).toBe(400);
     expect(mp.createPreapproval).not.toHaveBeenCalled();
+  });
+
+  it("sem informar outro, o pagador é o e-mail da conta do Skubo", async () => {
+    await POST(pedido({ plan: "MONTHLY" }));
+    expect(mp.createPreapproval).toHaveBeenCalledWith(expect.objectContaining({ payerEmail: "dono@loja.com" }));
+    expect(prismaMock.subscription.update).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ mpPayerEmail: "dono@loja.com" }) }));
+  });
+
+  it("quem paga com outra conta do Mercado Pago informa o e-mail dela, e é esse que vai para o Mercado Pago", async () => {
+    const resposta = await POST(pedido({ plan: "MONTHLY", emailPagador: "  Conta.MP@Loja.com " }));
+    expect(resposta.status).toBe(200);
+    expect(mp.createPreapproval).toHaveBeenCalledWith(expect.objectContaining({ payerEmail: "conta.mp@loja.com" }));
+    expect(prismaMock.subscription.update).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ mpPayerEmail: "conta.mp@loja.com" }) }));
+  });
+
+  it("e-mail de pagador mal escrito é recusado antes de chamar o Mercado Pago", async () => {
+    const resposta = await POST(pedido({ plan: "MONTHLY", emailPagador: "não é e-mail" }));
+    expect(resposta.status).toBe(400);
+    expect(mp.createPreapproval).not.toHaveBeenCalled();
+  });
+
+  it("quando o Mercado Pago não aceita o pagador, a resposta diz o que fazer em vez de erro genérico", async () => {
+    const { MercadoPagoRespostaError } = await import("@/services/mercadoPagoService");
+    for (const corpo of ['{"message":"User bad request","status":400}', '{"message":"Both payer and collector must be real or test users","status":400}', '{"message":"Payer and collector cannot be the same user","status":400}']) {
+      mp.createPreapproval.mockRejectedValueOnce(new MercadoPagoRespostaError(400, "/preapproval", corpo));
+      const resposta = await POST(pedido({ plan: "MONTHLY" }));
+      expect(resposta.status).toBe(400);
+      expect(await resposta.json()).toMatchObject({ code: "EMAIL_PAGADOR", error: expect.stringContaining("e-mail da sua conta do Mercado Pago") });
+    }
+    expect(prismaMock.subscription.update).not.toHaveBeenCalled();
+  });
+
+  it("outro erro do Mercado Pago continua sendo falha do servidor, sem culpar o e-mail", async () => {
+    const { MercadoPagoRespostaError } = await import("@/services/mercadoPagoService");
+    const silencio = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    mp.createPreapproval.mockRejectedValueOnce(new MercadoPagoRespostaError(400, "/preapproval", '{"message":"Invalid value for back_url, must be a valid URL","status":400}'));
+    expect((await POST(pedido({ plan: "MONTHLY" }))).status).toBe(500);
+    mp.createPreapproval.mockRejectedValueOnce(new MercadoPagoRespostaError(500, "/preapproval", "erro interno"));
+    expect((await POST(pedido({ plan: "MONTHLY" }))).status).toBe(500);
+    silencio.mockRestore();
   });
 });

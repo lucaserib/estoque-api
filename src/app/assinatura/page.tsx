@@ -3,12 +3,13 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSession, signOut } from "next-auth/react";
-import { BellRing, CheckCircle2, CreditCard, Loader2, LogOut, TicketPercent, Users } from "lucide-react";
+import { BellRing, CheckCircle2, CreditCard, Loader2, LogOut, Mail, TicketPercent, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { CascaSolta } from "@/components/publico/CascaSolta";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -237,6 +238,8 @@ export default function AssinaturaPage() {
   const [cancelando, setCancelando] = useState(false);
   const [cupom, setCupom] = useState("");
   const [mostrarCupom, setMostrarCupom] = useState(false);
+  const [emailMercadoPago, setEmailMercadoPago] = useState("");
+  const [mostrarEmailMercadoPago, setMostrarEmailMercadoPago] = useState(false);
   const [confirmandoCancelamento, setConfirmandoCancelamento] = useState(false);
 
   const carregar = useCallback(async () => {
@@ -276,9 +279,10 @@ export default function AssinaturaPage() {
       const resposta = await fetch("/api/mercadopago/subscribe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ plan: plano, cupom: cupom.trim() || null }),
+        body: JSON.stringify({ plan: plano, cupom: cupom.trim() || null, emailPagador: emailMercadoPago.trim() || null }),
       });
       const corpo = await resposta.json().catch(() => null);
+      if (corpo?.code === "EMAIL_PAGADOR") setMostrarEmailMercadoPago(true);
       if (!resposta.ok || !corpo?.checkoutUrl) throw new Error(corpo?.error ?? "Erro ao iniciar a assinatura");
       window.location.href = corpo.checkoutUrl;
     } catch (error) {
@@ -441,6 +445,33 @@ export default function AssinaturaPage() {
                       </Button>
                     )}
                     {mostrarCupom && <p className="text-xs text-muted-foreground">O desconto vale para a primeira cobrança.</p>}
+                  </div>
+                )}
+
+                {podeAssinar && (
+                  <div className="space-y-1.5">
+                    {mostrarEmailMercadoPago ? (
+                      <div className="max-w-sm space-y-1.5">
+                        <Label htmlFor="email-mercado-pago">E-mail da sua conta do Mercado Pago</Label>
+                        <Input
+                          id="email-mercado-pago"
+                          type="email"
+                          inputMode="email"
+                          autoComplete="email"
+                          value={emailMercadoPago}
+                          onChange={(evento) => setEmailMercadoPago(evento.target.value)}
+                          maxLength={200}
+                        />
+                        <p className="text-xs text-muted-foreground">
+                          O pagamento precisa ser feito com a conta do Mercado Pago deste e-mail. Em branco, vale o e-mail da sua conta do Skubo.
+                        </p>
+                      </div>
+                    ) : (
+                      <Button type="button" variant="link" size="sm" onClick={() => setMostrarEmailMercadoPago(true)} className="h-auto px-0">
+                        <Mail aria-hidden />
+                        Minha conta do Mercado Pago usa outro e-mail
+                      </Button>
+                    )}
                   </div>
                 )}
 
