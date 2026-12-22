@@ -15,7 +15,7 @@ import { useCicloDaVitrine } from "./useCicloDaVitrine";
 import { EquipeDoPlano } from "../EquipeDoPlano";
 
 const PASSOS = [
-  { titulo: "O comprador pergunta no anúncio", texto: "O aviso do Mercado Livre chega ao Skubo na hora, de dia ou de madrugada." },
+  { titulo: "O comprador pergunta no anúncio", texto: "O Mercado Livre avisa o Skubo de cada pergunta nova, de dia ou de madrugada." },
   { titulo: "A Nina escreve com a ficha real", texto: "Ficha técnica, estoque, prazo e as respostas que você já aprovou. O que não está na ficha, ela não inventa." },
   { titulo: "O código confere antes de você ver", texto: "Contato por fora, link, desconto e prazo sem fonte não passam. A resposta volta para ser refeita ou vai para você." },
   { titulo: "Você aprova pelo celular", texto: "Depois de 20 respostas aprovadas, com 9 em cada 10 sem mudança, você pode deixar a Nina responder sozinha dentro do limite." },

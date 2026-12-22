@@ -7,14 +7,14 @@ export function tituloDoSite(): string {
 }
 
 export function descricaoDoProduto(): string {
-  return "Veja o que vai faltar, quanto sobra em cada venda e conte com uma equipe de IA que espera a sua aprovação.";
+  return "Veja o que vai faltar, quanto sobra em cada venda e o lucro dos seus anúncios, e conte com uma equipe de IA que espera a sua aprovação.";
 }
 
 export function fraseDoPreco(precoMensalCentavos: number): string {
   return `A partir de ${formatBRL(precoMensalCentavos)} por mês.`;
 }
 
-export type IdDaFrente = "falta" | "sobra" | "equipe";
+export type IdDaFrente = "falta" | "sobra" | "anuncios" | "equipe";
 
 export interface FrenteDoProduto {
   id: IdDaFrente;
@@ -42,6 +42,12 @@ export function frentesDoProduto(equipe: EquipeNaFrase): FrenteDoProduto[] {
       titulo: "Quanto sobra",
       resumo: "Quanto sobra em cada venda, com tarifa, frete e imposto",
       texto: "O lucro de cada venda, já com tarifa, frete, imposto e o custo do produto.",
+    },
+    {
+      id: "anuncios",
+      titulo: "Anúncios com o lucro na conta",
+      resumo: "Anúncios e campanhas do Mercado Ads com o lucro na conta",
+      texto: "A tela Anúncios mostra quanto cada anúncio pago do Mercado Ads gastou e quanto devolveu de lucro, atualizado todo dia. O Skubo só lê e recomenda: as mudanças você faz no Mercado Livre.",
     },
     {
       id: "equipe",

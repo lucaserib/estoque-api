@@ -149,7 +149,7 @@ export const AGENTES_PUBLICOS: IdAgente[] = ["nina", "caio", "duda", "teo", "lia
 const QUANDO_TRABALHA: Record<IdAgente, string> = {
   kubo: "Recebe seus pedidos a qualquer hora e monta o resumo do dia às 8h e a reunião da semana na sexta às 17h.",
   nina: "Confere as perguntas sem resposta e as mensagens de pós-venda ao longo do dia. Quando o Mercado Livre avisa uma pergunta nova, ela entra na fila da Nina.",
-  caio: "Às 8h e às 16h confere os prazos das reclamações. Quando o Mercado Livre avisa uma reclamação nova, monta o dossiê na hora.",
+  caio: "Às 8h e às 16h confere os prazos das reclamações. Quando o Mercado Livre avisa uma reclamação nova, ela entra na fila do Caio.",
   duda: "Todo dia às 6h revê os preços, com no máximo 5 sugestões por dia.",
   teo: "Todo dia às 6h30 compara o gasto do Ads com o lucro, e na segunda às 7h faz a análise da semana.",
   lia: "Todo domingo às 22h revisa as fichas dos anúncios. Também atende os pedidos da Nina e do Caio durante a semana.",

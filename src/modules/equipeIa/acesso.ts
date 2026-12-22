@@ -27,7 +27,7 @@ export function decidirAcesso(entrada: EntradaAcesso): MotivoSemEquipe | null {
 export const TEXTO_DO_MOTIVO: Record<MotivoSemEquipe, string> = {
   SERVIDOR: "A Equipe IA ainda não foi ligada no Skubo.",
   ADMIN: "A Equipe IA está pausada pela equipe Skubo.",
-  CONTA_NAO_LIBERADA: "A Equipe IA está em teste com lojas convidadas. Sua loja entra na lista em breve.",
+  CONTA_NAO_LIBERADA: "A Equipe IA ainda não está liberada para a sua loja. O resto do Skubo segue funcionando normalmente.",
   ASSINATURA_SKUBO: "A equipe para quando a assinatura do Skubo não está ativa. Os dados ficam guardados.",
   SEM_PRECO: "A Equipe IA está sem a tabela de preços do modelo e não liga até ela ser cadastrada.",
 };

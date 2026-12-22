@@ -63,4 +63,15 @@ describe("vitrine pública da Equipe IA", () => {
     const nina = paginaPublicaDoAgente(OFERTA_PADRAO, "nina")!;
     expect(nina.quando).not.toMatch(/minutos|na hora|segundos/);
   });
+
+  it("nenhuma página de agente nem passo da vitrine promete prazo", () => {
+    for (const id of ["kubo", "nina", "caio", "duda", "teo", "lia", "beto"]) {
+      const pagina = paginaPublicaDoAgente(OFERTA_PADRAO, id);
+      if (pagina) expect(pagina.quando, id).not.toMatch(/minutos|na hora|segundos/);
+    }
+    for (const ligada of [true, false]) {
+      const html = renderToStaticMarkup(createElement(Vitrine, { vitrine: montarVitrine(OFERTA_PADRAO, ligada), destino: "/register" }));
+      expect(html).not.toMatch(/na hora|em segundos|em minutos/);
+    }
+  });
 });

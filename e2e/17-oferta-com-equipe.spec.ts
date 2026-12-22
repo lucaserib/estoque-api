@@ -3,7 +3,12 @@ import { E2E_EMAIL, E2E_SENHA } from "./helpers";
 
 const LIGADA = process.env.EQUIPE_IA_DEGUSTACAO_GERAL === "1";
 const FRASE = "Estoque, lucro e uma equipe de IA para a sua loja do Mercado Livre.";
-const PROVAS = ["O que vai faltar, antes da próxima compra chegar", "Quanto sobra em cada venda, com tarifa, frete e imposto", "Kubo e Nina na sua equipe de IA, esperando o seu ok"];
+const PROVAS = [
+  "O que vai faltar, antes da próxima compra chegar",
+  "Quanto sobra em cada venda, com tarifa, frete e imposto",
+  "Anúncios e campanhas do Mercado Ads com o lucro na conta",
+  "Kubo e Nina na sua equipe de IA, esperando o seu ok",
+];
 
 const semPainel = () => (test.info().project.use.viewport?.width ?? 1440) < 1024;
 
@@ -110,7 +115,8 @@ test.describe("degustação geral ligada: estoque, lucro e uma equipe de IA", ()
     await page.goto("/planos");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(FRASE);
     await expect(page.getByTestId("preco-da-oferta")).toHaveText(preco);
-    for (const frente of ["falta", "sobra", "equipe"]) await expect(page.getByTestId(`frente-${frente}`)).toBeVisible();
+    for (const frente of ["falta", "sobra", "anuncios", "equipe"]) await expect(page.getByTestId(`frente-${frente}`)).toBeVisible();
+    await expect(page.getByTestId("frente-anuncios")).toContainText("atualizado todo dia");
     const incluida = page.getByTestId("equipe-incluida");
     await expect(incluida).toHaveCount(2);
     await expect(incluida.first()).toHaveText(/^Kubo e Nina incluídos, com \d+ créditos por mês$/);

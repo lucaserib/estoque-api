@@ -15,7 +15,7 @@ describe("a oferta com a equipe incluída", () => {
     expect(oferta.frase).toBe("Estoque, lucro e uma equipe de IA para a sua loja do Mercado Livre.");
     expect(semEspacoDuro(oferta.preco)).toBe("A partir de R$ 37,90 por mês.");
     expect(oferta.incluida).toBe(`Kubo e Nina incluídos, com ${incluido.creditosMes} créditos por mês`);
-    expect(oferta.frentes.map((f) => f.id)).toEqual(["falta", "sobra", "equipe"]);
+    expect(oferta.frentes.map((f) => f.id)).toEqual(["falta", "sobra", "anuncios", "equipe"]);
     expect(oferta.passoSeguinte).toBe("Os outros 5 agentes entram nos planos da Equipe IA.");
   });
 

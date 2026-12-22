@@ -535,42 +535,7 @@ Sem deploy e sem mexer em variável de produção.
 | `src/app/(root)/indique/page.tsx:97` (texto para compartilhar) | Uso o Skubo pra controlar estoque, Full e lucro do Mercado Livre. |
 | vitrine e página do Caio | "na hora", promessa de tempo |
 
-## Teste com cartão e oferta, segunda versão do pedido
-
-Em 21/12/2026 o pedido voltou com duas decisões do Lucas: (A) o teste grátis de 7 dias pede cartão, e nenhum lugar do produto pode dizer "sem cartão"; (B) a comunicação da seção anterior continua valendo, agora com quatro frentes. O trabalho segue no mesmo ramo, um commit por etapa. As chaves de teste do Mercado Pago ainda não existem: o e2e roda no Mercado Pago falso do repositório (`MP_PROVEDOR_FALSO=1`).
-
-### Etapa 1: levantamentos
-
-**1. Onde o produto dizia "sem cartão"**
-
-| Onde | Texto |
-|---|---|
-| `src/components/entrada/diasDeTeste.ts` | "N dias grátis, sem cartão." (login e cadastro) |
-| `src/modules/comercial/configuracao.ts` | "7 dias grátis, sem cartão. Depois, escolha como quer continuar." (subtítulo padrão de `/planos` e `/assinatura`) |
-| `src/app/(publico)/planos/page.tsx` | "Teste grátis, sem cartão." (descrição da página) |
-| `src/app/(root)/ajuda/manual/page.tsx`, `docs/MANUAL-DO-USUARIO.md`, `docs/ajuda/perguntas-frequentes.md` | "Toda loja começa com 7 dias grátis, sem cartão." |
-| `docs/juridico/termos.md` | "Toda loja nova tem um período de teste grátis, sem cartão." |
-
-Descrevem o teste sem cartão sem usar a frase: o aviso da tela de assinatura ("Se assinar agora, a primeira cobrança só acontece no fim do teste."), a mesma ideia no manual, o aviso e os e-mails de "teste acabando" e "teste terminou". O subtítulo de `/planos` e os e-mails também vivem no banco de produção. Não havia a frase em `docs/marketing`, no guia de configuração, no seed nem no e2e.
-
-**2. Como o teste funcionava**
-
-- O cadastro não pedia cartão. `aoCriarConta` gravava `Subscription` em `TRIALING` com `trialEndsAt` igual a agora mais `diasTeste`, dava os créditos de IA e mandava as boas-vindas. Nenhuma chamada ao provedor.
-- Provedor: Mercado Pago. A assinatura só nascia em `POST /api/mercadopago/subscribe`, que chama `POST /preapproval` com `status: pending` e devolve o `init_point`. O cartão é digitado na página do Mercado Pago.
-- Primeira cobrança: quem assinava durante o teste era cobrado no fim do teste (`auto_recurring.start_date`); quem assinava depois, na hora. No mensal a primeira cobrança é o preço do primeiro mês, e o valor recorrente entra depois do primeiro pagamento aprovado.
-- Ao autorizar o cartão, a assinatura virava `ACTIVE` na hora, antes de qualquer pagamento, com o período já marcado a partir do fim do teste.
-- Dia 8 sem cartão: situação `VENCIDA`, bloqueada só com cobrança obrigatória (Mercado Pago configurado ou `COBRANCA_OBRIGATORIA=1`).
-- Em produção, em 21/12, o Mercado Pago não estava configurado: ninguém era cobrado nem bloqueado.
-
-Achados que pesam no desenho:
-
-1. Cancelar antes da primeira cobrança deixava a conta liberada até o fim do primeiro período (um mês, ou um ano no anual) sem pagamento, porque o período era gravado na autorização. Conferido com um teste descartável sobre `calcularSituacao`.
-2. Pelo mesmo motivo, uma primeira cobrança recusada deixava a conta liberada por esse período mais os 5 dias de tolerância.
-3. Não havia aviso antes da primeira cobrança para quem já tinha autorizado o cartão.
-4. A tela de assinatura mostrava "renova em" o fim do teste mais um mês, não o dia da primeira cobrança.
-5. O e2e usa o Mercado Pago falso do repositório.
-
-**3. Textos só de estoque ou de lista de espera:** é o levantamento da seção anterior. A versão nova acrescenta a quarta frente (anúncios e campanhas com o lucro na conta) e pede "atualizado todo dia" para o Mercado Ads. Não havia "em tempo real" nos textos das telas de anúncios, de entrada ou de planos.
+O mesmo levantamento foi feito em paralelo por outra sessão (commit `83a6973`), com o mesmo resultado. Dele ficam aqui a leitura da documentação do Mercado Pago e um dado de produção: em 21/12/2026 o Mercado Pago não estava configurado em produção, então ninguém era cobrado nem bloqueado.
 
 **O que a documentação do Mercado Pago diz** (lida em 21/12/2026, referência de `POST /preapproval` e de `PUT /preapproval/{id}`):
 
@@ -612,7 +577,8 @@ Achados que pesam no desenho:
 8. **E-mail de renovação anual** passou a exigir uma cobrança já feita. Sem isso, num teste longo (indicação soma dias), a primeira cobrança do anual sairia como "renovação".
 9. **Nenhum texto diz "nada é cobrado hoje".** Ao receber o cartão, o Mercado Pago pode validá-lo com um valor pequeno e devolvê-lo em seguida (dito num resumo da documentação, sem confirmação no texto literal). Os textos dizem só o que é certo: a primeira cobrança acontece no fim do teste, e quem cancela antes não paga nada.
 10. **Depois de autorizado, ninguém mexe na data da primeira cobrança.** O Mercado Pago não deixa mudar `start_date` de assinatura autorizada. Quem autorizou o cartão está `ACTIVE`, e o crédito de indicação na hora, o bônus de dias do cadastro e a ação "estender teste" do admin só mexem em `TRIALING`. Antes do cartão, estender o teste muda a data que vai para o Mercado Pago, como deve.
-11. **E2E com o Mercado Pago falso.** O e2e usa o provedor falso do repositório (`MP_PROVEDOR_FALSO=1`), que segue o mesmo caminho do aviso real. O cartão de teste do Mercado Pago exige credenciais de teste e o checkout deles na rede, fora do alcance do e2e. Os passos para a prova no modo de teste estão em "O que fica com o Lucas".
+11. **Código de indicação depois do cadastro.** A regra é "antes do primeiro pagamento", mas o código bloqueava qualquer assinatura `ACTIVE`. Com o cartão confirmado no teste a conta fica `ACTIVE` sem ter pago, e o cartão de informar o código sumia de `/indique` minutos depois do cadastro. Agora bloqueia só quem já pagou. O e2e `08-crescimento` pegou o caso com a variável ligada.
+12. **E2E com o Mercado Pago falso.** O e2e usa o provedor falso do repositório (`MP_PROVEDOR_FALSO=1`), que segue o mesmo caminho do aviso real. O cartão de teste do Mercado Pago exige credenciais de teste e o checkout deles na rede, fora do alcance do e2e. Os passos para a prova no modo de teste estão em "O que fica com o Lucas".
 
 **Antes e depois dos textos.** Valores em itálico vêm da configuração comercial.
 
@@ -634,3 +600,73 @@ Achados que pesam no desenho:
 | Admin do Kubo, suporte | o Kubo usa as 40 perguntas de ... (já eram 70) | o Kubo usa as perguntas de ... | igual |
 
 **Testes novos.** `cobranca/__tests__/testeComCartao.test.ts` (variável, início, transição, período ao autorizar, primeira cobrança pendente, janela do aviso, cancelamento), casos novos em `conta/__tests__/situacao.test.ts` (cartão pendente, transição, sem Mercado Pago, cartão confirmado, cobrança recusada, cancelada antes), `api/mercadopago/cancel/__tests__/route.test.ts` (novo), casos em `subscribe` e `webhook`, `email/__tests__/cicloDeVida.test.ts` (aviso com e sem valor gravado, variável desligada, renovação anual), `comercial/__tests__/textoDoTeste.test.ts` (frases, valores da configuração, admin recusando a frase, varredura de `src`, manual, perguntas frequentes e termos), `comercial/__tests__/migracaoSemCartao.banco.test.ts` (o SQL da migração num Postgres de verdade, dentro de uma transação desfeita) e o e2e `18-teste-com-cartao`.
+
+### Etapa 3: oferta nova no site e no app
+
+A maior parte já estava pronta na seção "Oferta" acima, atrás de `EQUIPE_IA_DEGUSTACAO_GERAL`: a frase da decisão B, o preço lido da configuração, "*Kubo e Nina* incluídos, com *30* créditos por mês" nos cartões do plano, os planos da Equipe IA como passo seguinte, o passo do Kubo e da Nina no tour de boas-vindas e o aviso de crédito acabando com o caminho para Planos. Com a variável desligada, os textos de Kubo e Nina não aparecem para quem não tem a Equipe IA. Esta etapa completou o que faltava.
+
+**Antes e depois.** "Depois" é com a oferta ligada; onde não há coluna própria, o texto vale nos dois estados.
+
+| Tela | Antes | Depois | Sem a oferta |
+|---|---|---|---|
+| Painel da entrada, provas | três: o que vai faltar, quanto sobra, *Kubo e Nina* | quatro, em duas colunas a partir de 1280: mais "Anúncios e campanhas do Mercado Ads com o lucro na conta" | igual a antes |
+| `/planos`, blocos | três, em três colunas | quatro, em duas colunas. O novo: "Anúncios com o lucro na conta": A tela Anúncios mostra quanto cada anúncio pago do Mercado Ads gastou e quanto devolveu de lucro, atualizado todo dia. O Skubo só lê e recomenda: as mudanças você faz no Mercado Livre. | não aparece |
+| Descrição do site | Veja o que vai faltar, quanto sobra em cada venda e conte com uma equipe de IA que espera a sua aprovação. | Veja o que vai faltar, quanto sobra em cada venda e o lucro dos seus anúncios, e conte com uma equipe de IA que espera a sua aprovação. | igual a antes |
+| Manual, Mercado Ads (app e `MANUAL-DO-USUARIO.md`) | ... e o ROAS de equilíbrio (o mínimo para não ter prejuízo). | ... e o ROAS de equilíbrio (o mínimo para não ter prejuízo), atualizados todo dia. | |
+| `/equipe-ia` sem acesso | A Equipe IA está em teste com lojas convidadas. Sua loja entra na lista em breve. | A Equipe IA ainda não está liberada para a sua loja. O resto do Skubo segue funcionando normalmente. | |
+| Página do agente fora do ar | Chega em breve. | Ainda não está disponível para a sua loja. | |
+| Vitrine, primeiro passo | O aviso do Mercado Livre chega ao Skubo na hora, de dia ou de madrugada. | O Mercado Livre avisa o Skubo de cada pergunta nova, de dia ou de madrugada. | |
+| Página pública do Caio | ... Quando o Mercado Livre avisa uma reclamação nova, monta o dossiê na hora. | ... Quando o Mercado Livre avisa uma reclamação nova, ela entra na fila do Caio. | |
+
+**Decisões.**
+
+1. **Anúncios "atualizado todo dia".** O gasto do Mercado Ads entra por dia (`clienteAds.lerGastosDoDia`), pela ingestão do Financeiro que o cron diário `financeiro-diario` dispara. Nenhum texto das telas de entrada, planos, anúncios ou manual dizia "em tempo real". A frente nova e o manual dizem "atualizado todo dia".
+2. **A frente dos anúncios não fala da IA.** Quem mexe em campanha é a pessoa: o Skubo lê e recomenda, e o Téo só sugere. O resumo cabe nos 64 caracteres da regra das provas.
+3. **Quatro blocos em duas colunas.** A página de planos tem 1024 de largura: quatro colunas deixavam cada bloco estreito, e duas fecham uma grade 2 × 2. O painel da entrada já põe as provas em duas colunas a partir de 1280.
+4. **"Na hora" saiu** da vitrine e da página do Caio, as duas frases que a seção anterior deixou para o Lucas: elas prometiam prazo. Ficaram no padrão da Nina ("entra na fila").
+5. **A tela sem acesso à Equipe IA** não promete lista nem prazo. Ela só diz que a equipe não está liberada, o que vale com a variável desligada.
+
+**O que a comunicação não promete.** As frentes, a descrição e o tour passam pelo mesmo teste da seção anterior (`comunicacao.test.ts`): nada de resultado em vendas ou lucro, de prazo, de IA mudando preço ou campanha sem a pessoa, de parceria oficial, de outro marketplace, nem dos sete agentes dentro da assinatura. A vitrine fala em sete agentes ao apresentar a Equipe IA e, logo abaixo, diz que Kubo e Nina vêm na assinatura e os outros cinco nos planos.
+
+**Listado e não mexido.**
+
+- **Texto de indicação** (`indique/page.tsx`): "Uso o Skubo pra controlar estoque, Full e lucro do Mercado Livre." Ele vai para quem ainda não tem conta. Com a oferta desligada, essa pessoa não recebe a Equipe IA, então o texto não pode prometê-la. Dá para fazer o texto seguir `equipeNaOfertaPublica()` quando a variável for ligada.
+- **E-mails de ciclo de vida**: continuam como na seção anterior (texto no banco, editado no admin). O e-mail novo "Primeira cobrança chegando" entra sozinho no banco pela lista padrão.
+- **Instruções para o modelo**: sem mudança, pelo mesmo motivo da seção anterior.
+
+### Prova das Etapas 2 e 3
+
+Tudo rodou no worktree `estoque-api-1-oferta`, com um Postgres 16 próprio (porta 5437, bancos `skubo_cartao` e `skubo_cartao_teste`) e servidor na porta 3211, sem cruzar com as outras sessões. Nada rodou contra a produção e nenhuma variável de produção foi criada ou mudada.
+
+| O quê | Resultado |
+|---|---|
+| `npx tsc --noEmit` | sem erro |
+| `npm run lint` | sem aviso |
+| `npm test`, com `TESTE_BANCO_URL` | 330 arquivos e 2.214 testes, todos passando |
+| e2e completo, build e servidor com `TESTE_COM_CARTAO` e `EQUIPE_IA_DEGUSTACAO_GERAL` ligadas | 162 passaram, 0 falharam, 66 pulados de propósito |
+| e2e completo, build e servidor com as duas desligadas, sobre o código final | 148 passaram, 0 falharam, 80 pulados de propósito (testes de um tamanho só e os blocos das variáveis ligadas) |
+| Contraste e layout medidos no navegador, nas três telas e nos dois temas | painel da entrada com as quatro provas sem sobreposição em 1440 × 900 e 1366 × 680; `/planos` com quatro blocos em 2 colunas (1 no celular); contraste mínimo dos textos novos de 4,76 a 15,92; nenhuma tela rola para o lado |
+| Capturas | login, cadastro, `/planos`, passo do cartão, cartão confirmado e confirmação do cancelamento, em 1440 × 900, 1366 × 680 e 390 × 844, claro e escuro, com as duas variáveis ligadas. Ficam fora do git |
+
+**O que a prova pegou e foi corrigido:**
+
+- O `08-crescimento` com a variável ligada: o cartão de informar o código de indicação sumia depois do cartão confirmado (decisão 11 da Etapa 2). O spec passou a informar o cartão no Mercado Pago falso quando a variável está ligada.
+- O passo do cartão no tema claro tinha um parágrafo com contraste de 4,45. Foi para o texto secundário mais forte (9,68 no claro, 11,66 no escuro).
+- "Nada é cobrado hoje" saiu dos textos (decisão 9 da Etapa 2).
+- Dois defeitos de teste: o spec novo consultava a assinatura antes de o login terminar, e no celular o aviso do cartão fica no segundo passo do cadastro.
+- `07-assistente-ia` precisa de `IA_CONTAS_LIBERADAS=e2e@skubo.test`, como o CLAUDE.md diz. Sem ela, quatro testes falham por ambiente.
+
+**O que não foi provado:**
+
+- O Mercado Pago de verdade. O e2e usa o provedor falso do repositório. Ver abaixo os passos para o modo de teste.
+- O e-mail "Primeira cobrança chegando" e a notificação foram conferidos por teste unitário do ciclo de vida, não por um e2e que espere dois dias.
+- A primeira cobrança recusada foi conferida por teste unitário da situação da conta e da linha de cobrança, não por e2e.
+
+### O que fica com o Lucas
+
+1. **Ligar o teste com cartão.** O Mercado Pago precisa estar configurado em produção (`MP_ACCESS_TOKEN` e `MP_WEBHOOK_SECRET`). Pelo levantamento da outra sessão (não conferido aqui), em 21/12/2026 ele não estava; sem ele o cartão não trava ninguém. Depois, gravar `TESTE_COM_CARTAO=1` e publicar de novo: login e cadastro leem a variável no build.
+2. **Prova no modo de teste do Mercado Pago, antes de ligar.** Assinatura não tem credencial de teste própria: usar as credenciais de produção de uma conta vendedora de teste e criar a conta do Skubo com o e-mail de uma conta compradora de teste, porque o e-mail do pagamento precisa ser o mesmo de `payer_email`. Cartões de teste: Mastercard 5480 8328 0103 3311 ou Visa 4235 6477 2802 5682, CVV 123, validade 11/30, titular APRO (aprova), OTHE (recusa) ou FUND (recusa por saldo). Conferir três coisas: se o Mercado Pago lança e devolve uma validação no cartão (se lançar, os textos podem dizer isso), se a cobrança cai na data do fim do teste, e se cancelar antes evita a cobrança.
+3. **A migração da configuração comercial** roda sozinha no deploy e cria a versão seguinte sem "sem cartão", com os mesmos preços. Ela aparece em Admin › Preços com a observação da migração.
+4. **Termos de uso**: a cláusula do teste mudou (versão 2026-12-21). O documento continua marcado como rascunho para o advogado.
+5. **O texto de indicação** e os **e-mails do banco**, como em "Listado e não mexido".
+6. **Duas sessões no mesmo ramo.** Em 21/12/2026 outra sessão também recebeu este pedido e gravou uma segunda Etapa 1 (`83a6973`). As duas foram juntadas aqui, e a outra sessão parou de mexer no worktree até o Lucas decidir.

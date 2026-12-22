@@ -49,19 +49,30 @@ describe("a frase do produto", () => {
     expect(semEspacoDuro(fraseDoPreco(4990))).toBe("A partir de R$ 49,90 por mês.");
   });
 
-  it("as três frentes são o que vai faltar, quanto sobra e a equipe com aprovação", () => {
+  it("as quatro frentes são o que vai faltar, quanto sobra, os anúncios com o lucro na conta e a equipe com aprovação", () => {
     const frentes = frentesDoProduto(incluida);
-    expect(frentes.map((f) => f.id)).toEqual(["falta", "sobra", "equipe"]);
-    expect(frentes[2].texto).toContain(incluida.nomes);
-    expect(frentes[2].texto).toMatch(/passar por você/);
+    expect(frentes.map((f) => f.id)).toEqual(["falta", "sobra", "anuncios", "equipe"]);
+    const equipe = frentes.find((f) => f.id === "equipe")!;
+    expect(equipe.texto).toContain(incluida.nomes);
+    expect(equipe.texto).toMatch(/passar por você/);
     for (const frente of frentes) {
       expect(frente.titulo.length).toBeGreaterThan(0);
       expect(frente.resumo.length).toBeLessThanOrEqual(64);
     }
   });
 
-  it("a terceira frente concorda com um agente só", () => {
-    expect(frentesDoProduto(comAgentes(["kubo"]))[2].texto).toMatch(/^Kubo já vem na assinatura/);
+  it("a frente dos anúncios fala da tela Anúncios atualizada todo dia, sem tempo real e sem a IA mexer na campanha", () => {
+    const anuncios = frentesDoProduto(incluida).find((f) => f.id === "anuncios")!;
+    expect(anuncios.resumo).toMatch(/campanhas/);
+    expect(anuncios.resumo).toMatch(/lucro/);
+    expect(anuncios.texto).toContain("Anúncios");
+    expect(anuncios.texto).toContain("atualizado todo dia");
+    expect(`${anuncios.titulo} ${anuncios.resumo} ${anuncios.texto}`).not.toMatch(/tempo real|na hora|instant/i);
+    expect(anuncios.texto).toMatch(/você faz no Mercado Livre/);
+  });
+
+  it("a frente da equipe concorda com um agente só", () => {
+    expect(frentesDoProduto(comAgentes(["kubo"])).find((f) => f.id === "equipe")!.texto).toMatch(/^Kubo já vem na assinatura/);
   });
 
   it("o passo seguinte diz quantos agentes ficam para os planos da Equipe IA", () => {

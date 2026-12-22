@@ -112,7 +112,7 @@ export function PaginaDoAgente({ agente }: { agente: string }) {
                 </Link>
               </div>
             ) : (
-              <p className="mt-2 text-sm font-medium text-muted-foreground">Chega em breve.</p>
+              <p className="mt-2 text-sm font-medium text-muted-foreground">Ainda não está disponível para a sua loja.</p>
             )}
           </div>
         </div>

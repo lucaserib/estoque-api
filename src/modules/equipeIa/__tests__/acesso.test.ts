@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { contaEstaLiberada, decidirAcesso, vemNaAssinatura } from "../acesso";
+import { TEXTO_DO_MOTIVO, contaEstaLiberada, decidirAcesso, vemNaAssinatura } from "../acesso";
 import { degustacaoGeralLigada, equipeNaOfertaPublica } from "../config";
 import { emSilencio } from "../configuracao";
 import { publicarEvento } from "../eventos";
@@ -23,6 +23,7 @@ describe("acesso à Equipe IA", () => {
     expect(decidirAcesso({ ...TUDO_CERTO, ligadaNoServidor: false })).toBe("SERVIDOR");
     expect(decidirAcesso({ ...TUDO_CERTO, interruptorAdmin: false })).toBe("ADMIN");
     expect(decidirAcesso({ ...TUDO_CERTO, contaLiberada: false })).toBe("CONTA_NAO_LIBERADA");
+    expect(TEXTO_DO_MOTIVO.CONTA_NAO_LIBERADA).not.toMatch(/lista|em breve|convidad|espera/i);
     expect(decidirAcesso({ ...TUDO_CERTO, assinaturaSkuboAtiva: false })).toBe("ASSINATURA_SKUBO");
     expect(decidirAcesso({ ...TUDO_CERTO, precoDoModeloRapido: false })).toBe("SEM_PRECO");
   });

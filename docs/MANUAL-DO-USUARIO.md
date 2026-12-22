@@ -205,7 +205,7 @@ Os números com sublinhado pontilhado abrem a conta ao clicar: cada parcela, de 
 
 ## Mercado Ads
 
-`/anuncios` mostra quanto cada anúncio pago devolve de lucro: gasto, vendas diretas e indiretas, ROAS, ACOS, TACOS, a margem antes do anúncio e o **ROAS de equilíbrio** (o mínimo para não ter prejuízo). Cada anúncio ganha uma recomendação: subir o ROAS alvo, tirar da campanha, pausar até repor o estoque ou anunciar um produto com boa margem. O Skubo só lê o Mercado Ads; as mudanças você faz lá. As regras (lucro mínimo, dias avaliados, estoque mínimo) ficam no fim da tela.
+`/anuncios` mostra quanto cada anúncio pago devolve de lucro: gasto, vendas diretas e indiretas, ROAS, ACOS, TACOS, a margem antes do anúncio e o **ROAS de equilíbrio** (o mínimo para não ter prejuízo), atualizados todo dia. Cada anúncio ganha uma recomendação: subir o ROAS alvo, tirar da campanha, pausar até repor o estoque ou anunciar um produto com boa margem. O Skubo só lê o Mercado Ads; as mudanças você faz lá. As regras (lucro mínimo, dias avaliados, estoque mínimo) ficam no fim da tela.
 
 ## Produto vivo, parado ou fora de linha
 

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { CheckCircle2, CircleDollarSign, Gift, PackageSearch, Sparkles, Users } from "lucide-react";
+import { CheckCircle2, CircleDollarSign, Gift, Megaphone, PackageSearch, Sparkles, Users } from "lucide-react";
 import { obterConfiguracaoComercial, pacotesAtivos } from "@/modules/comercial/configuracao";
 import type { IdDaFrente } from "@/modules/comercial/comunicacao";
 import { obterOfertaComEquipe, ofertaComEquipe } from "@/modules/comercial/ofertaComEquipe";
@@ -16,7 +16,7 @@ import { testeComCartaoLigado } from "@/modules/cobranca/testeComCartao";
 
 export const dynamic = "force-dynamic";
 
-const ICONE_DA_FRENTE: Record<IdDaFrente, typeof Users> = { falta: PackageSearch, sobra: CircleDollarSign, equipe: Users };
+const ICONE_DA_FRENTE: Record<IdDaFrente, typeof Users> = { falta: PackageSearch, sobra: CircleDollarSign, anuncios: Megaphone, equipe: Users };
 
 export async function generateMetadata(): Promise<Metadata> {
   const [oferta, configuracao] = await Promise.all([obterOfertaComEquipe(), obterConfiguracaoComercial()]);
@@ -67,7 +67,7 @@ export default async function PlanosPage({ searchParams }: { searchParams: Promi
       </div>
 
       {oferta && (
-        <ul className="grid gap-4 md:grid-cols-3" aria-label="O que o Skubo faz pela loja">
+        <ul className="grid gap-4 sm:grid-cols-2" aria-label="O que o Skubo faz pela loja">
           {oferta.frentes.map((frente) => {
             const Icone = ICONE_DA_FRENTE[frente.id];
             return (
