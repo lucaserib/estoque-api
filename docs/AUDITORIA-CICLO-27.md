@@ -163,3 +163,15 @@ Medido no teste com banco (`reposicaoEQuadro.banco.test.ts`), contando só os co
 - Capturas das telas novas, claro e escuro, em 375 e 1440, em `docs/design/ciclo-27/` (30 imagens, fora do git).
 - O bloco "Prazos" no painel do Beto foi conferido na Sala de verdade, com o app compilado e a Equipe IA ligada para uma das contas de exemplo: dois prazos (a compra para amanhã, marcada como urgente, e o envio) e o link "Abrir o quadro". Não entrou no e2e porque as contas de exemplo da data limite não têm a Equipe IA liberada na configuração do Playwright.
 - Sem prova: a conta com dado da loja real e o diagnóstico das operações do Mercado Livre.
+
+## Ida a produção (24/12/2026)
+
+Com o sim do Lucas.
+
+- **Antes do envio:** produção no ar; nas 4 horas anteriores, as rotinas que usam o banco (`equipe-ia-fila`, `email-fila`, `cobranca-reprocessar`) responderam 200 em todas as rodadas e não houve resposta 5xx. As rotas novas respondiam 404.
+- **Prova refeita no dia, na árvore dos commits:** `tsc` e lint limpos; as 93 migrações aplicadas num banco vazio, terminando na `20261222100000_ciclo27_data_limite`; 325 arquivos e 2.232 testes sem falha; build compilado; e2e com 163 passaram, 0 falharam e 56 pulados. O Postgres descartável da máquina de trabalho tinha sido apagado pelo limpador do macOS e foi recriado para essa prova.
+- **Commits por caminho:** `47aa2e4` (ignorar os prompts dos Ciclos 26 e 27), `fbe26f0` (o ciclo), `ac21761` (e2e e seed) e `19f56d0` (docs). `git push origin master` sem força, `539aefe..19f56d0`.
+- **Deploy:** pronto às 01h43, servindo `www.skuboapp.com`. No log do build, `Applying migration 20261222100000_ciclo27_data_limite` e "All migrations have been successfully applied".
+- **Em produção depois do deploy:** `/api/reposicao/prazos`, `/api/reposicao/prazos-abertos` e `/api/reposicao/envios/[id]` passaram de 404 para 401 (existem e pedem login); `/login` e `/planos` respondem 200; `/reposicao` sem sessão vai para o login. Nos 12 minutos seguintes, nenhum erro novo e nenhuma resposta 5xx.
+- **Falta provar:** "Agir até" na tela com a sessão do dono (o navegador usado na prova não estava logado na produção, e entrar com a senha ou com o Google do dono não é passo que o agente faça) e a primeira rotina das 7h do Beto com a loja real.
+- **Achado fora do ciclo:** já antes deste lançamento, o processamento dos avisos de anúncio do Mercado Livre falhava em produção porque a resposta do Mercado Livre chega em HTML no lugar de JSON (mais de 150 erros em 24 horas, em `/api/mercadolivre/webhook` e na rotina `ml-webhook-retry`). Não foi mexido aqui. Enquanto durar, o retrato do estoque no Full depende da sincronização, e é desse retrato que o Beto tira a chegada do envio.
