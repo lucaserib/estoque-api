@@ -13,6 +13,7 @@ import { chaveDoTeste } from "../src/modules/equipeIa/assinatura";
 import { cicloDoMes } from "../src/modules/equipeIa/orcamento";
 import { indexarPoliticas } from "../src/modules/equipeIa/conhecimento/busca";
 import { sincronizarBaseDeConhecimento } from "../src/modules/equipeIa/conhecimento/base";
+import { rodarRotinaDeReposicao } from "../src/modules/reposicao/rotina";
 
 const prisma = new PrismaClient();
 
@@ -726,6 +727,7 @@ async function seedE2E() {
   await seedContasKubo();
   await seedContasNumeros();
   await seedContasEquipe();
+  await seedContasPrazos();
   const base = await sincronizarBaseDeConhecimento();
   console.log(`  ✓ Base de conhecimento da equipe: ${base.regrasMl} regras do ML e ${base.baseSkubo} artigos do Skubo`);
 }
@@ -1204,6 +1206,90 @@ async function seedContasEquipe() {
     await criarLojaDaEquipe(`e2e-equipe-sem-credito-${projeto}@skubo.test`, `Pinho Norte ${indice + 1}`, `eqs${indice + 1}`, `SKU-EQS${indice + 1}`, { ligada: true, creditos: 0, semCredito: true });
   }
   console.log("  ✓ Contas da Equipe IA: uma por tamanho de tela (+ membro de vendas) e uma sem crédito");
+}
+
+async function criarLojaDosPrazos(email: string, nome: string, prefixo: string, codigo: string) {
+  await apagarContaDeTeste(email);
+  const dono = await usuarioDeTeste(email, nome);
+  await prepararContaCiclo16(dono.id, { codigo, assinatura: "ATIVA" });
+  await prisma.configuracaoGeral.create({ data: { userId: dono.id, aliquotaImposto: 0.06 } });
+  await respostasDaAbertura(dono.id);
+  const adiadoAte = new Date(Date.now() + 30 * DIA_MS);
+  await prisma.puloConfiguracao.createMany({
+    data: ["conectar-mercado-livre", "conectar-bling"].map((perguntaChave) => ({ contaId: dono.id, perguntaChave, ate: adiadoAte })),
+  });
+  const conta = await prisma.mercadoLivreAccount.create({
+    data: { id: `${prefixo}-ml`, userId: dono.id, mlUserId: `${prefixo}-vendedor`, accessToken: "e2e", refreshToken: "e2e", expiresAt: new Date(Date.now() + 365 * DIA_MS), nickname: `PRAZOS-${prefixo.toUpperCase()}`, siteId: "MLB", versaoDadosFinanceiros: 11 },
+  });
+  const armazem = await prisma.armazem.create({ data: { nome: "Galpão", userId: dono.id, tipo: "LOCAL" } });
+  const fornecedor = await prisma.fornecedor.create({ data: { userId: dono.id, nome: "Aurora Importados" } });
+  const antigo = new Date(Date.now() - 400 * DIA_MS);
+  const produto = async (chave: string, nomeProduto: string, estoque: number) => {
+    const criado = await prisma.produto.create({
+      data: { id: `${prefixo}-${chave}`, userId: dono.id, nome: nomeProduto, sku: `${prefixo.toUpperCase()}-${chave.toUpperCase()}`, custoMedio: 2000, custoOrigem: "MANUAL", precoVenda: 5000, createdAt: antigo },
+    });
+    await prisma.estoque.create({ data: { produtoId: criado.id, armazemId: armazem.id, quantidade: estoque } });
+    await prisma.stockReplenishmentConfig.create({ data: { userId: dono.id, produtoId: criado.id, analysisPeriodDays: 30, safetyStock: 10 } });
+    return criado;
+  };
+  const anuncio = async (produtoId: string, mlItemId: string, full: number | null) =>
+    prisma.produtoMercadoLivre.create({
+      data: {
+        produtoId,
+        mercadoLivreAccountId: conta.id,
+        mlItemId,
+        mlTitle: mlItemId,
+        mlPrice: 5000,
+        mlAvailableQuantity: 10,
+        mlStatus: "active",
+        mlTarifaVenda: 600,
+        mlCustoFrete: 0,
+        mlLogisticType: full === null ? "cross_docking" : "fulfillment",
+        mlInventoryId: full === null ? null : `INV-${prefixo.toUpperCase()}`,
+        mlFullDisponivel: full,
+        mlFullEmTransito: full === null ? null : 0,
+        mlFullIndisponivel: full === null ? null : 0,
+      },
+    });
+  const venda = async (produtoId: string, chave: string, quantidade: number, logistica: string) =>
+    prisma.vendaCanal.create({
+      data: {
+        userId: dono.id,
+        canal: CanalVenda.MERCADO_LIVRE,
+        contaCanalId: conta.id,
+        pedidoExternoId: `${prefixo}-${chave}`,
+        dataVenda: new Date(Date.now() - 5 * DIA_MS),
+        status: StatusVendaCanal.PAGA,
+        logistica,
+        faturamentoBruto: 5000 * quantidade,
+        descontoVendedor: 0,
+        tarifaVenda: 600 * quantidade,
+        freteComprador: 0,
+        impostoEstimado: 0,
+        adsAtribuido: 0,
+        atualizadoNoCanalEm: new Date(),
+        itens: { create: { produtoId, anuncioExternoId: `MLB-${prefixo}-${chave}`, titulo: chave, quantidade, precoUnitario: 5000, tarifaVenda: 600 } },
+      },
+    });
+
+  const garrafa = await produto("garrafa", "Garrafa térmica do Full", 1000);
+  await anuncio(garrafa.id, `MLB${prefixo.toUpperCase()}FULL`, 150);
+  await venda(garrafa.id, "venda-full", 360, "fulfillment");
+
+  const caneca = await produto("caneca", "Caneca do galpão", 100);
+  await prisma.produtoFornecedor.create({ data: { produtoId: caneca.id, fornecedorId: fornecedor.id, preco: 20000, multiplicador: 10, principal: true, prazoEntregaDias: 7 } });
+  await anuncio(caneca.id, `MLB${prefixo.toUpperCase()}GALPAO`, null);
+  await venda(caneca.id, "venda-galpao", 300, "cross_docking");
+
+  await rodarRotinaDeReposicao(dono.id, new Date());
+  return dono;
+}
+
+async function seedContasPrazos() {
+  for (const [indice, projeto] of PROJETOS_E2E.entries()) {
+    await criarLojaDosPrazos(`e2e-prazos-${projeto}@skubo.test`, `Loja Prazos ${indice + 1}`, `prz${indice + 1}`, `SKU-PRZ${indice + 1}`);
+  }
+  console.log("  ✓ Contas da data limite: uma por tamanho de tela, com o quadro Reposição e envios");
 }
 
 function shuffleArray<T>(array: T[]): T[] {
