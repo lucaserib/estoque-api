@@ -1,24 +1,26 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { SLIDES_TOUR } from "@/modules/onboarding/tourSlides";
+import { slidesDoTour, type EquipeNoTour } from "@/modules/onboarding/tourSlides";
 
 interface TourSlidesProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onConcluido: () => void;
+  equipe?: EquipeNoTour | null;
 }
 
-export function TourSlides({ open, onOpenChange, onConcluido }: TourSlidesProps) {
+export function TourSlides({ open, onOpenChange, onConcluido, equipe = null }: TourSlidesProps) {
   const router = useRouter();
   const [indice, setIndice] = useState(0);
-  const slide = SLIDES_TOUR[indice];
+  const slides = useMemo(() => slidesDoTour(equipe), [equipe]);
+  const slide = slides[Math.min(indice, slides.length - 1)];
   const Icon = slide.icon;
-  const ultimo = indice === SLIDES_TOUR.length - 1;
+  const ultimo = indice >= slides.length - 1;
 
   const fechar = (irParaComecar: boolean) => {
     onOpenChange(false);
@@ -41,7 +43,7 @@ export function TourSlides({ open, onOpenChange, onConcluido }: TourSlidesProps)
           </div>
 
           <div className="flex items-center gap-1.5">
-            {SLIDES_TOUR.map((_, i) => (
+            {slides.map((_, i) => (
               <span
                 key={i}
                 className={cn(

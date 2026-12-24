@@ -1,10 +1,12 @@
 import type { MetadataRoute } from "next";
+import { FRASE_DO_PRODUTO } from "@/modules/comercial/comunicacao";
+import { equipeNaOfertaPublica } from "@/modules/equipeIa/config";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Skubo",
     short_name: "Skubo",
-    description: "Estoque, reposição e resultado de quem vende no Mercado Livre.",
+    description: equipeNaOfertaPublica() ? FRASE_DO_PRODUTO : "Estoque, reposição e resultado de quem vende no Mercado Livre.",
     start_url: "/dashboard",
     scope: "/",
     display: "standalone",

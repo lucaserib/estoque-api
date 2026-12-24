@@ -6,16 +6,21 @@ import {
   MercadoPagoService,
   MercadoPagoNotConfiguredError,
   isMercadoPagoConfigured,
+  limiteDeChamadas,
+  pagadorRecusado,
   planToRecurringConfig,
 } from "@/services/mercadoPagoService";
 import { exigirPermissao, permissaoErrorResponse } from "@/lib/permissoes";
 import { criarAssinaturaDaConta, invalidarSituacaoConta } from "@/modules/conta/situacao";
 import { obterConfiguracaoComercial, precoDoPlano } from "@/modules/comercial/configuracao";
 import { CupomInvalidoError, registrarUsoCupom, validarCupom } from "@/modules/comercial/cupons";
+import { linkAbsoluto } from "@/modules/email/config";
+import { conferirAssinaturaNoMercadoPago } from "@/modules/cobranca/conferirAssinatura";
 
 const subscribeSchema = z.object({
   plan: z.enum(["MONTHLY", "ANNUAL"]),
   cupom: z.string().trim().max(40).optional().nullable(),
+  emailPagador: z.string().trim().toLowerCase().max(200).email("Informe um e-mail válido da sua conta do Mercado Pago.").optional().nullable(),
 });
 
 export async function POST(request: NextRequest) {
@@ -39,7 +44,9 @@ export async function POST(request: NextRequest) {
     }
 
     const { plan } = parsed.data;
+    const conferida = await conferirAssinaturaNoMercadoPago(user.contaId);
     const subscription = await criarAssinaturaDaConta(user.contaId);
+    const checkoutAnterior = conferida === "PENDENTE" ? subscription.mpPreapprovalId : null;
 
     if (subscription.status === "ACTIVE") {
       return NextResponse.json(
@@ -77,15 +84,15 @@ export async function POST(request: NextRequest) {
         ? subscription.trialEndsAt
         : null;
     const recurring = planToRecurringConfig(plan, primeiraCobrancaCentavos);
-    const origin = request.nextUrl.origin;
+    const emailDoPagador = parsed.data.emailPagador || user.email;
 
     const preapproval = await MercadoPagoService.createPreapproval({
       reason: `Skubo, plano ${plan === "ANNUAL" ? "anual" : "mensal"}`,
-      payerEmail: user.email,
+      payerEmail: emailDoPagador,
       transactionAmount: recurring.transactionAmount,
       frequency: recurring.frequency,
       frequencyType: recurring.frequencyType,
-      backUrl: `${origin}/assinatura`,
+      backUrl: linkAbsoluto("/assinatura"),
       externalReference: user.contaId,
       startDate: inicioDaCobranca,
     });
@@ -97,14 +104,20 @@ export async function POST(request: NextRequest) {
       data: {
         plan,
         mpPreapprovalId: preapproval.id,
-        mpPayerEmail: user.email,
+        mpPayerEmail: emailDoPagador,
         precoContratadoCentavos: precos.recorrenteCentavos,
         configuracaoVersao: configuracao.versao,
         cupomPrimeiraCobrancaId: cupomId,
+        primeiraCobrancaCentavos,
       },
     });
 
     invalidarSituacaoConta(user.contaId);
+    if (checkoutAnterior && checkoutAnterior !== preapproval.id) {
+      await MercadoPagoService.cancelPreapproval(checkoutAnterior).catch((erro) =>
+        console.error("[COBRANCA] Não foi possível cancelar o checkout anterior no Mercado Pago:", erro instanceof Error ? erro.message : erro)
+      );
+    }
     return NextResponse.json({
       checkoutUrl: preapproval.init_point,
       cobrancaComecaEm: inicioDaCobranca,
@@ -116,6 +129,20 @@ export async function POST(request: NextRequest) {
 
     if (error instanceof CupomInvalidoError) {
       return NextResponse.json({ error: error.message, code: error.code }, { status: 400 });
+    }
+
+    if (pagadorRecusado(error)) {
+      return NextResponse.json(
+        { error: "O Mercado Pago não aceitou este e-mail como pagador. Informe o e-mail da sua conta do Mercado Pago e tente de novo.", code: "EMAIL_PAGADOR" },
+        { status: 400 }
+      );
+    }
+
+    if (limiteDeChamadas(error)) {
+      return NextResponse.json(
+        { error: "O Mercado Pago não respondeu agora. Espere alguns segundos e tente de novo.", code: "MP_OCUPADO" },
+        { status: 503 }
+      );
     }
 
     if (error instanceof MercadoPagoNotConfiguredError) {

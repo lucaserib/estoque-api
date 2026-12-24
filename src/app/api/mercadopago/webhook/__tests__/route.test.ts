@@ -72,7 +72,7 @@ beforeEach(() => {
 });
 
 describe("preapproval", () => {
-  it("autorizada durante o teste: período começa na data da primeira cobrança", async () => {
+  it("autorizada durante o teste: nada foi pago, o período começa e termina na data da primeira cobrança", async () => {
     mp.getPreapproval.mockResolvedValue({
       id: "pre-main",
       status: "authorized",
@@ -87,7 +87,7 @@ describe("preapproval", () => {
       data: expect.objectContaining({
         status: "ACTIVE",
         currentPeriodStart: new Date("2099-01-10T12:00:00.000Z"),
-        currentPeriodEnd: new Date("2099-02-10T12:00:00.000Z"),
+        currentPeriodEnd: new Date("2099-01-10T12:00:00.000Z"),
       }),
     });
     expect(eventos.registrarEvento).toHaveBeenCalledWith("conta-1", "ASSINOU", expect.anything());
@@ -105,11 +105,27 @@ describe("preapproval", () => {
     mp.getPreapproval.mockResolvedValue({ id: "pre-main", status: "cancelled", auto_recurring: {} });
     prismaMock.subscription.findUnique.mockResolvedValueOnce({ ...assinaturaBase, status: "ACTIVE", currentPeriodEnd: new Date("2099-01-10") });
     await POST(notificacao("subscription_preapproval", "pre-main"));
-    expect(prismaMock.subscription.update).toHaveBeenCalledWith({ where: { id: "sub-1" }, data: { status: "CANCELED" } });
+    expect(prismaMock.subscription.update).toHaveBeenCalledWith({ where: { id: "sub-1" }, data: { status: "CANCELED", currentPeriodEnd: new Date("2099-01-10") } });
     expect(eventos.registrarEvento).toHaveBeenCalledWith("conta-1", "CANCELOU");
     expect(automacoes.dispararAutomacao).toHaveBeenCalledWith(
       expect.objectContaining({ chave: "cancelou", variaveis: expect.objectContaining({ pesquisa: expect.stringContaining("/pesquisa/cancelamento?t=") }) })
     );
+  });
+});
+
+describe("cancelada pelo Mercado Pago antes da primeira cobrança", () => {
+  it("o acesso vai até o fim do teste, não até um mês depois", async () => {
+    const fimDoTeste = new Date("2099-01-10T12:00:00.000Z");
+    mp.getPreapproval.mockResolvedValue({ id: "pre-main", status: "cancelled", auto_recurring: {} });
+    prismaMock.subscription.findUnique.mockResolvedValueOnce({
+      ...assinaturaBase,
+      status: "ACTIVE",
+      billingCyclesCompleted: 0,
+      currentPeriodStart: fimDoTeste,
+      currentPeriodEnd: new Date("2099-02-10T12:00:00.000Z"),
+    });
+    await POST(notificacao("subscription_preapproval", "pre-main"));
+    expect(prismaMock.subscription.update).toHaveBeenCalledWith({ where: { id: "sub-1" }, data: { status: "CANCELED", currentPeriodEnd: fimDoTeste } });
   });
 });
 

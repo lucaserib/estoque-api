@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { obterConfiguracaoComercial } from "@/modules/comercial/configuracao";
-import { equipeIaLigadaNoServidor } from "@/modules/equipeIa/config";
+import { ofertaComEquipe } from "@/modules/comercial/ofertaComEquipe";
+import { degustacaoGeralLigada, equipeIaLigadaNoServidor, equipeNaOfertaPublica } from "@/modules/equipeIa/config";
+import { creditosPorMes } from "@/modules/equipeIa/frases";
 import { obterConfiguracaoPlataforma } from "@/modules/equipeIa/configuracao";
 import { montarVitrine } from "@/modules/equipeIa/vitrine";
 import { Vitrine } from "@/components/equipeIa/vitrine/Vitrine";
@@ -14,6 +16,8 @@ export const metadata: Metadata = {
 
 export default async function PaginaVitrineEquipe({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const [configuracao, parametros] = await Promise.all([obterConfiguracaoComercial(), searchParams]);
-  const aberta = equipeIaLigadaNoServidor() && (await obterConfiguracaoPlataforma().then((p) => p.ligada && p.liberarTodas).catch(() => false));
-  return <Vitrine vitrine={montarVitrine(configuracao.equipeIa, aberta)} destino={destinoDoCadastro(parametros)} />;
+  const aberta = equipeIaLigadaNoServidor() && (await obterConfiguracaoPlataforma().then((p) => p.ligada && (p.liberarTodas || degustacaoGeralLigada())).catch(() => false));
+  const oferta = ofertaComEquipe(configuracao, equipeNaOfertaPublica());
+  const incluida = oferta && { nomes: oferta.nomes, plural: oferta.plural, creditos: creditosPorMes(oferta.creditosMes), preco: oferta.preco, passoSeguinte: oferta.passoSeguinte };
+  return <Vitrine vitrine={montarVitrine(configuracao.equipeIa, aberta, incluida)} destino={destinoDoCadastro(parametros)} />;
 }

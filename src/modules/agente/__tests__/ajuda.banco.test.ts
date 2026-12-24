@@ -38,10 +38,10 @@ describe.skipIf(!URL_BANCO)("modo Ajuda no Postgres", () => {
     process.env = ambiente;
   });
 
-  it("a base tem as 75 perguntas frequentes (30 da Equipe IA, 5 da data limite) e as seções do manual, sem travessão nas perguntas", async () => {
+  it("a base tem as 76 perguntas frequentes (30 da Equipe IA, 5 da data limite) e as seções do manual, sem travessão nas perguntas", async () => {
     const base = await ajuda.carregarBase();
     const faq = base.filter((a) => a.id.startsWith("faq-"));
-    expect(faq).toHaveLength(75);
+    expect(faq).toHaveLength(76);
     expect(faq.find((a) => a.titulo === "Até quando preciso mandar um produto ao Full?")?.tela).toBe("/reposicao");
     expect(faq.find((a) => a.titulo === "Como converso com os números da loja na Claude?")?.tela).toBe("/conector");
     expect(base.some((a) => a.id.startsWith("manual-"))).toBe(true);

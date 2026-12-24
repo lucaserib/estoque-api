@@ -5,6 +5,7 @@ import { E2E_EMAIL, E2E_SENHA, login } from "./helpers";
 
 const ARQUIVO_EMAILS = process.env.EMAIL_CONSOLE_ARQUIVO ?? path.resolve("playwright/.cache/emails-e2e.jsonl");
 const SENHA = "senha-e2e-123";
+const CARTAO = process.env.TESTE_COM_CARTAO === "1";
 
 interface EmailRegistrado {
   para: string;
@@ -28,11 +29,23 @@ async function linkDoEmail(destinatario: string, padrao: RegExp): Promise<string
   return email.texto.match(padrao)![0];
 }
 
+async function informarCartaoSePedido(page: Page) {
+  const passo = page.getByTestId("passo-do-cartao");
+  if (!(await passo.waitFor({ timeout: 10_000 }).then(() => true).catch(() => false))) return;
+  await page.getByRole("button", { name: "Informar o cartão para o plano mensal" }).click();
+  await expect(page.getByTestId("primeira-cobranca")).toBeVisible({ timeout: 20_000 });
+  await page.goto("/");
+}
+
 async function entrarComo(page: Page, email: string, senha: string, destino: RegExp = /\/(dashboard|comecar)?$/) {
   await page.goto("/login");
   await page.locator("#email").fill(email);
   await page.locator("#password").fill(senha);
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  if (CARTAO && !destino.test("/assinatura")) {
+    await page.waitForURL(new RegExp(`(${destino.source})|\\/assinatura`), { timeout: 20_000 });
+    if (/\/assinatura/.test(page.url())) await informarCartaoSePedido(page);
+  }
   await page.waitForURL(destino, { timeout: 20_000 });
 }
 
@@ -72,7 +85,12 @@ test("cadastro completo com UTM e código de indicação; o indicador vê a indi
   await page.locator("#comoConheceu").selectOption("INSTAGRAM");
   await page.getByRole("checkbox", { name: /Li e aceito/ }).check();
   await page.getByRole("button", { name: "Criar conta" }).click();
-  await page.waitForURL(/\/comecar/, { timeout: 20_000 });
+  if (CARTAO) {
+    await page.waitForURL(/\/assinatura/, { timeout: 20_000 });
+    await informarCartaoSePedido(page);
+  } else {
+    await page.waitForURL(/\/comecar/, { timeout: 20_000 });
+  }
 
   await expect.poll(() => emailsPara(email).length).toBeGreaterThan(0);
 

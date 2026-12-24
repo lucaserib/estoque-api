@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { isMercadoPagoConfigured } from "@/services/mercadoPagoService";
 import { obterConfiguracaoComercial } from "@/modules/comercial/configuracao";
 import { diasPendentesDaConta } from "@/modules/indicacao/dias";
+import { cartaoPendente, primeiraCobrancaPendente, testeComCartaoLigado } from "@/modules/cobranca/testeComCartao";
 import type { SituacaoConta, StatusConta } from "./tipos";
 
 export type { SituacaoConta, StatusConta } from "./tipos";
@@ -14,7 +15,8 @@ const CACHE_MS = 30_000;
 type AssinaturaParaSituacao = Pick<
   Subscription,
   "status" | "plan" | "trialEndsAt" | "currentPeriodEnd" | "updatedAt"
->;
+> &
+  Partial<Pick<Subscription, "testeComCartao" | "billingCyclesCompleted" | "currentPeriodStart">>;
 
 interface DonoParaSituacao {
   name: string | null;
@@ -70,10 +72,13 @@ export function calcularSituacao(
   assinatura: AssinaturaParaSituacao | null,
   dono: DonoParaSituacao | null,
   agora: Date,
-  opcoes: { cobrancaObrigatoria: boolean; diasDeCredito?: number }
+  opcoes: { cobrancaObrigatoria: boolean; diasDeCredito?: number; testeComCartao?: boolean }
 ): SituacaoConta {
   const { status, liberada, inativaDesde } = avaliarStatus(assinatura, dono, agora);
-  const podeUsar = status === "BLOQUEADA" ? false : opcoes.cobrancaObrigatoria ? liberada : true;
+  const esperandoCartao = Boolean(
+    assinatura && status === "TESTE" && cartaoPendente({ status: assinatura.status, testeComCartao: assinatura.testeComCartao ?? false }, opcoes.testeComCartao ?? false)
+  );
+  const podeUsar = status === "BLOQUEADA" ? false : opcoes.cobrancaObrigatoria ? liberada && !esperandoCartao : true;
   const emTeste = status === "TESTE";
 
   return {
@@ -87,6 +92,14 @@ export function calcularSituacao(
     periodoTerminaEm: assinatura?.currentPeriodEnd ?? null,
     inativaDesde: podeUsar ? null : inativaDesde,
     diasDeCredito: opcoes.diasDeCredito ?? 0,
+    cartaoPendente: esperandoCartao,
+    primeiraCobrancaEm:
+      assinatura && status === "ATIVA"
+        ? primeiraCobrancaPendente(
+            { status: assinatura.status, billingCyclesCompleted: assinatura.billingCyclesCompleted ?? 0, currentPeriodStart: assinatura.currentPeriodStart ?? null },
+            agora
+          )
+        : null,
     donoNome: dono?.name ?? null,
     donoEmail: dono?.email ?? null,
   };
@@ -96,13 +109,17 @@ export async function diasTesteVigentes(): Promise<number> {
   return (await obterConfiguracaoComercial()).diasTeste;
 }
 
-export async function criarAssinaturaDaConta(contaId: string, agora: Date = new Date()): Promise<Subscription> {
+export async function criarAssinaturaDaConta(
+  contaId: string,
+  agora: Date = new Date(),
+  opcoes: { testeComCartao?: boolean } = {}
+): Promise<Subscription> {
   const dias = await diasTesteVigentes();
   try {
     return await prisma.subscription.upsert({
       where: { userId: contaId },
       update: {},
-      create: { userId: contaId, status: "TRIALING", trialEndsAt: somarDias(agora, dias) },
+      create: { userId: contaId, status: "TRIALING", trialEndsAt: somarDias(agora, dias), testeComCartao: opcoes.testeComCartao ?? false },
     });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
@@ -119,11 +136,12 @@ export async function obterSituacaoConta(contaId: string, agora: Date = new Date
   });
 
   let assinatura: Subscription | null = dono?.subscription ?? null;
-  if (dono && !dono.contaId && !assinatura) assinatura = await criarAssinaturaDaConta(contaId, agora);
+  if (dono && !dono.contaId && !assinatura) assinatura = await criarAssinaturaDaConta(contaId, agora, { testeComCartao: testeComCartaoLigado() });
 
   return calcularSituacao(contaId, assinatura, dono, agora, {
     cobrancaObrigatoria: cobrancaObrigatoria(),
     diasDeCredito: await diasPendentesDaConta(contaId).catch(() => 0),
+    testeComCartao: testeComCartaoLigado(),
   });
 }
 

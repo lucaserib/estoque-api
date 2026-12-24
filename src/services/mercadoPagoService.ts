@@ -10,6 +10,26 @@ export class MercadoPagoNotConfiguredError extends Error {
   }
 }
 
+export class MercadoPagoRespostaError extends Error {
+  readonly code = "MP_RESPOSTA";
+
+  constructor(
+    readonly status: number,
+    readonly caminho: string,
+    readonly corpo: string
+  ) {
+    super(`Mercado Pago respondeu ${status} em ${caminho}: ${corpo}`);
+  }
+}
+
+export function limiteDeChamadas(error: unknown): boolean {
+  return error instanceof MercadoPagoRespostaError && error.status === 429;
+}
+
+export function pagadorRecusado(error: unknown): boolean {
+  return error instanceof MercadoPagoRespostaError && error.status === 400 && /payer|collector|user bad request/i.test(error.corpo);
+}
+
 interface CreatePreapprovalParams {
   reason: string;
   payerEmail: string;
@@ -62,9 +82,7 @@ async function mpFetch<T>(path: string, init: RequestInit): Promise<T> {
 
   if (!response.ok) {
     const body = await response.text().catch(() => "");
-    throw new Error(
-      `Mercado Pago respondeu ${response.status} em ${path}: ${body}`
-    );
+    throw new MercadoPagoRespostaError(response.status, path, body);
   }
 
   return response.json() as Promise<T>;

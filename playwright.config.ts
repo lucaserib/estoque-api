@@ -38,6 +38,8 @@ export default defineConfig({
       EQUIPE_IA: "1",
       EQUIPE_IA_ESCRITA: "1",
       EQUIPE_IA_AUDIO: "1",
+      EQUIPE_IA_DEGUSTACAO_GERAL: process.env.EQUIPE_IA_DEGUSTACAO_GERAL ?? "0",
+      TESTE_COM_CARTAO: process.env.TESTE_COM_CARTAO ?? "0",
       ML_PROVEDOR_FALSO: "1",
       CONECTOR_MCP: "1",
       EQUIPE_IA_CONTAS_LIBERADAS: PROJETOS.flatMap((p) => [`e2e-equipe-${p}@skubo.test`, `e2e-equipe-sem-credito-${p}@skubo.test`]).join(","),

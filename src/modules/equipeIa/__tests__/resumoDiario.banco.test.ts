@@ -12,7 +12,8 @@ describe.skipIf(!URL_BANCO)("resumo diário da equipe no Postgres", () => {
   const contaId = `teste-resumo-${sufixo}`;
   const soAgregado = `teste-resumo-agr-${sufixo}`;
   const contaMlId = `teste-resumo-ml-${sufixo}`;
-  const agora = new Date();
+  const hojeEmSaoPaulo = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
+  const agora = new Date(`${hojeEmSaoPaulo}T12:00:00-03:00`);
   const minutosAtras = (m: number) => new Date(agora.getTime() - m * 60_000);
 
   beforeAll(async () => {

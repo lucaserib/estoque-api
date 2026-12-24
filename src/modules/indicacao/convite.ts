@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { obterConfiguracaoComercial } from "@/modules/comercial/configuracao";
 import { normalizarCodigoIndicacao } from "@/modules/clientes/perfil";
 import { registrarIndicacaoNoCadastro } from "./cadastro";
+import { primeiraCobrancaPendente } from "@/modules/cobranca/testeComCartao";
 
 export const PRAZO_CODIGO_DEPOIS_DIAS = 14;
 const DIA_MS = 24 * 60 * 60 * 1000;
@@ -55,14 +56,15 @@ export async function motivoParaNaoInformarCodigo(
   const [conta, indicacao, assinatura, pagamentos] = await Promise.all([
     prisma.user.findUnique({ where: { id: usuario.contaId }, select: { createdAt: true } }),
     prisma.indicacao.findUnique({ where: { indicadoContaId: usuario.contaId }, select: { id: true } }),
-    prisma.subscription.findUnique({ where: { userId: usuario.contaId }, select: { status: true } }),
+    prisma.subscription.findUnique({ where: { userId: usuario.contaId }, select: { status: true, billingCyclesCompleted: true, currentPeriodStart: true } }),
     prisma.pagamentoPlataforma.count({ where: { contaId: usuario.contaId, tipo: "ASSINATURA", aprovadoEm: { not: null } } }),
   ]);
   if (indicacao) return "Sua loja já entrou por uma indicação.";
   if (!conta || agora.getTime() - conta.createdAt.getTime() > PRAZO_CODIGO_DEPOIS_DIAS * DIA_MS) {
     return `O código só pode ser informado nos primeiros ${PRAZO_CODIGO_DEPOIS_DIAS} dias da conta.`;
   }
-  if (assinatura?.status === "ACTIVE" || pagamentos > 0) return "O código precisa ser informado antes do primeiro pagamento.";
+  const jaPagou = pagamentos > 0 || (assinatura?.status === "ACTIVE" && primeiraCobrancaPendente(assinatura, agora) === null);
+  if (jaPagou) return "O código precisa ser informado antes do primeiro pagamento.";
   return null;
 }
 

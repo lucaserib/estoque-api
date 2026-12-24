@@ -22,6 +22,14 @@ export function equipeIaLigadaNoServidor(): boolean {
   return ligado("EQUIPE_IA");
 }
 
+export function degustacaoGeralLigada(): boolean {
+  return ligado("EQUIPE_IA_DEGUSTACAO_GERAL");
+}
+
+export function equipeNaOfertaPublica(): boolean {
+  return equipeIaLigadaNoServidor() && degustacaoGeralLigada();
+}
+
 export function escritaNoMlLigada(): boolean {
   return ligado("EQUIPE_IA_ESCRITA");
 }

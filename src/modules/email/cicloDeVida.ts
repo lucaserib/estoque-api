@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { registrarEvento } from "@/modules/clientes/eventos";
 import { garantirAutomacoes, dispararAutomacao, type VariaveisAutomacao } from "./automacoes";
 import { dataBR, reais } from "./modelos/tipos";
+import { DIAS_DE_AVISO_ANTES_DA_PRIMEIRA_COBRANCA, testeComCartaoLigado } from "@/modules/cobranca/testeComCartao";
 
 const HORA_MS = 60 * 60 * 1000;
 const DIA_MS = 24 * HORA_MS;
@@ -155,6 +156,7 @@ const SELETORES: Record<string, Seletor> = {
       where: {
         status: "ACTIVE",
         plan: "ANNUAL",
+        billingCyclesCompleted: { gt: 0 },
         OR: [
           { proximaCobrancaEm: { gte: new Date(agora.getTime() + 13 * DIA_MS), lte: new Date(agora.getTime() + 15 * DIA_MS) } },
           {
@@ -240,6 +242,34 @@ SELETORES["equipe-teste-acabando"] = async (_automacao, agora) => {
   if (lotes.length === 0) return [];
   const assinantes = new Set((await prisma.assinaturaEquipeIa.findMany({ where: { contaId: { in: lotes.map((l) => l.contaId) }, status: "ATIVA" }, select: { contaId: true } })).map((a) => a.contaId));
   return lotes.filter((l) => !assinantes.has(l.contaId)).map((l) => ({ contaId: l.contaId, sufixo: l.validoAte.toISOString().slice(0, 10), variaveis: { data: dataBR(l.validoAte) } }));
+};
+
+SELETORES["primeira-cobranca"] = async (_automacao, agora) => {
+  if (!testeComCartaoLigado()) return [];
+  const assinaturas = await prisma.subscription.findMany({
+    where: {
+      status: "ACTIVE",
+      billingCyclesCompleted: 0,
+      currentPeriodStart: { gt: agora, lte: new Date(agora.getTime() + DIAS_DE_AVISO_ANTES_DA_PRIMEIRA_COBRANCA * DIA_MS) },
+    },
+    select: { userId: true, currentPeriodStart: true, primeiraCobrancaCentavos: true },
+    take: 500,
+  });
+  return assinaturas.map((a) => {
+    const data = dataBR(a.currentPeriodStart!);
+    const valor = a.primeiraCobrancaCentavos ? reais(a.primeiraCobrancaCentavos) : "o valor do plano escolhido";
+    return {
+      contaId: a.userId,
+      sufixo: a.currentPeriodStart!.toISOString().slice(0, 10),
+      variaveis: { data, valor },
+      notificacao: {
+        tipo: "ASSINATURA",
+        titulo: `Primeira cobrança em ${data}`,
+        corpo: `Em ${data} o Mercado Pago cobra ${valor} no cartão que você informou. Se não quiser continuar, cancele antes em Assinatura e nada é cobrado.`,
+        link: "/assinatura",
+      },
+    };
+  });
 };
 
 export const AUTOMACOES_POR_TEMPO = Object.keys(SELETORES);

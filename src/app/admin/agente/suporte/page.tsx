@@ -149,7 +149,7 @@ export default function SuporteAgentePage() {
         </PainelAdmin>
 
         <PainelAdmin titulo="Artigos da ajuda" acao={<Button size="sm" onClick={() => setEdicao(VAZIO)}>Novo artigo</Button>}>
-          <p className="mb-2 text-xs text-muted-foreground">Além destes, o Kubo usa as 40 perguntas de docs/ajuda/perguntas-frequentes.md e o manual do usuário.</p>
+          <p className="mb-2 text-xs text-muted-foreground">Além destes, o Kubo usa as perguntas de docs/ajuda/perguntas-frequentes.md e o manual do usuário.</p>
           {dados.artigos.length === 0 ? (
             <p className="py-6 text-center text-sm text-muted-foreground">Nenhum artigo próprio ainda.</p>
           ) : (

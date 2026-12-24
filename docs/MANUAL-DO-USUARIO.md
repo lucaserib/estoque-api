@@ -85,7 +85,7 @@ Cada loja tem um saldo de créditos, mostrado no topo do assistente e em **Ajust
 
 ## Equipe IA
 
-A Equipe IA são sete agentes que trabalham na sua loja dentro dos limites que você define, num escritório que mostra o trabalho acontecendo. O **Kubo** recebe os seus pedidos e divide o trabalho, a **Nina** responde perguntas e mensagens de pós-venda, o **Caio** prepara a resposta das reclamações, a **Lia** cuida das descrições dos anúncios, o **Beto** olha estoque e compras, a **Duda** sugere preço e o **Téo** sugere ajustes no Mercado Ads. Quem entra na sua equipe depende do plano. Abra pelo menu **Equipe IA → Sala de comando** (`/equipe-ia`). A Equipe IA está chegando às lojas aos poucos: se o menu não aparece, ela ainda não foi liberada para a sua.
+A Equipe IA são sete agentes que trabalham na sua loja dentro dos limites que você define, num escritório que mostra o trabalho acontecendo. O **Kubo** recebe os seus pedidos e divide o trabalho, a **Nina** responde perguntas e mensagens de pós-venda, o **Caio** prepara a resposta das reclamações, a **Lia** cuida das descrições dos anúncios, o **Beto** olha estoque e compras, a **Duda** sugere preço e o **Téo** sugere ajustes no Mercado Ads. Quem entra na sua equipe depende do plano. Abra pelo menu **Equipe IA → Sala de comando** (`/equipe-ia`). Se o menu não aparece, a Equipe IA ainda não está liberada para a sua loja.
 
 **A sala.** No alto fica a barra de pedidos. Logo abaixo, **O dia da loja** mostra uma linha por agente, das 0h às 24h: cada ponto é um trabalho feito, o anel vazio é algo esperando você, a faixa clara é o horário de silêncio e o traço marca o agora. No **escritório da equipe** cada agente está na mesa dele, de uniforme na cor da sua loja e com a sua logo no crachá e no letreiro, com uma etiqueta do que está fazendo. Ao lado fica a escalação: quem está na equipe, o estado de cada um e o plano. Toque num agente para ligar, desligar, mudar o nível ou abrir a página dele. Quem não vem no seu plano aparece em cinza, com o plano que o traz. **Trabalho poupado** mostra 8 semanas de tempo que a equipe tirou de você (e o custo de IA, para quem vê custo), e **Tempo até a resposta** mostra a mediana dos últimos 7 dias. A reputação no Mercado Livre aparece ao lado, lida direto do Mercado Livre.
 
@@ -161,7 +161,7 @@ Para tirar alguém da equipe, use o botão de remover na linha da pessoa: ela pe
 
 ## Assinatura e teste grátis
 
-Toda loja começa com **7 dias grátis, sem cartão**. Em **Assinatura** (`/assinatura`) você vê quantos dias faltam e escolhe o plano, mensal (o primeiro mês pode ter desconto) ou anual, e paga pelo Mercado Pago. Os preços estão sempre em `/planos`.
+Toda loja começa com **7 dias grátis**. Se o cadastro pedir um cartão, a primeira cobrança só acontece no fim do teste, e dá para cancelar antes, em Assinatura, sem pagar nada. Em **Assinatura** (`/assinatura`) você vê quantos dias faltam e escolhe o plano, mensal (o primeiro mês pode ter desconto) ou anual, e paga pelo Mercado Pago. Os preços estão sempre em `/planos`.
 
 - **Assinar durante o teste** não faz você perder os dias que faltam: o cartão é autorizado agora e a primeira cobrança só acontece no fim do teste.
 - **Cupom de desconto**: digite no campo de cupom antes de assinar.
@@ -205,7 +205,7 @@ Os números com sublinhado pontilhado abrem a conta ao clicar: cada parcela, de 
 
 ## Mercado Ads
 
-`/anuncios` mostra quanto cada anúncio pago devolve de lucro: gasto, vendas diretas e indiretas, ROAS, ACOS, TACOS, a margem antes do anúncio e o **ROAS de equilíbrio** (o mínimo para não ter prejuízo). Cada anúncio ganha uma recomendação: subir o ROAS alvo, tirar da campanha, pausar até repor o estoque ou anunciar um produto com boa margem. O Skubo só lê o Mercado Ads; as mudanças você faz lá. As regras (lucro mínimo, dias avaliados, estoque mínimo) ficam no fim da tela.
+`/anuncios` mostra quanto cada anúncio pago devolve de lucro: gasto, vendas diretas e indiretas, ROAS, ACOS, TACOS, a margem antes do anúncio e o **ROAS de equilíbrio** (o mínimo para não ter prejuízo), atualizados todo dia. Cada anúncio ganha uma recomendação: subir o ROAS alvo, tirar da campanha, pausar até repor o estoque ou anunciar um produto com boa margem. O Skubo só lê o Mercado Ads; as mudanças você faz lá. As regras (lucro mínimo, dias avaliados, estoque mínimo) ficam no fim da tela.
 
 ## Produto vivo, parado ou fora de linha
 

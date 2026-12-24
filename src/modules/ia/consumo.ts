@@ -3,6 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { obterConfiguracaoComercial } from "@/modules/comercial/configuracao";
 import { registrarEvento } from "@/modules/clientes/eventos";
 import { dispararAutomacao } from "@/modules/email/automacoes";
+import { equipeVemNaAssinatura } from "@/modules/equipeIa/acesso";
+import { CAMINHO_DOS_PLANOS } from "@/modules/equipeIa/avisoDeCreditos";
 import { debitarCreditos, type ResultadoDebito } from "./creditos";
 import { CREDITOS_POR_PERGUNTA, LIMIAR_SALDO_BAIXO } from "./limiares";
 
@@ -55,6 +57,18 @@ export async function cobrarUsoIa(pedido: PedidoCobranca): Promise<ResultadoDebi
   return { ...resultado, custo };
 }
 
+export function avisoDeSaldoBaixo(esgotou: boolean, saldoApos: number, comEquipe: boolean): { title: string; body: string; link: string } {
+  const title = esgotou ? "Os créditos de IA acabaram" : `Restam ${saldoApos} créditos de IA`;
+  if (comEquipe) {
+    return {
+      title,
+      body: esgotou ? "Em Planos dá para comprar um pacote ou aumentar a equipe para continuar." : "Em Planos dá para comprar um pacote ou aumentar a equipe antes de acabar.",
+      link: CAMINHO_DOS_PLANOS,
+    };
+  }
+  return { title, body: esgotou ? "Compre um pacote para continuar perguntando." : "Garanta mais créditos para não ficar sem resposta.", link: "/ia" };
+}
+
 export async function avisarSaldoBaixo(
   contaId: string,
   autorId: string | null,
@@ -77,16 +91,11 @@ export async function avisarSaldoBaixo(
       select: { id: true, email: true },
     });
 
+    const comEquipe = await equipeVemNaAssinatura(contaId).catch(() => false);
+    const aviso = avisoDeSaldoBaixo(esgotou, saldoApos, comEquipe);
+
     for (const pessoa of destinatarios) {
-      await prisma.notification.create({
-        data: {
-          userId: pessoa.id,
-          type: "CREDITOS_IA",
-          title: esgotou ? "Os créditos de IA acabaram" : `Restam ${saldoApos} créditos de IA`,
-          body: esgotou ? "Compre um pacote para continuar perguntando." : "Garanta mais créditos para não ficar sem resposta.",
-          link: "/ia",
-        },
-      });
+      await prisma.notification.create({ data: { userId: pessoa.id, type: "CREDITOS_IA", ...aviso } });
       const chave = esgotou ? "creditos-esgotados" : "creditos-acabando";
       await dispararAutomacao({
         chave,

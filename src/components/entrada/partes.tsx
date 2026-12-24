@@ -1,10 +1,15 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
-export function TituloDaEntrada({ titulo, subtitulo }: { titulo: string; subtitulo?: React.ReactNode }) {
+export function TituloDaEntrada({ titulo, subtitulo, chamada }: { titulo: string; subtitulo?: React.ReactNode; chamada?: string | null }) {
   return (
     <div>
       <h1 className="font-display text-2xl font-semibold text-foreground sm:text-title">{titulo}</h1>
+      {chamada && (
+        <p className="mt-2 text-sm font-medium text-fg2 lg:hidden" data-testid="chamada-da-entrada">
+          {chamada}
+        </p>
+      )}
       {subtitulo && <p className="mt-2 text-sm text-muted-foreground">{subtitulo}</p>}
     </div>
   );

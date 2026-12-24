@@ -8,20 +8,23 @@ const prismaMock = vi.hoisted(() => ({
 }));
 const creditos = vi.hoisted(() => ({ debitarCreditos: vi.fn() }));
 const automacoes = vi.hoisted(() => ({ dispararAutomacao: vi.fn(async () => null) }));
+const acessoEquipe = vi.hoisted(() => ({ equipeVemNaAssinatura: vi.fn(async () => false) }));
 
 vi.mock("@/lib/prisma", () => ({ prisma: prismaMock }));
 vi.mock("../creditos", () => creditos);
 vi.mock("@/modules/email/automacoes", () => automacoes);
 vi.mock("@/modules/clientes/eventos", () => ({ registrarEvento: vi.fn() }));
+vi.mock("@/modules/equipeIa/acesso", () => acessoEquipe);
 vi.mock("@/modules/comercial/configuracao", async (importOriginal) => {
   const original = await importOriginal<typeof import("@/modules/comercial/configuracao")>();
   return { ...original, obterConfiguracaoComercial: vi.fn(async () => original.CONFIGURACAO_PADRAO) };
 });
 
-import { cobrarUsoIa, custoDoRecurso } from "../consumo";
+import { avisarSaldoBaixo, avisoDeSaldoBaixo, cobrarUsoIa, custoDoRecurso } from "../consumo";
 
 beforeEach(() => {
   vi.clearAllMocks();
+  acessoEquipe.equipeVemNaAssinatura.mockResolvedValue(false);
   creditos.debitarCreditos.mockResolvedValue({ debitado: 1, saldoAntes: 10, saldoApos: 9, repetido: false });
 });
 
@@ -65,5 +68,25 @@ describe("cobrarUsoIa", () => {
   it("acima do limiar não avisa", async () => {
     await cobrarUsoIa({ contaId: "dono", autorId: "dono", recurso: "CHAT", chave: "chat:4", ilimitada: false });
     expect(automacoes.dispararAutomacao).not.toHaveBeenCalled();
+  });
+});
+
+describe("aviso de crédito acabando no Skubo IA", () => {
+  it("sem a Equipe IA, segue levando para os pacotes do assistente", () => {
+    expect(avisoDeSaldoBaixo(false, 15, false)).toEqual({ title: "Restam 15 créditos de IA", body: "Garanta mais créditos para não ficar sem resposta.", link: "/ia" });
+    expect(avisoDeSaldoBaixo(true, 0, false)).toEqual({ title: "Os créditos de IA acabaram", body: "Compre um pacote para continuar perguntando.", link: "/ia" });
+  });
+
+  it("com a Equipe IA, o caminho é Planos", () => {
+    expect(avisoDeSaldoBaixo(false, 15, true)).toMatchObject({ title: "Restam 15 créditos de IA", link: "/equipe-ia/planos" });
+    expect(avisoDeSaldoBaixo(false, 15, true).body).toContain("Em Planos");
+    expect(avisoDeSaldoBaixo(true, 0, true)).toMatchObject({ title: "Os créditos de IA acabaram", link: "/equipe-ia/planos" });
+  });
+
+  it("a notificação gravada segue a conta: com a equipe, aponta para Planos", async () => {
+    acessoEquipe.equipeVemNaAssinatura.mockResolvedValue(true);
+    await avisarSaldoBaixo("dono", "membro", 20, 15);
+    expect(prismaMock.notification.create).toHaveBeenCalledTimes(2);
+    expect(prismaMock.notification.create).toHaveBeenCalledWith({ data: expect.objectContaining({ userId: "dono", type: "CREDITOS_IA", link: "/equipe-ia/planos" }) });
   });
 });

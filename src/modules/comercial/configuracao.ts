@@ -62,6 +62,21 @@ export const configuracaoComercialSchema = z
     equipeIa: ofertaEquipeIaSchema,
   })
   .superRefine((dados, ctx) => {
+    const textos = [
+      dados.textosOferta.titulo,
+      dados.textosOferta.subtitulo,
+      dados.textosOferta.seloAnual,
+      dados.textosOferta.chamadaMensal,
+      dados.textosOferta.chamadaTeste,
+      ...dados.textosOferta.beneficios,
+    ];
+    if (textos.some((texto) => /sem\s+cart[aã]o/i.test(texto))) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["textosOferta"],
+        message: "Os textos da oferta não podem dizer que o teste dispensa cartão (decisão de 21/12/2026).",
+      });
+    }
     if (dados.precoPrimeiroMesCentavos !== null && dados.precoPrimeiroMesCentavos > dados.precoMensalCentavos) {
       ctx.addIssue({
         code: "custom",
@@ -120,7 +135,7 @@ export const CONFIGURACAO_PADRAO: DadosConfiguracaoComercial = {
   limiteUsuariosPorConta: null,
   textosOferta: {
     titulo: "Escolha o plano da sua loja",
-    subtitulo: "7 dias grátis, sem cartão. Depois, escolha como quer continuar.",
+    subtitulo: "7 dias grátis. Depois, escolha como quer continuar.",
     beneficios: [
       "Estoque local e Full sincronizados com o Mercado Livre e o Bling",
       "Reposição com o que comprar e quando, sobre a venda real",

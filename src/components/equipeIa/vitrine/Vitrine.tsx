@@ -15,7 +15,7 @@ import { useCicloDaVitrine } from "./useCicloDaVitrine";
 import { EquipeDoPlano } from "../EquipeDoPlano";
 
 const PASSOS = [
-  { titulo: "O comprador pergunta no anúncio", texto: "O aviso do Mercado Livre chega ao Skubo na hora, de dia ou de madrugada." },
+  { titulo: "O comprador pergunta no anúncio", texto: "O Mercado Livre avisa o Skubo de cada pergunta nova, de dia ou de madrugada." },
   { titulo: "A Nina escreve com a ficha real", texto: "Ficha técnica, estoque, prazo e as respostas que você já aprovou. O que não está na ficha, ela não inventa." },
   { titulo: "O código confere antes de você ver", texto: "Contato por fora, link, desconto e prazo sem fonte não passam. A resposta volta para ser refeita ou vai para você." },
   { titulo: "Você aprova pelo celular", texto: "Depois de 20 respostas aprovadas, com 9 em cada 10 sem mudança, você pode deixar a Nina responder sozinha dentro do limite." },
@@ -57,6 +57,12 @@ export function Vitrine({ vitrine, destino }: { vitrine: DadosDaVitrine; destino
               Ver os planos
             </a>
           </div>
+          {vitrine.incluida && (
+            <p className="mt-4 max-w-[56ch] text-sm text-fg2" data-testid="incluida-na-vitrine">
+              {vitrine.incluida.nomes} já {vitrine.incluida.plural ? "vêm" : "vem"} na assinatura do Skubo, com {vitrine.incluida.creditos}. {vitrine.incluida.preco}
+              {vitrine.incluida.passoSeguinte ? ` ${vitrine.incluida.passoSeguinte}` : ""}
+            </p>
+          )}
           {!vitrine.aberta && (
             <p className="mt-4 text-sm text-muted-foreground">A Equipe IA está sendo liberada aos poucos para as lojas do Skubo. O resto do Skubo você usa desde o primeiro dia.</p>
           )}
@@ -175,7 +181,10 @@ export function Vitrine({ vitrine, destino }: { vitrine: DadosDaVitrine; destino
             Escolha o tamanho da equipe
           </h2>
           <p className="mt-2 text-muted-foreground">
-            O plano define quem entra na equipe e quanto trabalho cabe no mês. O teste dura {vitrine.teste.dias} dias, com a equipe inteira e {vitrine.teste.creditos} créditos. A Equipe IA é contratada à parte da assinatura do Skubo.
+            O plano define quem entra na equipe e quanto trabalho cabe no mês. O teste dura {vitrine.teste.dias} dias, com a equipe inteira e {vitrine.teste.creditos} créditos.{" "}
+            {vitrine.incluida
+              ? `${vitrine.incluida.nomes} já ${vitrine.incluida.plural ? "vêm" : "vem"} na assinatura do Skubo, com ${vitrine.incluida.creditos}. Os planos abaixo aumentam a equipe e os créditos.`
+              : "A Equipe IA é contratada à parte da assinatura do Skubo."}
           </p>
         </div>
         <div className="grid gap-4 md:grid-cols-3">

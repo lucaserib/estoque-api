@@ -265,7 +265,7 @@ const SECOES = [
           <Link href="/equipe-ia" className="text-primary hover:underline">
             Sala de comando
           </Link>
-          . A Equipe IA está chegando às lojas aos poucos: se o menu não aparece, ela ainda não foi liberada para a sua.
+          . Se o menu não aparece, a Equipe IA ainda não está liberada para a sua loja.
         </p>
         <ul className="list-disc space-y-1.5 pl-5">
           <li>
@@ -358,7 +358,8 @@ const SECOES = [
     conteudo: (
       <div className="space-y-3">
         <p>
-          Toda loja começa com <strong>7 dias grátis, sem cartão</strong>. Em{" "}
+          Toda loja começa com <strong>7 dias grátis</strong>. Se o cadastro pedir um cartão, a primeira
+          cobrança só acontece no fim do teste, e dá para cancelar antes, em Assinatura, sem pagar nada. Em{" "}
           <Link href="/assinatura" className="text-primary hover:underline">
             Assinatura
           </Link>{" "}
@@ -501,7 +502,7 @@ const SECOES = [
         </Link>{" "}
         mostra quanto cada anúncio pago devolve de lucro: gasto, vendas diretas e indiretas, ROAS, ACOS,
         TACOS, a margem antes do anúncio e o <strong>ROAS de equilíbrio</strong> (o mínimo para não ter
-        prejuízo). Cada anúncio ganha uma recomendação: subir o ROAS alvo, tirar da campanha, pausar até
+        prejuízo), atualizados todo dia. Cada anúncio ganha uma recomendação: subir o ROAS alvo, tirar da campanha, pausar até
         repor o estoque ou anunciar um produto com boa margem. O Skubo só lê o Mercado Ads; as mudanças você
         faz lá. As regras (lucro mínimo, dias avaliados, estoque mínimo) ficam no fim da tela.
       </p>

@@ -13,6 +13,7 @@ import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PacotesIa } from "@/components/ia/PacotesIa";
 import { formatBRL } from "@/lib/format";
+import { creditosPorMes, listaDeNomes } from "@/modules/equipeIa/frases";
 import { cn } from "@/lib/utils";
 import { EquipeDoPlano } from "./EquipeDoPlano";
 import { MenuEquipe } from "./MenuEquipe";
@@ -178,7 +179,7 @@ export function Planos() {
                 ? `Cancelado: vale até ${data(dados.assinatura!.periodoFim)}.`
                 : `Renova em ${data(dados.assinatura!.periodoFim)}.${dados.assinatura!.planoProximoCiclo ? ` No próximo ciclo passa para ${dados.planos.find((p) => p.id === dados.assinatura!.planoProximoCiclo)?.nome}.` : ""}`
               : incluido
-                ? `${incluido.nome}: ${numero(incluido.creditosMes)} créditos por mês incluídos no Skubo.`
+                ? `${incluido.nome}: ${listaDeNomes(incluido.equipe.map((m) => m.nome))} ${incluido.equipe.length === 1 ? "incluído" : "incluídos"} na assinatura do Skubo, com ${creditosPorMes(incluido.creditosMes)}.`
                 : ""}
           </p>
         </div>
