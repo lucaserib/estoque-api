@@ -276,6 +276,8 @@ model User {
   chamadosSuporteConta           ChamadoSuporte[]                @relation("ChamadosDaConta")
   chamadosSuporteAutor           ChamadoSuporte[]                @relation("ChamadosDoAutor")
   duvidasAjuda                   DuvidaAjuda[]
+  enviosFull                     EnvioFull[]
+  comprasPlanejadas              CompraPlanejada[]
 
   @@index([contaId])
 }
@@ -353,6 +355,19 @@ model ConfiguracaoGeral {
   nomeLoja                          String?
   logoUrl                           String?
   tema                              TemaPreferencia         @default(SISTEMA)
+  reposicaoDiasAgenda               Int                     @default(2)
+  reposicaoDiasTransporte           Int                     @default(1)
+  reposicaoDiasRecebimento          Int                     @default(3)
+  reposicaoDiasFolga                Int                     @default(2)
+  reposicaoCoberturaFullDias        Int                     @default(30)
+  reposicaoDiasDespacho             Int[]                   @default([1, 2, 3, 4, 5, 6])
+  reposicaoModoEnvio                ModoEnvioFull           @default(COLETA)
+  reposicaoTransitoAprendido        Int?
+  reposicaoAgendaAprendida          Int?
+  reposicaoEnviosAprendidos         Int                     @default(0)
+  reposicaoPrazosTravados           Boolean                 @default(false)
+  quadroReposicaoId                 String?
+  quadroReposicaoCriadoEm           DateTime?
   createdAt                         DateTime                @default(now())
   updatedAt                         DateTime                @updatedAt
   user                              User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -415,12 +430,14 @@ model MercadoLivreAccount {
   ultimaSincronizacaoFinanceiraEm DateTime?
   financeiroProcessandoAte        DateTime?
   versaoDadosFinanceiros          Int                       @default(0)
+  recebimentosFullConferidosEm    DateTime?
   createdAt                       DateTime                  @default(now())
   updatedAt                       DateTime                  @updatedAt
   user                            User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
   syncHistories                   MercadoLivreSyncHistory[]
   webhooks                        MercadoLivreWebhook[]
   produtos                        ProdutoMercadoLivre[]
+  enviosFull                      EnvioFull[]
 
   @@unique([userId, mlUserId])
   @@map("mercado_livre_accounts")
@@ -591,6 +608,7 @@ model Produto {
   vendaCanalItens        VendaCanalItem[]
   lancamentosFinanceiros LancamentoFinanceiro[]
   gastosAdsCanal         GastoAdsCanal[]
+  itensDeEnvioFull       EnvioFullItem[]
 
   @@unique([sku, userId])
   @@unique([userId, blingId])
@@ -698,6 +716,7 @@ model Fornecedor {
   produtos                ProdutoFornecedor[]
   lancamentosFinanceiros  LancamentoFinanceiro[]
   recorrenciasFinanceiras RecorrenciaFinanceira[]
+  comprasPlanejadas       CompraPlanejada[]
 
   @@unique([userId, blingContatoId])
 }
@@ -2385,45 +2404,47 @@ model ColunaTarefas {
 }
 
 model Tarefa {
-  id             String                @id @default(uuid())
-  contaId        String
-  numero         Int
-  quadroId       String
-  colunaId       String
-  titulo         String
-  descricao      String?
-  prioridade     PrioridadeTarefa      @default(MEDIA)
-  posicao        Float
-  responsavelId  String?
-  criadoPorId    String?
-  prazo          DateTime?
-  prazoComHora   Boolean               @default(false)
-  concluidaEm    DateTime?
-  concluidaPorId String?
-  arquivadaEm    DateTime?
-  origem         OrigemTarefa          @default(MANUAL)
-  chaveOrigem    String?
-  agenteEquipe   String?
-  vinculoTipo    TipoVinculoTarefa?
-  vinculoId      String?
-  vinculoRotulo  String?
-  vinculoHref    String?
-  recorrencia    Json?
-  serieId        String?
-  versao         Int                   @default(1)
-  createdAt      DateTime              @default(now())
-  updatedAt      DateTime              @updatedAt
-  conta          User                  @relation("TarefasDaConta", fields: [contaId], references: [id], onDelete: Cascade)
-  quadro         QuadroTarefas         @relation(fields: [quadroId], references: [id], onDelete: Cascade)
-  coluna         ColunaTarefas         @relation(fields: [colunaId], references: [id], onDelete: NoAction)
-  responsavel    User?                 @relation("TarefasResponsavel", fields: [responsavelId], references: [id], onDelete: SetNull)
-  criadoPor      User?                 @relation("TarefasCriadas", fields: [criadoPorId], references: [id], onDelete: SetNull)
-  concluidaPor   User?                 @relation("TarefasConcluidas", fields: [concluidaPorId], references: [id], onDelete: SetNull)
-  etiquetas      TarefaEtiqueta[]
-  checklist      ItemChecklistTarefa[]
-  comentarios    ComentarioTarefa[]
-  atividades     AtividadeTarefa[]
-  notas          NotaOperacao[]
+  id              String                @id @default(uuid())
+  contaId         String
+  numero          Int
+  quadroId        String
+  colunaId        String
+  titulo          String
+  descricao       String?
+  prioridade      PrioridadeTarefa      @default(MEDIA)
+  posicao         Float
+  responsavelId   String?
+  criadoPorId     String?
+  prazo           DateTime?
+  prazoComHora    Boolean               @default(false)
+  concluidaEm     DateTime?
+  concluidaPorId  String?
+  arquivadaEm     DateTime?
+  origem          OrigemTarefa          @default(MANUAL)
+  chaveOrigem     String?
+  agenteEquipe    String?
+  vinculoTipo     TipoVinculoTarefa?
+  vinculoId       String?
+  vinculoRotulo   String?
+  vinculoHref     String?
+  recorrencia     Json?
+  serieId         String?
+  versao          Int                   @default(1)
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+  conta           User                  @relation("TarefasDaConta", fields: [contaId], references: [id], onDelete: Cascade)
+  quadro          QuadroTarefas         @relation(fields: [quadroId], references: [id], onDelete: Cascade)
+  coluna          ColunaTarefas         @relation(fields: [colunaId], references: [id], onDelete: NoAction)
+  responsavel     User?                 @relation("TarefasResponsavel", fields: [responsavelId], references: [id], onDelete: SetNull)
+  criadoPor       User?                 @relation("TarefasCriadas", fields: [criadoPorId], references: [id], onDelete: SetNull)
+  concluidaPor    User?                 @relation("TarefasConcluidas", fields: [concluidaPorId], references: [id], onDelete: SetNull)
+  etiquetas       TarefaEtiqueta[]
+  checklist       ItemChecklistTarefa[]
+  comentarios     ComentarioTarefa[]
+  atividades      AtividadeTarefa[]
+  notas           NotaOperacao[]
+  envioFull       EnvioFull?
+  compraPlanejada CompraPlanejada?
 
   @@unique([contaId, numero])
   @@unique([contaId, chaveOrigem])
@@ -2476,15 +2497,16 @@ model ItemChecklistTarefa {
 }
 
 model ComentarioTarefa {
-  id        String    @id @default(uuid())
-  tarefaId  String
-  autorId   String?
-  corpo     String
-  mencoes   String[]  @default([])
-  editadoEm DateTime?
-  createdAt DateTime  @default(now())
-  tarefa    Tarefa    @relation(fields: [tarefaId], references: [id], onDelete: Cascade)
-  autor     User?     @relation(fields: [autorId], references: [id], onDelete: SetNull)
+  id           String    @id @default(uuid())
+  tarefaId     String
+  autorId      String?
+  corpo        String
+  mencoes      String[]  @default([])
+  agenteEquipe String?
+  editadoEm    DateTime?
+  createdAt    DateTime  @default(now())
+  tarefa       Tarefa    @relation(fields: [tarefaId], references: [id], onDelete: Cascade)
+  autor        User?     @relation(fields: [autorId], references: [id], onDelete: SetNull)
 
   @@index([tarefaId, createdAt])
   @@map("comentarios_tarefa")
@@ -3434,4 +3456,115 @@ model DocumentoConhecimento {
   @@index([contaId, camada])
   @@index([busca], type: Gin)
   @@map("documentos_conhecimento")
+}
+
+enum ModoEnvioFull {
+  COLETA
+  ENTREGA_PROPRIA
+}
+
+enum SituacaoEnvioFull {
+  A_AGENDAR
+  AGENDADO
+  A_CAMINHO
+  RECEBENDO
+  DISPONIVEL
+  CANCELADO
+}
+
+enum SituacaoCompraPlanejada {
+  A_COMPRAR
+  PEDIDO_FEITO
+  RECEBIDA
+  CANCELADA
+}
+
+model EnvioFull {
+  id                    String               @id @default(uuid())
+  contaId               String
+  numero                Int
+  mercadoLivreAccountId String?
+  situacao              SituacaoEnvioFull    @default(A_AGENDAR)
+  rupturaPrevista       String?
+  agendarAte            String
+  despacharAte          String
+  disponivelAte         String
+  dataAgendada          String?
+  marcadoEm             DateTime?
+  dataDespacho          String?
+  primeiroRecebimentoEm DateTime?
+  ultimoRecebimentoEm   DateTime?
+  numeroEnvioMl         String?
+  tarefaId              String?              @unique
+  prazosUsados          Json
+  alerta                Json?
+  perguntouDespachoEm   DateTime?
+  fechadoEm             DateTime?
+  createdAt             DateTime             @default(now())
+  updatedAt             DateTime             @updatedAt
+  conta                 User                 @relation(fields: [contaId], references: [id], onDelete: Cascade)
+  contaMl               MercadoLivreAccount? @relation(fields: [mercadoLivreAccountId], references: [id], onDelete: SetNull)
+  tarefa                Tarefa?              @relation(fields: [tarefaId], references: [id], onDelete: SetNull)
+  itens                 EnvioFullItem[]
+  eventos               EnvioFullEvento[]
+
+  @@unique([contaId, numero])
+  @@index([contaId, situacao])
+  @@map("envios_full")
+}
+
+model EnvioFullItem {
+  id                  String    @id @default(uuid())
+  envioId             String
+  produtoId           String
+  inventoryId         String?
+  quantidadePlanejada Int
+  quantidadeRecebida  Int       @default(0)
+  saldoFullNoDespacho Int?
+  rupturaPrevista     String?
+  agendarAte          String?
+  itemChecklistId     String?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+  envio               EnvioFull @relation(fields: [envioId], references: [id], onDelete: Cascade)
+  produto             Produto   @relation(fields: [produtoId], references: [id], onDelete: Cascade)
+
+  @@unique([envioId, produtoId])
+  @@index([produtoId])
+  @@map("envios_full_itens")
+}
+
+model EnvioFullEvento {
+  id        String    @id @default(uuid())
+  envioId   String
+  tipo      String
+  texto     String
+  autorId   String?
+  createdAt DateTime  @default(now())
+  envio     EnvioFull @relation(fields: [envioId], references: [id], onDelete: Cascade)
+
+  @@index([envioId, createdAt])
+  @@map("envios_full_eventos")
+}
+
+model CompraPlanejada {
+  id             String                  @id @default(uuid())
+  contaId        String
+  fornecedorId   String
+  situacao       SituacaoCompraPlanejada @default(A_COMPRAR)
+  comprarAte     String
+  pedidoCompraId Int?
+  pedidoBaseId   Int                     @default(0)
+  tarefaId       String?                 @unique
+  itens          Json
+  fechadaEm      DateTime?
+  createdAt      DateTime                @default(now())
+  updatedAt      DateTime                @updatedAt
+  conta          User                    @relation(fields: [contaId], references: [id], onDelete: Cascade)
+  fornecedor     Fornecedor              @relation(fields: [fornecedorId], references: [id], onDelete: Cascade)
+  tarefa         Tarefa?                 @relation(fields: [tarefaId], references: [id], onDelete: SetNull)
+
+  @@index([contaId, situacao])
+  @@index([contaId, fornecedorId])
+  @@map("compras_planejadas")
 }

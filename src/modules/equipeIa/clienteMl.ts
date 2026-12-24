@@ -6,6 +6,7 @@ import { MercadoLivreService } from "@/services/mercadoLivreService";
 import { removerSegredosDoTexto } from "@/modules/financeiro/diagnostico/ciclo19/anonimizar";
 import { mlProvedorFalso } from "./config";
 import { resumirReputacao, type ReputacaoResumida } from "./diagnostico/ciclo22";
+import { lerOperacaoDeRecebimento, type OperacaoDeRecebimento } from "@/modules/reposicao/dominio/recebimento";
 
 const ML = "https://api.mercadolibre.com";
 const TEMPO_ESCRITA_MS = 15_000;
@@ -81,6 +82,14 @@ export interface ClienteMl {
   lerReclamacao(contaMlId: string, reclamacaoId: string): Promise<ReclamacaoNoMl | null>;
   enviarMensagemNaReclamacao(contaMlId: string, reclamacaoId: string, texto: string): Promise<RespostaEscrita>;
   atualizarDescricao(contaMlId: string, itemId: string, texto: string): Promise<RespostaEscrita>;
+  listarRecebimentosDoFull(contaMlId: string, vendedorId: string, desde: Date, ate: Date): Promise<OperacaoDeRecebimento[] | null>;
+}
+
+const PAGINAS_DE_RECEBIMENTOS = 20;
+const JANELA_DE_RECEBIMENTOS_DIAS = 60;
+
+function diaDaConsulta(data: Date): string {
+  return data.toISOString().slice(0, 10);
 }
 
 export class TokenMlInvalidoError extends Error {
@@ -384,6 +393,27 @@ const clienteReal: ClienteMl = {
   async atualizarDescricao(contaMlId, itemId, texto) {
     return escrever(contaMlId, `/items/${encodeURIComponent(itemId)}/description`, { plain_text: texto }, "PUT");
   },
+  async listarRecebimentosDoFull(contaMlId, vendedorId, desde, ate) {
+    const inicio = new Date(Math.max(desde.getTime(), ate.getTime() - JANELA_DE_RECEBIMENTOS_DIAS * 86_400_000));
+    const base = `/stock/fulfillment/operations/search?seller_id=${encodeURIComponent(vendedorId)}&type=inbound_reception&date_from=${diaDaConsulta(inicio)}&date_to=${diaDaConsulta(ate)}`;
+    const operacoes: OperacaoDeRecebimento[] = [];
+    let scroll: string | null = null;
+    for (let pagina = 0; pagina < PAGINAS_DE_RECEBIMENTOS; pagina++) {
+      const { status, corpo } = await obterGet(contaMlId, scroll ? `${base}&scroll=${encodeURIComponent(scroll)}` : base);
+      if (status !== 200) return null;
+      const resposta = registro(corpo);
+      if (!Array.isArray(resposta.results)) return null;
+      if (resposta.results.length === 0) break;
+      for (const bruta of resposta.results) {
+        const lida = lerOperacaoDeRecebimento(bruta);
+        if (lida) operacoes.push(lida);
+      }
+      const proximo = registro(resposta.paging).scroll;
+      if (typeof proximo !== "string" || proximo === "" || proximo === scroll) break;
+      scroll = proximo;
+    }
+    return operacoes;
+  },
 };
 
 interface EstadoFalso {
@@ -393,6 +423,7 @@ interface EstadoFalso {
   mensagensDeReclamacao: Map<string, string[]>;
   tokensRevogados: Set<string>;
   descricoes: Map<string, string>;
+  recebimentosDoFull: Map<string, unknown[]>;
 }
 
 const memoria = globalThis as typeof globalThis & { __mlFalsoEquipe?: EstadoFalso };
@@ -402,10 +433,11 @@ export function chaveDoMlFalso(contaMlId: string, id: string): string {
 }
 
 export function estadoDoMlFalso(): EstadoFalso {
-  memoria.__mlFalsoEquipe ??= { respostas: new Map(), mensagens: new Map(), falhas: [], mensagensDeReclamacao: new Map(), tokensRevogados: new Set(), descricoes: new Map() };
+  memoria.__mlFalsoEquipe ??= { respostas: new Map(), mensagens: new Map(), falhas: [], mensagensDeReclamacao: new Map(), tokensRevogados: new Set(), descricoes: new Map(), recebimentosDoFull: new Map() };
   memoria.__mlFalsoEquipe.mensagensDeReclamacao ??= new Map();
   memoria.__mlFalsoEquipe.tokensRevogados ??= new Set();
   memoria.__mlFalsoEquipe.descricoes ??= new Map();
+  memoria.__mlFalsoEquipe.recebimentosDoFull ??= new Map();
   return memoria.__mlFalsoEquipe;
 }
 
@@ -530,6 +562,13 @@ const clienteFalso: ClienteMl = {
     const chave = chaveDoMlFalso(contaMlId, reclamacaoId);
     estado.mensagensDeReclamacao.set(chave, [...(estado.mensagensDeReclamacao.get(chave) ?? []), texto]);
     return { status: 200, corpo: { id: `${reclamacaoId}-msg`, message: texto } };
+  },
+  async listarRecebimentosDoFull(contaMlId, _vendedorId, desde, ate) {
+    const brutas = estadoDoMlFalso().recebimentosDoFull.get(contaMlId);
+    if (!brutas) return null;
+    return brutas
+      .map(lerOperacaoDeRecebimento)
+      .filter((o): o is OperacaoDeRecebimento => o !== null && new Date(o.criadaEm).getTime() >= desde.getTime() - 86_400_000 && new Date(o.criadaEm).getTime() <= ate.getTime());
   },
 };
 

@@ -21,8 +21,19 @@ import { CheckCircle2, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { DialogoDoEnvio } from "@/components/reposicao/DialogoDoEnvio";
+import {
+  CODIGO_ENVIO_PRECISA_DATA,
+  DURACAO_DO_AVISO_DO_ENVIO_MS,
+  ehCartaoDeEnvio,
+  envioDoVinculo,
+  modoAoMoverEnvio,
+  modoPeloDestino,
+  type DadosDoMovimentoDoEnvio,
+  type ModoDoDialogoDoEnvio,
+} from "@/components/reposicao/movimentoDoEnvio";
 import type { CartaoTarefa, ColunaComTarefas, QuadroCompleto } from "@/modules/operacao/tipos";
-import { chamarOperacao, parametros } from "./api";
+import { ErroApiOperacao, chamarOperacao, parametros } from "./api";
 import { CapturaRapida } from "./CapturaRapida";
 import { CartaoTarefaView, type ColunaDestino } from "./CartaoTarefaView";
 import { EVENTO_TAREFAS_MUDARAM, avisarTarefasMudaram } from "./eventos";
@@ -35,6 +46,15 @@ interface RespostaMover {
   tarefa: CartaoTarefa;
   proxima: CartaoTarefa | null;
   aviso: string | null;
+  avisoDoEnvio?: string | null;
+}
+
+interface PerguntaDoEnvio {
+  tarefa: CartaoTarefa;
+  colunaId: string;
+  lista: ColunaComTarefas[];
+  anterior: ColunaComTarefas[] | null;
+  modo: ModoDoDialogoDoEnvio;
 }
 
 function CartaoArrastavel({
@@ -194,7 +214,9 @@ export function QuadroKanban({
   const [erro, setErro] = useState<string | null>(null);
   const [ativa, setAtiva] = useState<CartaoTarefa | null>(null);
   const [colunaVisivel, setColunaVisivel] = useState<string | null>(null);
+  const [pergunta, setPergunta] = useState<PerguntaDoEnvio | null>(null);
   const arrastando = useRef(false);
+  const perguntando = useRef(false);
   const instantaneo = useRef<ColunaComTarefas[] | null>(null);
   const elementos = useRef(new Map<string, HTMLElement>());
   const rolagem = useRef<HTMLDivElement>(null);
@@ -213,10 +235,10 @@ export function QuadroKanban({
   );
 
   const carregar = useCallback(async () => {
-    if (arrastando.current) return;
+    if (arrastando.current || perguntando.current) return;
     try {
       const resposta = await chamarOperacao<QuadroCompleto>(`/quadros/${quadroId}${consulta}`);
-      if (!arrastando.current) setDados(resposta);
+      if (!arrastando.current && !perguntando.current) setDados(resposta);
       setErro(null);
     } catch (e) {
       setErro(e instanceof Error ? e.message : "Não foi possível carregar o quadro.");
@@ -285,23 +307,72 @@ export function QuadroKanban({
     });
     if (resposta.proxima) toast.success(`Rotina: a próxima (#${resposta.proxima.numero}) já está em ${colunasDestino.find((c) => c.id === resposta.proxima!.colunaId)?.nome ?? "a fazer"}.`);
     if (resposta.aviso) toast.warning(resposta.aviso);
+    if (resposta.avisoDoEnvio) toast.warning(resposta.avisoDoEnvio, { duration: DURACAO_DO_AVISO_DO_ENVIO_MS });
+  };
+
+  const pedirMovimento = (tarefaId: string, colunaId: string, lista: ColunaComTarefas[], envio?: DadosDoMovimentoDoEnvio) => {
+    const coluna = lista.find((c) => c.id === colunaId);
+    const indice = coluna?.tarefas.findIndex((t) => t.id === tarefaId) ?? -1;
+    if (!coluna || indice < 0) return null;
+    return chamarOperacao<RespostaMover>(`/tarefas/${tarefaId}/mover`, {
+      corpo: {
+        colunaId,
+        anteriorId: coluna.tarefas[indice - 1]?.id ?? null,
+        seguinteId: coluna.tarefas[indice + 1]?.id ?? null,
+        ...(envio ? { envio } : {}),
+      },
+    });
+  };
+
+  const perguntarDoEnvio = (nova: PerguntaDoEnvio) => {
+    perguntando.current = true;
+    setPergunta(nova);
+  };
+
+  const cancelarPergunta = () => {
+    const anterior = pergunta?.anterior ?? null;
+    perguntando.current = false;
+    setPergunta(null);
+    if (anterior) setDados((atual) => (atual ? { ...atual, colunas: anterior } : atual));
+    carregar();
+  };
+
+  const confirmarPergunta = async (envio: DadosDoMovimentoDoEnvio) => {
+    if (!pergunta) return;
+    const pedido = pedirMovimento(pergunta.tarefa.id, pergunta.colunaId, pergunta.lista, envio);
+    if (!pedido) {
+      cancelarPergunta();
+      return;
+    }
+    const resposta = await pedido;
+    perguntando.current = false;
+    setPergunta(null);
+    aplicarResposta(resposta);
+    avisarTarefasMudaram();
   };
 
   const enviarMovimento = async (tarefaId: string, colunaId: string, lista: ColunaComTarefas[]) => {
-    const coluna = lista.find((c) => c.id === colunaId);
-    const indice = coluna?.tarefas.findIndex((t) => t.id === tarefaId) ?? -1;
-    if (!coluna || indice < 0) return;
+    const pedido = pedirMovimento(tarefaId, colunaId, lista);
+    if (!pedido) return;
     try {
-      const resposta = await chamarOperacao<RespostaMover>(`/tarefas/${tarefaId}/mover`, {
-        corpo: { colunaId, anteriorId: coluna.tarefas[indice - 1]?.id ?? null, seguinteId: coluna.tarefas[indice + 1]?.id ?? null },
-      });
-      aplicarResposta(resposta);
+      aplicarResposta(await pedido);
       avisarTarefasMudaram();
     } catch (e) {
+      const tarefa = lista.find((c) => c.id === colunaId)?.tarefas.find((t) => t.id === tarefaId);
+      if (tarefa && e instanceof ErroApiOperacao && e.codigo === CODIGO_ENVIO_PRECISA_DATA) {
+        perguntarDoEnvio({ tarefa, colunaId, lista, anterior: instantaneo.current, modo: modoPeloDestino(lista, colunaId) });
+        return;
+      }
       toast.error(e instanceof Error ? e.message : "Não foi possível mover a tarefa.");
       if (instantaneo.current) setDados((atual) => (atual ? { ...atual, colunas: instantaneo.current! } : atual));
       carregar();
     }
+  };
+
+  const moverOuPerguntar = (tarefa: CartaoTarefa, origemId: string, colunaId: string, lista: ColunaComTarefas[]) => {
+    const modo = ehCartaoDeEnvio(tarefa.vinculo) ? modoAoMoverEnvio(lista, origemId, colunaId) : null;
+    if (modo) perguntarDoEnvio({ tarefa, colunaId, lista, anterior: instantaneo.current, modo });
+    else enviarMovimento(tarefa.id, colunaId, lista);
   };
 
   const moverPara = (tarefa: CartaoTarefa, colunaId: string) => {
@@ -313,7 +384,7 @@ export function QuadroKanban({
       return coluna;
     });
     setDados({ ...dados, colunas: lista });
-    enviarMovimento(tarefa.id, colunaId, lista);
+    moverOuPerguntar(tarefa, tarefa.colunaId, colunaId, lista);
   };
 
   const aoIniciar = (evento: DragStartEvent) => {
@@ -368,7 +439,9 @@ export function QuadroKanban({
     const original = instantaneo.current?.find((c) => c.tarefas.some((t) => t.id === id));
     const mesmaPosicao = original?.id === coluna.id && original.tarefas.findIndex((t) => t.id === id) === tarefas.findIndex((t) => t.id === id);
     setDados({ ...dados, colunas: lista });
-    if (!mesmaPosicao) enviarMovimento(id, coluna.id, lista);
+    if (mesmaPosicao) return;
+    const tarefa = tarefas.find((t) => t.id === id);
+    if (tarefa) moverOuPerguntar(tarefa, original?.id ?? coluna.id, coluna.id, lista);
   };
 
   const aoCriarNaColuna = (tarefa: CartaoTarefa) => {
@@ -447,6 +520,13 @@ export function QuadroKanban({
           {ativa ? <CartaoTarefaView tarefa={ativa} aoAbrir={() => undefined} arrastando className="w-[280px]" /> : null}
         </DragOverlay>
       </DndContext>
+      <DialogoDoEnvio
+        modo={pergunta?.modo ?? null}
+        envioId={pergunta ? envioDoVinculo(pergunta.tarefa.vinculo) : null}
+        sobre={pergunta ? `#${pergunta.tarefa.numero} · ${pergunta.tarefa.titulo}` : null}
+        aoCancelar={cancelarPergunta}
+        aoConfirmar={confirmarPergunta}
+      />
     </div>
   );
 }

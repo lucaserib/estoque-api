@@ -14,6 +14,17 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { DialogoDoEnvio } from "@/components/reposicao/DialogoDoEnvio";
+import {
+  CODIGO_ENVIO_PRECISA_DATA,
+  DURACAO_DO_AVISO_DO_ENVIO_MS,
+  ehCartaoDeEnvio,
+  envioDoVinculo,
+  modoAoMoverEnvio,
+  modoPeloDestino,
+  type DadosDoMovimentoDoEnvio,
+  type ModoDoDialogoDoEnvio,
+} from "@/components/reposicao/movimentoDoEnvio";
 import { cn } from "@/lib/utils";
 import { PRIORIDADES, ROTULOS_PRIORIDADE } from "@/modules/operacao/dominio/esquemas";
 import type { Recorrencia } from "@/modules/operacao/dominio/recorrencia";
@@ -104,6 +115,7 @@ export function DetalheTarefa({ tarefaId, aoFechar }: { tarefaId: string | null;
   const [descricao, setDescricao] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const [perguntaDoEnvio, setPerguntaDoEnvio] = useState<{ colunaId: string; modo: ModoDoDialogoDoEnvio } | null>(null);
 
   const carregar = useCallback(async () => {
     if (!tarefaId) return;
@@ -123,6 +135,7 @@ export function DetalheTarefa({ tarefaId, aoFechar }: { tarefaId: string | null;
   useEffect(() => {
     setDetalhe(null);
     setErro(null);
+    setPerguntaDoEnvio(null);
     carregar();
   }, [carregar]);
 
@@ -165,13 +178,29 @@ export function DetalheTarefa({ tarefaId, aoFechar }: { tarefaId: string | null;
     }
   };
 
+  const pedirMovimento = async (colunaId: string, envio?: DadosDoMovimentoDoEnvio) => {
+    if (!detalhe) return;
+    const resposta = await chamarOperacao<{ avisoDoEnvio?: string | null }>(`/tarefas/${detalhe.id}/mover`, { corpo: envio ? { colunaId, envio } : { colunaId } });
+    setPerguntaDoEnvio(null);
+    if (resposta.avisoDoEnvio) toast.warning(resposta.avisoDoEnvio, { duration: DURACAO_DO_AVISO_DO_ENVIO_MS });
+    avisarTarefasMudaram();
+    await carregar();
+  };
+
   const mover = async (colunaId: string) => {
     if (!detalhe) return;
+    const modo = ehCartaoDeEnvio(detalhe.vinculo) ? modoAoMoverEnvio(colunas, detalhe.coluna.id, colunaId) : null;
+    if (modo) {
+      setPerguntaDoEnvio({ colunaId, modo });
+      return;
+    }
     try {
-      await chamarOperacao(`/tarefas/${detalhe.id}/mover`, { corpo: { colunaId } });
-      avisarTarefasMudaram();
-      await carregar();
+      await pedirMovimento(colunaId);
     } catch (e) {
+      if (e instanceof ErroApiOperacao && e.codigo === CODIGO_ENVIO_PRECISA_DATA) {
+        setPerguntaDoEnvio({ colunaId, modo: modoPeloDestino(colunas, colunaId) });
+        return;
+      }
       toast.error(e instanceof Error ? e.message : "Não foi possível mover.");
     }
   };
@@ -470,6 +499,12 @@ export function DetalheTarefa({ tarefaId, aoFechar }: { tarefaId: string | null;
           </details>
         </div>
       )}
+      <DialogoDoEnvio
+        modo={perguntaDoEnvio?.modo ?? null}
+        envioId={detalhe ? envioDoVinculo(detalhe.vinculo) : null}
+        aoCancelar={() => setPerguntaDoEnvio(null)}
+        aoConfirmar={(envio) => (perguntaDoEnvio ? pedirMovimento(perguntaDoEnvio.colunaId, envio) : Promise.resolve())}
+      />
     </Folha>
   );
 }

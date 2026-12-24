@@ -29,7 +29,7 @@ const nina: AgenteNaSala = {
 };
 
 function proposta(id: string, agente: string, titulo: string): PropostaPublica {
-  return { id, agente, agenteNome: agente, tipoAcao: "RESPONDER_PERGUNTA", titulo, texto: "Temos sim.", pergunta: null, anuncio: null, limite: null, memoria: [], motivo: "", risco: null, status: "ABERTA", expiraEm: null, criadaEm: "2026-12-20T10:00:00.000Z", decididaEm: null, motivoRecusa: null, podeAprovar: true, semDesfazer: true, antes: null, desfazerAte: null };
+  return { id, agente, agenteNome: agente, tipoAcao: "RESPONDER_PERGUNTA", titulo, texto: "Temos sim.", pergunta: null, anuncio: null, limite: null, memoria: [], motivo: "", risco: null, status: "ABERTA", expiraEm: null, criadaEm: "2026-12-20T10:00:00.000Z", decididaEm: null, motivoRecusa: null, podeAprovar: true, semDesfazer: true, antes: null, desfazerAte: null, href: null };
 }
 
 const painel = (props: Partial<Parameters<typeof PainelAgente>[0]> = {}) => renderToStaticMarkup(createElement(PainelAgente, { agente: nina, podeConfigurar: false, aoFechar: () => undefined, ...props }));

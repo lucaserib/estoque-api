@@ -1,6 +1,7 @@
 import type { TrabalhoEquipeIa } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { criarTarefa } from "@/modules/operacao/tarefas";
+import { rodarRotinaDeReposicao } from "@/modules/reposicao/rotina";
 import { calcularReposicaoConta, type SugestaoReposicao } from "@/services/reposicaoService";
 import { obterAcessoEquipe } from "../acesso";
 import { registrarEvento } from "../eventos";
@@ -111,7 +112,7 @@ async function tarefaComLista(contaId: string, chave: string, titulo: string, de
 export async function processarEstoque(trabalho: TrabalhoEquipeIa, agora: Date = new Date()): Promise<ResultadoTrabalho> {
   const acesso = await obterAcessoEquipe(trabalho.contaId, agora);
   if (!acesso.disponivel) return { status: "CANCELADO", motivo: acesso.texto ?? "Equipe indisponível." };
-  const { sugestoes } = await calcularReposicaoConta(trabalho.contaId);
+  const { sugestoes } = await calcularReposicaoConta(trabalho.contaId, agora);
   const analise = analisarEstoque(sugestoes);
   const porProduto = new Map(sugestoes.map((s) => [s.produtoId, s]));
   const dia = diaEmSaoPaulo(agora);
@@ -119,13 +120,7 @@ export async function processarEstoque(trabalho: TrabalhoEquipeIa, agora: Date =
   let propostas = 0;
   for (const compra of analise.compras) if (await proporCompra(trabalho, compra, porProduto)) propostas++;
   await avisarRupturas(trabalho.contaId, analise.rupturas, dia);
-  await tarefaComLista(
-    trabalho.contaId,
-    `equipe:beto:full:${dia}`,
-    `Enviar ao Full: ${analise.envioFull.length} ${analise.envioFull.length === 1 ? "produto" : "produtos"}`,
-    "Lista do Beto pela reposição de hoje. Monte o envio no Mercado Livre e marque cada item.",
-    analise.envioFull.map((f) => `${f.nome} (${f.sku}): ${f.unidades} un.`)
-  );
+  const rotina = await rodarRotinaDeReposicao(trabalho.contaId, agora, sugestoes);
   await tarefaComLista(
     trabalho.contaId,
     `equipe:beto:sem-fornecedor:${dia}`,
@@ -146,8 +141,9 @@ export async function processarEstoque(trabalho: TrabalhoEquipeIa, agora: Date =
     contaId: trabalho.contaId,
     agente: "beto",
     tipo: "RESUMO",
-    texto: `conferiu o estoque: ${analise.compras.length} ${analise.compras.length === 1 ? "compra para aprovar" : "compras para aprovar"}, ${analise.envioFull.length} para o Full e ${analise.rupturas.length} perto de acabar.`,
+    texto: `conferiu o estoque: ${analise.compras.length} ${analise.compras.length === 1 ? "compra para aprovar" : "compras para aprovar"}, ${rotina.enviosParaAgendar} ${rotina.enviosParaAgendar === 1 ? "envio ao Full para agendar" : "envios ao Full para agendar"}, ${rotina.prazosAteAmanha} ${rotina.prazosAteAmanha === 1 ? "prazo vence" : "prazos vencem"} até amanhã e ${analise.rupturas.length} perto de acabar.`,
     trabalhoId: trabalho.id,
+    dados: { prazosAteAmanha: rotina.prazosAteAmanha, prazosNaSemana: rotina.prazosNaSemana, enviosParaAgendar: rotina.enviosParaAgendar },
   });
   return propostas > 0 ? { status: "ESPERANDO_PESSOA", creditosGastos: 0 } : { status: "CONCLUIDO", creditosGastos: 0 };
 }

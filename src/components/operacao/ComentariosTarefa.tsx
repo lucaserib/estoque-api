@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Loader2, Send } from "lucide-react";
+import { Bot, Loader2, Send } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { normalizar } from "@/modules/operacao/dominio/capturaRapida";
@@ -12,6 +12,28 @@ import { chamarOperacao } from "./api";
 import { quandoRelativo } from "./formato";
 import { useOperacao } from "./OperacaoContexto";
 import { AvatarPessoa } from "./Pecas";
+
+const NOME_DO_AGENTE: Record<string, string> = {
+  beto: "Beto, da Equipe IA",
+};
+const NOME_DE_AGENTE_SEM_CADASTRO = "Equipe IA";
+
+function nomeDoAgente(agente: string | null): string | null {
+  if (!agente) return null;
+  return NOME_DO_AGENTE[agente] ?? NOME_DE_AGENTE_SEM_CADASTRO;
+}
+
+function AvatarDoAgente() {
+  return (
+    <span
+      aria-hidden="true"
+      data-testid="avatar-do-agente"
+      className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border bg-muted text-muted-foreground"
+    >
+      <Bot className="h-4 w-4" />
+    </span>
+  );
+}
 
 function CorpoComentario({ corpo }: { corpo: string }) {
   return (
@@ -208,46 +230,51 @@ export function ComentariosTarefa({
     <div className="space-y-3" data-testid="comentarios-tarefa">
       {comentarios.length === 0 && <p className="text-sm text-muted-foreground">Ninguém comentou ainda.</p>}
       <ul className="space-y-3">
-        {comentarios.map((comentario) => (
-          <li key={comentario.id} className="flex gap-2.5">
-            <AvatarPessoa pessoa={comentario.autor} tamanho={28} className="mt-0.5" />
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-baseline gap-x-2">
-                <span className="text-sm font-semibold text-foreground">{comentario.autor?.nome ?? "Pessoa removida"}</span>
-                <span className="text-xs text-muted-foreground">
-                  {quandoRelativo(comentario.criadoEm)}
-                  {comentario.editadoEm ? " · editado" : ""}
-                </span>
+        {comentarios.map((comentario) => {
+          const agente = nomeDoAgente(comentario.agente);
+          return (
+            <li key={comentario.id} className="flex gap-2.5" data-testid="comentario-tarefa" data-agente={comentario.agente ?? undefined}>
+              {agente ? <AvatarDoAgente /> : <AvatarPessoa pessoa={comentario.autor} tamanho={28} className="mt-0.5" />}
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-baseline gap-x-2">
+                  <span className="text-sm font-semibold text-foreground" data-testid="comentario-autor">
+                    {agente ?? comentario.autor?.nome ?? "Pessoa removida"}
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    {quandoRelativo(comentario.criadoEm)}
+                    {comentario.editadoEm ? " · editado" : ""}
+                  </span>
+                </div>
+                {editando === comentario.id ? (
+                  <EditorComentario
+                    inicial={comentario.corpo}
+                    rotulo="Salvar comentário"
+                    aoEnviar={(corpo) => editar(comentario.id, corpo)}
+                    aoCancelar={() => setEditando(null)}
+                  />
+                ) : (
+                  <div className="mt-0.5 rounded-lg rounded-tl-sm bg-muted/60 px-3 py-2">
+                    <CorpoComentario corpo={comentario.corpo} />
+                  </div>
+                )}
+                {(comentario.podeEditar || comentario.podeApagar) && editando !== comentario.id && (
+                  <div className="mt-0.5 flex gap-1">
+                    {comentario.podeEditar && (
+                      <button type="button" onClick={() => setEditando(comentario.id)} className={cn("h-8 rounded px-2 text-xs text-muted-foreground hover:text-foreground")}>
+                        Editar
+                      </button>
+                    )}
+                    {comentario.podeApagar && (
+                      <button type="button" onClick={() => apagar(comentario.id)} className="h-8 rounded px-2 text-xs text-muted-foreground hover:text-destructive-text">
+                        Apagar
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
-              {editando === comentario.id ? (
-                <EditorComentario
-                  inicial={comentario.corpo}
-                  rotulo="Salvar comentário"
-                  aoEnviar={(corpo) => editar(comentario.id, corpo)}
-                  aoCancelar={() => setEditando(null)}
-                />
-              ) : (
-                <div className="mt-0.5 rounded-lg rounded-tl-sm bg-muted/60 px-3 py-2">
-                  <CorpoComentario corpo={comentario.corpo} />
-                </div>
-              )}
-              {(comentario.podeEditar || comentario.podeApagar) && editando !== comentario.id && (
-                <div className="mt-0.5 flex gap-1">
-                  {comentario.podeEditar && (
-                    <button type="button" onClick={() => setEditando(comentario.id)} className={cn("h-8 rounded px-2 text-xs text-muted-foreground hover:text-foreground")}>
-                      Editar
-                    </button>
-                  )}
-                  {comentario.podeApagar && (
-                    <button type="button" onClick={() => apagar(comentario.id)} className="h-8 rounded px-2 text-xs text-muted-foreground hover:text-destructive-text">
-                      Apagar
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-          </li>
-        ))}
+            </li>
+          );
+        })}
       </ul>
       {podeEditar && <EditorComentario rotulo="Enviar comentário" aoEnviar={comentar} />}
     </div>

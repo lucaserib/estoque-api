@@ -25,6 +25,7 @@
     "avaliar:equipe": "ts-node -r tsconfig-paths/register --transpile-only --compiler-options '{\"module\":\"CommonJS\"}' scripts/avaliar-equipe.ts",
     "verificar:ciclo21": "ts-node -r tsconfig-paths/register --transpile-only --compiler-options '{\"module\":\"CommonJS\"}' scripts/verificar-ciclo21.ts",
     "verificar:ciclo22": "ts-node -r tsconfig-paths/register --transpile-only --compiler-options '{\"module\":\"CommonJS\"}' scripts/verificar-ciclo22.ts",
+    "verificar:ciclo27": "ts-node -r tsconfig-paths/register --transpile-only --compiler-options '{\"module\":\"CommonJS\"}' scripts/verificar-ciclo27.ts",
     "carga:equipe": "ts-node -r tsconfig-paths/register --transpile-only --compiler-options '{\"module\":\"CommonJS\"}' scripts/carga-equipe.ts",
     "avaliar:conhecimento": "ts-node -r tsconfig-paths/register --transpile-only --compiler-options '{\"module\":\"CommonJS\"}' scripts/avaliar-conhecimento.ts",
     "avaliar:ataques": "ts-node -r tsconfig-paths/register --transpile-only --compiler-options '{\"module\":\"CommonJS\"}' scripts/avaliar-ataques.ts",

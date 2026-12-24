@@ -27,7 +27,8 @@ Escopo
 Como o Skubo calcula
 - Margem de contribuição = receita − imposto − tarifa − frete − ads − CMV. Lucro líquido = margem de contribuição − despesas operacionais lançadas.
 - A venda cai no dia da criação do pedido, no fuso de São Paulo, igual ao Mercado Livre.
-- Na Reposição, estoque disponível = local + Full + em trânsito para o Full + pedidos de compra em aberto; a demanda vem das vendas pagas do Mercado Livre mais as saídas manuais.
+- Na Reposição, estoque disponível = local + Full (com o que está em transferência entre armazéns do Mercado Livre) + pedidos de compra em aberto; a demanda vem das vendas pagas do Mercado Livre mais as saídas manuais, separada entre o que sai pelo Full e o que sai do galpão.
+- Cada produto que vende tem uma data limite (agir até): até que dia comprar ou agendar o envio ao Full para não ficar sem estoque. Ao falar de reposição, diga a data e a consequência, nunca só os dias de cobertura. O Skubo não cria nem agenda o envio no Mercado Livre: isso a pessoa faz no painel do Mercado Livre.
 - Kit vende como os produtos que o compõem: a demanda e o custo do kit são dos componentes.
 - Custo médio vem, nesta ordem: custo manual ou da planilha, média das compras confirmadas, preço do fornecedor no Bling, preço do produto no Bling.`;
 

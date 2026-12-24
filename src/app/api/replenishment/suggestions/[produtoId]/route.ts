@@ -1,30 +1,31 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyUserAtivo } from "@/helpers/verifyUserAtivo";
 import { prisma } from "@/lib/prisma";
-import { MercadoLivreService } from "@/services/mercadoLivreService";
 import { permissaoErrorResponse } from "@/lib/permissoes";
+import { diaDe } from "@/modules/reposicao/dominio/dias";
+import { prazosEfetivos } from "@/modules/reposicao/dominio/prazosDaLoja";
+import { fraseDoLimite } from "@/modules/reposicao/dominio/textos";
+import { calcularReposicaoConta, type SugestaoReposicao } from "@/services/reposicaoService";
+
+type Status = "ok" | "atencao" | "critico";
 
 interface ReplenishmentSuggestion {
   tipoAnuncio: "full" | "local" | "ambos";
-
   estoqueLocal: number;
   estoqueFull: number;
   estoqueTotal: number;
-
   mediaVendas90d: number;
   mediaDiaria: number;
-
   reposicaoFull: {
     necessaria: boolean;
     pontoReposicao: number;
     diasRestantes: number;
     quantidadeSugerida: number;
     temEstoqueLocal: boolean;
-    status: "ok" | "atencao" | "critico";
+    status: Status;
     mensagem: string;
     acaoRecomendada: "transferir" | "aguardar_compra" | "nenhuma";
   } | null;
-
   reposicaoLocal: {
     necessaria: boolean;
     pontoReposicao: number;
@@ -32,11 +33,10 @@ interface ReplenishmentSuggestion {
     quantidadeSugerida: number;
     quantidadeParaFull: number;
     quantidadeParaLocal: number;
-    status: "ok" | "atencao" | "critico";
+    status: Status;
     mensagem: string;
     acaoRecomendada: "comprar" | "nenhuma";
   };
-
   acoesPrioritarias: Array<{
     tipo: "transferir_full" | "comprar_local";
     quantidade: number;
@@ -45,337 +45,163 @@ interface ReplenishmentSuggestion {
     prazo: string;
     prioridade: "alta" | "media" | "baixa";
   }>;
-
-  statusGeral: "ok" | "atencao" | "critico";
+  statusGeral: Status;
 }
 
-export async function GET(
-  request: NextRequest,
-  { params }: { params: Promise<{ produtoId: string }> }
-) {
+const SEM_COBERTURA = 999;
+const PRIORIDADE: Record<Status, "alta" | "media" | "baixa"> = { critico: "alta", atencao: "media", ok: "baixa" };
+
+function dias(cobertura: number | null): number {
+  return cobertura === null ? SEM_COBERTURA : Math.floor(cobertura);
+}
+
+function statusDoPrazo(situacao: string | null | undefined): Status {
+  if (situacao === "ATRASADO" || situacao === "AGIR_HOJE") return "critico";
+  if (situacao === "ESTA_SEMANA") return "atencao";
+  return "ok";
+}
+
+function montarSugestao(s: SugestaoReposicao, coberturaFullDias: number, analysisPeriodDays: number, hoje: string): ReplenishmentSuggestion {
+  const estoqueFull = s.estoqueFullDisponivel + s.estoqueFullEmTransito;
+  const envio = s.prazo?.envio ?? null;
+  const compra = s.prazo?.compra ?? null;
+  const tipoAnuncio = s.temAnuncioFull ? (s.estoqueLocal > 0 ? "ambos" : "full") : "local";
+
+  const reposicaoFull = s.temAnuncioFull
+    ? (() => {
+        const necessidade = envio?.necessidade ?? 0;
+        const quantidade = envio?.quantidade ?? 0;
+        const diasRestantes = dias(s.coberturaDiasFull);
+        let mensagem = diasRestantes === SEM_COBERTURA ? "Sem venda recente pelo Full: não há data limite de envio." : `Estoque do Full em dia (${diasRestantes} dias de cobertura).`;
+        let acaoRecomendada: "transferir" | "aguardar_compra" | "nenhuma" = "nenhuma";
+        if (envio && quantidade > 0) {
+          mensagem = `Enviar ${quantidade} un. ao Full. Agendar ${fraseDoLimite(hoje, envio.agendarAte)}.`;
+          acaoRecomendada = "transferir";
+        } else if (envio && necessidade > 0) {
+          mensagem = `O Full precisa de ${necessidade} un. e o galpão não tem o que mandar. Compre antes.`;
+          acaoRecomendada = "aguardar_compra";
+        }
+        return {
+          necessaria: necessidade > 0,
+          pontoReposicao: Math.ceil((s.vendaDiaFull ?? 0) * coberturaFullDias),
+          diasRestantes,
+          quantidadeSugerida: quantidade > 0 ? quantidade : necessidade,
+          temEstoqueLocal: (envio?.faltaNoGalpao ?? 0) === 0,
+          status: envio ? statusDoPrazo(envio.situacao) : ("ok" as Status),
+          mensagem,
+          acaoRecomendada,
+        };
+      })()
+    : null;
+
+  const quantidadeCompra = s.quantidadeSugeridaCompraUnidades;
+  const quantidadeParaFull = Math.min(envio?.faltaNoGalpao ?? 0, quantidadeCompra);
+  const diasLocal = dias(s.coberturaDiasLocal);
+  const reposicaoLocal = {
+    necessaria: quantidadeCompra > 0,
+    pontoReposicao: Math.ceil(s.pontoPedido),
+    diasRestantes: diasLocal,
+    quantidadeSugerida: quantidadeCompra,
+    quantidadeParaFull,
+    quantidadeParaLocal: quantidadeCompra - quantidadeParaFull,
+    status: s.status,
+    mensagem:
+      quantidadeCompra === 0
+        ? diasLocal === SEM_COBERTURA
+          ? "Sem venda recente: não há compra sugerida."
+          : `Estoque do galpão em dia (${diasLocal} dias de cobertura).`
+        : `Comprar ${quantidadeCompra} un.${compra ? ` ${fraseDoLimite(hoje, compra.comprarAte)}` : ""}${quantidadeParaFull > 0 ? `, ${quantidadeParaFull} delas para o envio ao Full` : ""}.`,
+    acaoRecomendada: quantidadeCompra > 0 ? ("comprar" as const) : ("nenhuma" as const),
+  };
+
+  const acoesPrioritarias: ReplenishmentSuggestion["acoesPrioritarias"] = [];
+  if (reposicaoFull?.acaoRecomendada === "transferir" && envio) {
+    acoesPrioritarias.push({
+      tipo: "transferir_full",
+      quantidade: envio.quantidade,
+      origem: "Galpão",
+      destino: "Mercado Envios Full",
+      prazo: `agendar ${fraseDoLimite(hoje, envio.agendarAte)}`,
+      prioridade: PRIORIDADE[reposicaoFull.status],
+    });
+  }
+  if (reposicaoLocal.acaoRecomendada === "comprar") {
+    acoesPrioritarias.push({
+      tipo: "comprar_local",
+      quantidade: quantidadeCompra,
+      origem: "Fornecedor",
+      destino: quantidadeParaFull > 0 ? "Galpão e depois Full" : "Galpão",
+      prazo: compra ? `comprar ${fraseDoLimite(hoje, compra.comprarAte)}` : `cerca de ${s.leadTimeDias} dias de entrega`,
+      prioridade: PRIORIDADE[compra ? statusDoPrazo(compra.situacao) : s.status],
+    });
+  }
+  const ordem = { alta: 1, media: 2, baixa: 3 };
+  acoesPrioritarias.sort((a, b) => ordem[a.prioridade] - ordem[b.prioridade]);
+
+  let statusGeral: Status = reposicaoLocal.status;
+  if (reposicaoFull?.status === "critico") statusGeral = "critico";
+  else if (reposicaoFull?.status === "atencao" && statusGeral === "ok") statusGeral = "atencao";
+
+  return {
+    tipoAnuncio,
+    estoqueLocal: s.estoqueLocal,
+    estoqueFull,
+    estoqueTotal: s.estoqueLocal + estoqueFull,
+    mediaVendas90d: Math.round(s.demandaDiaria * analysisPeriodDays),
+    mediaDiaria: parseFloat(s.demandaDiaria.toFixed(2)),
+    reposicaoFull,
+    reposicaoLocal,
+    acoesPrioritarias,
+    statusGeral,
+  };
+}
+
+export async function GET(request: NextRequest, { params }: { params: Promise<{ produtoId: string }> }) {
   try {
     const user = await verifyUserAtivo(request);
     const { produtoId } = await params;
+    const agora = new Date();
 
-    const produto = await prisma.produto.findFirst({
-      where: {
-        id: produtoId,
-        userId: user.contaId,
-      },
-      include: {
-        estoques: true,
-        ProdutoMercadoLivre: {
-          select: {
-            mlItemId: true,
-            mlAvailableQuantity: true,
-            mlSoldQuantity: true,
-            mlSold90Days: true,
-            mlShippingMode: true,
-            mlStatus: true,
-          },
-        },
-      },
-    });
+    const [produto, config, configGeral] = await Promise.all([
+      prisma.produto.findFirst({ where: { id: produtoId, userId: user.contaId }, select: { id: true, estoques: { where: { armazem: { tipo: "LOCAL" } }, select: { quantidade: true } } } }),
+      prisma.stockReplenishmentConfig.findFirst({ where: { userId: user.contaId, produtoId } }),
+      prisma.configuracaoGeral.findUnique({ where: { userId: user.contaId } }),
+    ]);
+    if (!produto) return NextResponse.json({ error: "Produto não encontrado" }, { status: 404 });
 
-    if (!produto) {
-      return NextResponse.json(
-        { error: "Produto não encontrado" },
-        { status: 404 }
-      );
-    }
-
-    const config = await prisma.stockReplenishmentConfig.findFirst({
-      where: {
-        userId: user.contaId,
-        produtoId: produtoId,
-      },
-    });
-
-    const params_config = {
+    const paramsConfig = {
       avgDeliveryDays: config?.avgDeliveryDays || 7,
       fullReleaseDays: config?.fullReleaseDays || 3,
       safetyStock: config?.safetyStock || 10,
       minCoverageDays: config?.minCoverageDays || 30,
       analysisPeriodDays: config?.analysisPeriodDays || 90,
     };
+    const { sugestoes } = await calcularReposicaoConta(user.contaId, agora);
+    const sugestaoDoProduto = sugestoes.find((s) => s.produtoId === produtoId);
 
-    const mlAccount = await prisma.mercadoLivreAccount.findFirst({
-      where: {
-        userId: user.contaId,
-        isActive: true,
-      },
-    });
-
-    let accessToken: string | null = null;
-    if (mlAccount) {
-      const now = new Date();
-      if (mlAccount.expiresAt > now) {
-        accessToken = mlAccount.accessToken;
-      } else {
-        const newTokens = await MercadoLivreService.refreshAccessToken(
-          mlAccount.refreshToken
-        );
-        accessToken = newTokens.access_token;
-
-        await prisma.mercadoLivreAccount.update({
-          where: { id: mlAccount.id },
-          data: {
-            accessToken: newTokens.access_token,
-            refreshToken: newTokens.refresh_token,
-            expiresAt: new Date(Date.now() + newTokens.expires_in * 1000),
-          },
-        });
-      }
-    }
-
-    const estoqueLocal = produto.estoques.reduce(
-      (sum, est) => sum + est.quantidade,
-      0
-    );
-    let estoqueFull = 0;
-
-    if (mlAccount && accessToken) {
-      const produtosML = await prisma.produtoMercadoLivre.findMany({
-        where: {
-          produtoId: produto.id,
-          mercadoLivreAccountId: mlAccount.id,
-        },
-      });
-
-      for (const produtoML of produtosML) {
-        try {
-          const item = await MercadoLivreService.getItem(
-            produtoML.mlItemId,
-            accessToken
-          );
-
-          if (item.shipping?.logistic_type === "fulfillment") {
-            estoqueFull += item.available_quantity;
-          }
-        } catch (error) {
-          console.error(
-            `[REPLENISHMENT] Erro ao buscar item ${produtoML.mlItemId}:`,
-            error
-          );
-        }
-      }
-    }
-
-    const estoqueTotal = estoqueLocal + estoqueFull;
-
-    let totalVendasPeriodo = 0;
-
-    const produtosML = await prisma.produtoMercadoLivre.findMany({
-      where: {
-        produtoId: produto.id,
-        mercadoLivreAccountId: mlAccount?.id,
-      },
-      select: {
-        mlItemId: true,
-        mlSoldQuantity: true,
-        mlSold90Days: true,
-      },
-    });
-
-    if (produtosML.length > 0) {
-
-      const totalVendas90d = produtosML.reduce(
-        (sum, pm) => sum + (pm.mlSold90Days || 0),
-        0
-      );
-
-      totalVendasPeriodo = Math.round(
-        (totalVendas90d / 90) * params_config.analysisPeriodDays
-      );
-    }
-
-    let tipoAnuncio: "full" | "local" | "ambos" = "local";
-    if (estoqueFull > 0 && estoqueLocal > 0) {
-      tipoAnuncio = "ambos";
-    } else if (estoqueFull > 0) {
-      tipoAnuncio = "full";
-    }
-
-    const mediaDiaria = totalVendasPeriodo / params_config.analysisPeriodDays;
-
-    const calcularStatus = (diasRestantes: number, diasLimite: number): "ok" | "atencao" | "critico" => {
-      if (diasRestantes <= diasLimite * 0.3) return "critico";
-      if (diasRestantes <= diasLimite * 0.6) return "atencao";
-      return "ok";
-    };
-
-    const reposicaoFull = tipoAnuncio !== "local" ? (() => {
-      const pontoReposicaoFull = Math.ceil(
-        (mediaDiaria * params_config.fullReleaseDays) + (params_config.safetyStock * 0.5)
-      );
-
-      const diasRestantesFull = mediaDiaria > 0 ? Math.floor(estoqueFull / mediaDiaria) : 999;
-      const quantidadeSugerida = Math.max(0, pontoReposicaoFull - estoqueFull);
-      const temEstoqueLocal = estoqueLocal >= quantidadeSugerida;
-
-      const status = calcularStatus(diasRestantesFull, params_config.fullReleaseDays);
-
-      let acaoRecomendada: "transferir" | "aguardar_compra" | "nenhuma" = "nenhuma";
-      let mensagem = "";
-
-      if (quantidadeSugerida === 0) {
-        mensagem = `Estoque Full adequado (${diasRestantesFull} dias de cobertura)`;
-        acaoRecomendada = "nenhuma";
-      } else if (temEstoqueLocal) {
-        mensagem = `Transferir ${quantidadeSugerida} unidades do local → Full`;
-        acaoRecomendada = "transferir";
-      } else {
-        mensagem = `Full precisa de ${quantidadeSugerida} unidades, mas local só tem ${estoqueLocal}. Aguardar compra.`;
-        acaoRecomendada = "aguardar_compra";
-      }
-
-      return {
-        necessaria: quantidadeSugerida > 0,
-        pontoReposicao: pontoReposicaoFull,
-        diasRestantes: diasRestantesFull,
-        quantidadeSugerida,
-        temEstoqueLocal,
-        status,
-        mensagem,
-        acaoRecomendada,
+    if (!sugestaoDoProduto) {
+      const estoqueLocal = produto.estoques.reduce((soma, estoque) => soma + estoque.quantidade, 0);
+      const suggestion: ReplenishmentSuggestion = {
+        tipoAnuncio: "local",
+        estoqueLocal,
+        estoqueFull: 0,
+        estoqueTotal: estoqueLocal,
+        mediaVendas90d: 0,
+        mediaDiaria: 0,
+        reposicaoFull: null,
+        reposicaoLocal: { necessaria: false, pontoReposicao: 0, diasRestantes: SEM_COBERTURA, quantidadeSugerida: 0, quantidadeParaFull: 0, quantidadeParaLocal: 0, status: "ok", mensagem: "Produto inativo: fica fora da reposição.", acaoRecomendada: "nenhuma" },
+        acoesPrioritarias: [],
+        statusGeral: "ok",
       };
-    })() : null;
-
-    const reposicaoLocal = (() => {
-
-      let diasPrevisao = params_config.avgDeliveryDays;
-
-      if (tipoAnuncio === "full") {
-        diasPrevisao = params_config.avgDeliveryDays + params_config.fullReleaseDays;
-      } else if (tipoAnuncio === "ambos") {
-        diasPrevisao = params_config.avgDeliveryDays;
-      }
-
-      const estoqueMinimo = Math.max(
-        (mediaDiaria * diasPrevisao) + params_config.safetyStock,
-        mediaDiaria * params_config.minCoverageDays
-      );
-
-      const pontoReposicaoLocal = Math.ceil(estoqueMinimo);
-
-      const diasRestantesLocal = mediaDiaria > 0 ? Math.floor(estoqueLocal / mediaDiaria) : 999;
-
-      let quantidadeSugerida = Math.max(0, pontoReposicaoLocal - estoqueLocal);
-
-      if (tipoAnuncio === "ambos" && reposicaoFull && !reposicaoFull.temEstoqueLocal) {
-        quantidadeSugerida = Math.max(quantidadeSugerida, reposicaoFull.quantidadeSugerida - estoqueLocal);
-      }
-
-      const status = calcularStatus(diasRestantesLocal, diasPrevisao);
-
-      const quantidadeParaFull = reposicaoFull && reposicaoFull.necessaria && !reposicaoFull.temEstoqueLocal
-        ? Math.min(reposicaoFull.quantidadeSugerida, quantidadeSugerida)
-        : 0;
-      const quantidadeParaLocal = quantidadeSugerida - quantidadeParaFull;
-
-      let acaoRecomendada: "comprar" | "nenhuma" = "nenhuma";
-      let mensagem = "";
-
-      if (quantidadeSugerida === 0) {
-        mensagem = `Estoque Local adequado (${diasRestantesLocal} dias de cobertura)`;
-        acaoRecomendada = "nenhuma";
-      } else {
-        if (quantidadeParaFull > 0 && quantidadeParaLocal > 0) {
-          mensagem = `Comprar ${quantidadeSugerida} unidades: ${quantidadeParaFull} para Full + ${quantidadeParaLocal} para Local`;
-        } else if (quantidadeParaFull > 0) {
-          mensagem = `Comprar ${quantidadeSugerida} unidades para abastecer o Full`;
-        } else {
-          mensagem = `Comprar ${quantidadeSugerida} unidades para o estoque local`;
-        }
-        acaoRecomendada = "comprar";
-      }
-
-      return {
-        necessaria: quantidadeSugerida > 0,
-        pontoReposicao: pontoReposicaoLocal,
-        diasRestantes: diasRestantesLocal,
-        quantidadeSugerida,
-        quantidadeParaFull,
-        quantidadeParaLocal,
-        status,
-        mensagem,
-        acaoRecomendada,
-      };
-    })();
-
-    let statusGeral: "ok" | "atencao" | "critico" = reposicaoLocal.status;
-    if (reposicaoFull && reposicaoFull.status === "critico") {
-      statusGeral = "critico";
-    } else if (reposicaoFull && reposicaoFull.status === "atencao" && statusGeral === "ok") {
-      statusGeral = "atencao";
+      return NextResponse.json({ success: true, suggestion, config: paramsConfig });
     }
 
-    const acoesPrioritarias: Array<{
-      tipo: "transferir_full" | "comprar_local";
-      quantidade: number;
-      origem: string;
-      destino: string;
-      prazo: string;
-      prioridade: "alta" | "media" | "baixa";
-    }> = [];
-
-    if (reposicaoFull && reposicaoFull.acaoRecomendada === "transferir") {
-      acoesPrioritarias.push({
-        tipo: "transferir_full",
-        quantidade: reposicaoFull.quantidadeSugerida,
-        origem: "Estoque Local",
-        destino: "Mercado Envios Full",
-        prazo: `~${params_config.fullReleaseDays} dias`,
-        prioridade: reposicaoFull.status === "critico" ? "alta" : reposicaoFull.status === "atencao" ? "media" : "baixa",
-      });
-    }
-
-    if (reposicaoLocal.acaoRecomendada === "comprar") {
-      acoesPrioritarias.push({
-        tipo: "comprar_local",
-        quantidade: reposicaoLocal.quantidadeSugerida,
-        origem: "Fornecedor",
-        destino: reposicaoLocal.quantidadeParaFull > 0 ? "Estoque Local → Full" : "Estoque Local",
-        prazo: `~${params_config.avgDeliveryDays} dias`,
-        prioridade: reposicaoLocal.status === "critico" ? "alta" : reposicaoLocal.status === "atencao" ? "media" : "baixa",
-      });
-    }
-
-    acoesPrioritarias.sort((a, b) => {
-      const prioridadeOrdem = { alta: 1, media: 2, baixa: 3 };
-      return prioridadeOrdem[a.prioridade] - prioridadeOrdem[b.prioridade];
-    });
-
-    const suggestion: ReplenishmentSuggestion = {
-      tipoAnuncio,
-      estoqueLocal,
-      estoqueFull,
-      estoqueTotal,
-      mediaVendas90d: totalVendasPeriodo,
-      mediaDiaria: parseFloat(mediaDiaria.toFixed(2)),
-      reposicaoFull,
-      reposicaoLocal,
-      acoesPrioritarias,
-      statusGeral,
-    };
-
-    return NextResponse.json({
-      success: true,
-      suggestion,
-      config: params_config,
-    });
+    const suggestion = montarSugestao(sugestaoDoProduto, prazosEfetivos(configGeral).coberturaFullDias, paramsConfig.analysisPeriodDays, diaDe(agora));
+    return NextResponse.json({ success: true, suggestion, config: paramsConfig });
   } catch (error) {
     const respostaAcesso = permissaoErrorResponse(error);
     if (respostaAcesso) return respostaAcesso;
     console.error("Erro ao calcular sugestão de reposição:", error);
-    return NextResponse.json(
-      {
-        error:
-          error instanceof Error
-            ? error.message
-            : "Erro ao calcular sugestão",
-      },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Erro ao calcular sugestão" }, { status: 500 });
   }
 }

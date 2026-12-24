@@ -547,6 +547,81 @@ const SECOES = [
     ),
   },
   {
+    titulo: "Data limite: agir até",
+    conteudo: (
+      <div className="space-y-3">
+        <p>
+          Cada produto que vende ganha uma data limite na Reposição, com a ação e a consequência:
+          &quot;agendar envio até quinta, 07/01, senão zera no Full a partir de sábado, 16/01&quot; ou
+          &quot;comprar até quarta, 23/12, senão fica sem estoque a partir de sexta, 01/01&quot;. A lista vem em
+          ordem de data e o filtro separa atrasado, agir hoje, esta semana e em dia. No detalhe do produto,
+          a linha do tempo mostra hoje, agendar até, despachar até, disponível até e o dia em que acaba.
+        </p>
+        <ul className="list-disc space-y-1 pl-5">
+          <li>A venda por dia é separada: o que sai pelo Full e o que sai do galpão.</li>
+          <li>
+            A data do envio sai dos prazos da loja, em{" "}
+            <Link href="/ajustes" className="text-primary hover:underline">
+              Ajustes
+            </Link>
+            : dias para conseguir agenda, transporte, recebimento, folga e os dias em que você despacha.
+          </li>
+          <li>
+            A quantidade do envio é o que falta para o Full ter 30 dias de venda no dia da chegada, sem
+            tirar do galpão o que ele mesmo vende até a próxima compra nem o estoque de segurança.
+          </li>
+          <li>Quando o galpão não tem o que mandar, o produto ganha também a data de compra, que vem antes.</li>
+          <li>
+            Com menos de 5 unidades vendidas em 30 dias a data aparece como aproximada e nunca vira urgente.
+            Sem venda não há data limite.
+          </li>
+          <li>
+            &quot;Em transferência entre armazéns do ML&quot; é estoque seu que o Mercado Livre está mudando de
+            centro. Não é a sua carga a caminho.
+          </li>
+        </ul>
+      </div>
+    ),
+  },
+  {
+    titulo: "Quadro Reposição e envios",
+    conteudo: (
+      <div className="space-y-3">
+        <p>
+          Com o Beto ligado na Equipe IA, ele mantém um quadro em{" "}
+          <Link href="/operacao/quadros" className="text-primary hover:underline">
+            Operação
+          </Link>{" "}
+          com quatro colunas: Para fazer, Marcado, A caminho e Chegou. Cada envio ao Full é um cartão só,
+          com a data limite no prazo, os produtos como lista e o que também vale incluir na mesma viagem.
+          Todo dia às 7h ele refaz a conta: se a data mudou, atualiza o prazo e deixa um comentário dizendo
+          por quê.
+        </p>
+        <ul className="list-disc space-y-1 pl-5">
+          <li>
+            O Skubo não cria o envio nem agenda no Mercado Livre: isso é feito por você no painel do Mercado
+            Livre. Depois, mova o cartão para Marcado (ele pergunta para que dia ficou) ou use
+            &quot;Agendei&quot; na página do envio. Quando a carga sair, mova para A caminho ou use
+            &quot;Despachei&quot;.
+          </li>
+          <li>
+            Se a data marcada faz a carga chegar depois que o produto zera, o Beto avisa na hora, com os dias
+            sem estoque e o que dá para fazer.
+          </li>
+          <li>
+            O Beto percebe quando o estoque sobe no Full e leva o cartão para Chegou, dizendo o que chegou,
+            o que faltou e quantos dias levou. Depois de 3 envios fechados, ele passa a usar os prazos reais
+            da sua loja.
+          </li>
+          <li>
+            O cartão de compra fica no mesmo quadro: vai para Marcado quando o pedido de compra é feito e para
+            Chegou quando é recebido.
+          </li>
+        </ul>
+      </div>
+    ),
+  },
+  {
     titulo: "Ajustes",
     conteudo: (
       <p>
@@ -554,8 +629,9 @@ const SECOES = [
         <Link href="/ajustes" className="text-primary hover:underline">
           Ajustes
         </Link>
-        ) pra conta, loja e marca, impostos e faturamento, prazo padrão de reposição, status das
-        integrações, link pro Financeiro e aparência (tema claro/escuro).
+        ) pra conta, loja e marca, impostos e faturamento, prazo padrão de reposição, prazos do envio ao
+        Full (agenda, transporte, recebimento, folga, cobertura alvo, dias de despacho e modo de envio),
+        status das integrações, link pro Financeiro e aparência (tema claro/escuro).
       </p>
     ),
   },

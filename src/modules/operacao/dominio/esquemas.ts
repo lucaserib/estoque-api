@@ -142,10 +142,17 @@ export const atualizarTarefaSchema = z
 
 export type EntradaAtualizarTarefa = z.infer<typeof atualizarTarefaSchema>;
 
+export const dadosDoEnvioSchema = z.object({
+  dataAgendada: z.string().trim().max(10).nullable().optional(),
+  numeroEnvioMl: z.string().trim().max(40).nullable().optional(),
+  dataDespacho: z.string().trim().max(10).nullable().optional(),
+});
+
 export const moverSchema = z.object({
   colunaId: id,
   anteriorId: id.nullable().optional(),
   seguinteId: id.nullable().optional(),
+  envio: dadosDoEnvioSchema.optional(),
 });
 
 export const moverNaListaSchema = z.object({

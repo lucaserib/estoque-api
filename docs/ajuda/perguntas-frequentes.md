@@ -112,6 +112,31 @@ Em **Reposição**, o Skubo calcula a venda diária, soma o prazo do fornecedor 
 Tela: /reposicao
 Tags: reposição, compra, sugestão, pedido
 
+## Até quando preciso mandar um produto ao Full?
+Em **Reposição**, a coluna **Agir até** mostra a data limite de cada produto e o que fazer: agendar o envio ou comprar. Ela também diz a consequência, por exemplo "senão zera no Full a partir de sábado, 16/01". No detalhe do produto, a linha do tempo mostra agendar até, despachar até, disponível até e o dia em que acaba.
+Tela: /reposicao
+Tags: data limite, agir até, envio ao Full, ruptura, prazo
+
+## Como o Skubo calcula a data limite do envio ao Full?
+Ele projeta o estoque do Full dia a dia com a venda do Full e acha o dia em que acaba. Daí tira a folga, o recebimento pelo Mercado Livre, o transporte e os dias para conseguir agenda. Esses prazos são da sua loja e ficam em **Ajustes**, na seção Reposição e envios ao Full. Data de despacho que cai em dia sem despacho recua para o dia de despacho anterior.
+Tela: /ajustes
+Tags: data limite, prazos, agenda, transporte, recebimento, folga
+
+## O Skubo cria ou agenda o envio ao Full para mim?
+Não. O Mercado Livre só deixa o vendedor criar e agendar o envio no painel dele. O Skubo diz até quando agir, organiza os envios no quadro **Reposição e envios** e acompanha a chegada. Depois de agendar no Mercado Livre, mova o cartão para Marcado ou use **Agendei** na página do envio.
+Tela: /operacao/quadros
+Tags: envio ao Full, agendar, coleta, quadro, Beto
+
+## O que é o quadro Reposição e envios?
+É o quadro que o Beto, da Equipe IA, mantém em Operação: um cartão por envio ao Full e um por compra, com a data limite no prazo. As colunas são Para fazer, Marcado, A caminho e Chegou. Ele refaz a conta todo dia, avisa quando a data muda e leva o cartão para Chegou quando o estoque sobe no Full.
+Tela: /operacao/quadros
+Tags: quadro, envios, Beto, reposição, cartão
+
+## Por que a data aparece como aproximada?
+Porque o produto vendeu menos de 5 unidades em 30 dias, pouco para prever o dia certo. A data aproximada nunca vira urgente. Produto sem venda não tem data limite.
+Tela: /reposicao
+Tags: data aproximada, pouca venda, data limite
+
 ## Como faço um pedido de compra?
 Em **Pedidos de compra**, crie o pedido com fornecedor e itens. Ao receber a mercadoria, confirme o pedido: o estoque entra e o custo médio é atualizado.
 Tela: /gestao-pedidos

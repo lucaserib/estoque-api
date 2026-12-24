@@ -2,298 +2,118 @@
 
 import { memo } from "react";
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { StatusPill } from "@/components/ui/status-pill";
+import { ShoppingCart, TrendingUp, Truck } from "lucide-react";
 import { DataTableCell, DataTableRow } from "@/components/ui/data-table";
-import { BotaoExplicarIa } from "@/components/ia/BotaoExplicarIa";
-import { ListPlus } from "lucide-react";
-import { abrirNovaTarefa } from "@/components/operacao/eventos";
-import {
-  AlertCircle,
-  AlertTriangle,
-  CheckCircle,
-  ShoppingCart,
-  Truck,
-  TrendingUp,
-} from "lucide-react";
-
-interface ReplenishmentItem {
-  produtoId: string;
-  produtoNome: string;
-  sku: string;
-  custoMedio: number;
-  tipoAnuncio: "full" | "local" | "ambos";
-  estoqueLocal: number;
-  estoqueFull: number;
-  estoqueFullDisponivel: number;
-  estoqueFullEmTransito: number;
-  estoqueFullIndisponivel: number;
-  estoqueTotal: number;
-  mediaVendasPeriodo: number;
-  mediaDiaria: number;
-  analysisPeriodDays: number;
-  statusGeral: "ok" | "atencao" | "critico";
-  dataRupturaPrevista: string | null;
-  reposicaoFull: {
-    necessaria: boolean;
-    quantidadeSugerida: number;
-    diasRestantes: number;
-    status: "ok" | "atencao" | "critico";
-    custoTotal: number;
-  } | null;
-  reposicaoLocal: {
-    necessaria: boolean;
-    quantidadeSugerida: number;
-    diasRestantes: number;
-    status: "ok" | "atencao" | "critico";
-    custoTotal: number;
-  };
-  custoTotalReposicao: number;
-  custoIndefinido: boolean;
-}
+import { AgirAte } from "./AgirAte";
+import { AcoesDoItem, BORDA_DO_STATUS, ExplicarSugestao, SeloDeStatus, SeloDeTipo, formatarReais, menorCoberturaEmDias, rupturaPorExtenso, tomDaCobertura } from "./pecas";
+import type { ItemDaReposicao } from "./tipos";
 
 interface ReplenishmentTableRowProps {
-  item: ReplenishmentItem;
+  item: ItemDaReposicao;
   onViewDetails: (produtoId: string) => void;
 }
 
-const STATUS_BORDER: Record<"ok" | "atencao" | "critico", string> = {
-  critico: "border-l-[3px] border-l-destructive",
-  atencao: "border-l-[3px] border-l-warning",
-  ok: "border-l-[3px] border-l-transparent",
-};
+export const ReplenishmentTableRow = memo(function ReplenishmentTableRow({
+  item,
+  onViewDetails,
+}: ReplenishmentTableRowProps) {
+  const diasRestantes = menorCoberturaEmDias(item);
+  const ruptura = rupturaPorExtenso(item);
 
-export const ReplenishmentTableRow = memo<ReplenishmentTableRowProps>(
-  ({ item, onViewDetails }) => {
-    const formatCurrency = (value: number) => {
-      return new Intl.NumberFormat("pt-BR", {
-        style: "currency",
-        currency: "BRL",
-      }).format(value / 100);
-    };
+  return (
+    <DataTableRow
+      className={BORDA_DO_STATUS[item.statusGeral]}
+      data-testid="item-da-reposicao"
+      data-produto-id={item.produtoId}
+    >
+      <DataTableCell sticky className="z-20 min-w-[11rem] max-w-[17rem] py-3 pl-4">
+        <p className="break-words font-medium text-foreground">{item.produtoNome}</p>
+        <p className="break-words text-sm text-muted-foreground">SKU: {item.sku}</p>
+        <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+          <SeloDeStatus status={item.statusGeral} />
+          <SeloDeTipo tipo={item.tipoAnuncio} />
+        </div>
+      </DataTableCell>
 
-    const getStatusPill = (status: "ok" | "atencao" | "critico") => {
-      switch (status) {
-        case "critico":
-          return (
-            <StatusPill tone="critical" className="gap-1">
-              <AlertCircle className="h-3 w-3" />
-              Crítico
-            </StatusPill>
-          );
-        case "atencao":
-          return (
-            <StatusPill tone="warning" className="gap-1">
-              <AlertTriangle className="h-3 w-3" />
-              Atenção
-            </StatusPill>
-          );
-        default:
-          return (
-            <StatusPill tone="success" className="gap-1">
-              <CheckCircle className="h-3 w-3" />
-              OK
-            </StatusPill>
-          );
-      }
-    };
+      <DataTableCell data-testid="agir-ate" className="min-w-[15rem] max-w-[21rem] py-3">
+        <AgirAte prazo={item.prazo} envioAberto={item.envioAberto} formato="linha" />
+        <ExplicarSugestao item={item} className="-ml-2 mt-1" />
+      </DataTableCell>
 
-    const getTipoAnuncioBadge = (tipo: "full" | "local" | "ambos") => {
-      switch (tipo) {
-        case "full":
-          return (
-            <Badge variant="outline" className="text-info border-info/40">
-              Full
-            </Badge>
-          );
-        case "local":
-          return (
-            <Badge
-              variant="outline"
-              className="text-muted-foreground border-border"
-            >
-              Local
-            </Badge>
-          );
-        case "ambos":
-          return (
-            <Badge variant="outline" className="text-primary border-primary/40">
-              Full + Local
-            </Badge>
-          );
-      }
-    };
+      <DataTableCell numeric>
+        <span className="font-medium text-foreground">{item.estoqueLocal}</span>
+      </DataTableCell>
 
-    const diasRestantesMenor = Math.min(
-      item.reposicaoLocal.diasRestantes,
-      item.reposicaoFull?.diasRestantes || 999
-    );
-
-    return (
-      <DataTableRow className={STATUS_BORDER[item.statusGeral]}>
-        <DataTableCell className="pl-4">
-          {getStatusPill(item.statusGeral)}
-        </DataTableCell>
-
-        <DataTableCell sticky>
-          <p className="font-medium text-foreground">{item.produtoNome}</p>
-          <p className="text-sm text-muted-foreground">SKU: {item.sku}</p>
-        </DataTableCell>
-
-        <DataTableCell>{getTipoAnuncioBadge(item.tipoAnuncio)}</DataTableCell>
-
-        <DataTableCell numeric>
-          <span className="font-medium text-foreground">
-            {item.estoqueLocal}
-          </span>
-        </DataTableCell>
-
-        <DataTableCell numeric>
-          {item.estoqueFull > 0 ? (
-            <div className="flex flex-col items-end">
-              <span className="font-medium text-info">{item.estoqueFull}</span>
-              {item.estoqueFullIndisponivel > 0 && (
-                <span className="text-xs text-muted-foreground">
-                  +{item.estoqueFullIndisponivel} indisp.
-                </span>
-              )}
-            </div>
-          ) : (
-            <span className="text-muted-foreground">-</span>
-          )}
-        </DataTableCell>
-
-        <DataTableCell numeric>
+      <DataTableCell numeric>
+        {item.estoqueFull > 0 ? (
           <div className="flex flex-col items-end">
-            <span
-              className={
-                diasRestantesMenor < 3
-                  ? "font-bold text-destructive-text"
-                  : diasRestantesMenor < 7
-                  ? "font-bold text-warning-text"
-                  : "font-bold text-foreground"
-              }
-            >
-              {diasRestantesMenor > 999 ? "∞" : `${diasRestantesMenor}d`}
-            </span>
-            {item.dataRupturaPrevista && (
-              <span className="text-xs text-muted-foreground">
-                ruptura {new Date(item.dataRupturaPrevista + "T00:00:00").toLocaleDateString("pt-BR")}
-              </span>
+            <span className="font-medium text-info">{item.estoqueFull}</span>
+            {item.estoqueFullIndisponivel > 0 && (
+              <span className="text-xs text-muted-foreground">+{item.estoqueFullIndisponivel} indisp.</span>
             )}
           </div>
-        </DataTableCell>
+        ) : (
+          <span className="text-muted-foreground">-</span>
+        )}
+      </DataTableCell>
 
-        <DataTableCell numeric>
-          <div className="flex items-center justify-end gap-1">
-            <TrendingUp className="h-3 w-3 text-muted-foreground" />
-            <span className="text-sm font-medium text-foreground">
-              {item.mediaDiaria.toFixed(1)}
-            </span>
-          </div>
-        </DataTableCell>
-
-        <DataTableCell numeric>
-          {item.reposicaoFull?.necessaria ? (
-            <div className="flex flex-col items-end gap-1">
-              <div className="flex items-center gap-1">
-                <Truck className="h-3 w-3 text-info" />
-                <span className="font-medium text-info">
-                  {item.reposicaoFull.quantidadeSugerida}
-                </span>
-              </div>
-              <span className="text-xs text-muted-foreground">
-                {formatCurrency(item.reposicaoFull.custoTotal * 100)}
-              </span>
-            </div>
-          ) : (
+      <DataTableCell numeric>
+        <div className="flex flex-col items-end">
+          {diasRestantes === null ? (
             <span className="text-muted-foreground">-</span>
+          ) : (
+            <span className={tomDaCobertura(diasRestantes)}>{diasRestantes}d</span>
           )}
-        </DataTableCell>
+          {ruptura && <span className="text-xs text-muted-foreground">ruptura {ruptura}</span>}
+        </div>
+      </DataTableCell>
 
-        <DataTableCell numeric>
-          {item.reposicaoLocal.necessaria ? (
-            <div className="flex flex-col items-end gap-1">
-              <div className="flex items-center gap-1">
-                <ShoppingCart className="h-3 w-3 text-warning-text" />
-                <span className="font-medium text-warning-text">
-                  {item.reposicaoLocal.quantidadeSugerida}
-                </span>
-              </div>
-              <span className="text-xs text-muted-foreground">
-                {formatCurrency(item.reposicaoLocal.custoTotal * 100)}
-              </span>
+      <DataTableCell numeric>
+        <div className="flex items-center justify-end gap-1">
+          <TrendingUp className="h-3 w-3 text-muted-foreground" />
+          <span className="text-sm font-medium text-foreground">{item.mediaDiaria.toFixed(1)}</span>
+        </div>
+      </DataTableCell>
+
+      <DataTableCell numeric>
+        {item.reposicaoFull?.necessaria ? (
+          <div className="flex flex-col items-end gap-1">
+            <div className="flex items-center gap-1">
+              <Truck className="h-3 w-3 text-info" />
+              <span className="font-medium text-info">{item.reposicaoFull.quantidadeSugerida}</span>
             </div>
-          ) : (
-            <span className="text-muted-foreground">-</span>
-          )}
-        </DataTableCell>
-
-        <DataTableCell numeric>
-          {item.custoIndefinido ? (
-            <Link
-              href={`/produtos/${item.produtoId}`}
-              className="text-sm text-warning-text underline underline-offset-2"
-            >
-              Custo não definido
-            </Link>
-          ) : (
-            <span className="font-bold text-foreground">
-              {formatCurrency(item.custoTotalReposicao * 100)}
-            </span>
-          )}
-        </DataTableCell>
-
-        <DataTableCell className="pr-4">
-          <div className="flex items-center justify-end gap-1">
-            <BotaoExplicarIa
-              pedido={{ tipo: "reposicao", produtoId: item.produtoId }}
-              rotulo="Por que essa sugestão?"
-              tamanho="xs"
-              perguntaAssistente={`Por que o Skubo sugere isso para ${item.produtoNome} (SKU ${item.sku}) na Reposição?`}
-            />
-            <Button
-              variant="ghost"
-              size="sm"
-              aria-label={`Criar tarefa para ${item.produtoNome}`}
-              title="Criar tarefa"
-              className="h-8 w-8 p-0 text-fg2"
-              onClick={() => {
-                const full = item.reposicaoFull?.necessaria ? item.reposicaoFull : null;
-                const local = item.reposicaoLocal.necessaria ? item.reposicaoLocal : null;
-                abrirNovaTarefa({
-                  titulo: full
-                    ? `Enviar ${full.quantidadeSugerida} un. de ${item.produtoNome} para o Full`
-                    : local
-                      ? `Comprar ${local.quantidadeSugerida} un. de ${item.produtoNome}`
-                      : `Revisar a reposição de ${item.produtoNome}`,
-                  descricao: `SKU ${item.sku} · estoque local ${item.estoqueLocal} · Full ${item.estoqueFull} · vende ${item.mediaDiaria.toFixed(1)}/dia${item.dataRupturaPrevista ? ` · ruptura prevista em ${new Date(item.dataRupturaPrevista).toLocaleDateString("pt-BR")}` : ""}`,
-                  origem: "REPOSICAO",
-                  chaveOrigem: `reposicao:${item.produtoId}`,
-                  prioridade: item.statusGeral === "critico" ? "ALTA" : "MEDIA",
-                  vinculo: { tipo: "PRODUTO", id: item.produtoId, rotulo: `${item.produtoNome} (${item.sku})`.slice(0, 120), href: `/produtos/${item.produtoId}` },
-                });
-              }}
-            >
-              <ListPlus className="h-4 w-4" />
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => onViewDetails(item.produtoId)}
-              className="text-xs"
-            >
-              Detalhes
-            </Button>
+            {item.reposicaoFull.custoTotal > 0 && (
+              <span className="text-xs text-muted-foreground">{formatarReais(item.reposicaoFull.custoTotal)}</span>
+            )}
           </div>
-        </DataTableCell>
-      </DataTableRow>
-    );
-  },
-  (prevProps, nextProps) => {
-    return prevProps.item.produtoId === nextProps.item.produtoId;
-  }
-);
+        ) : (
+          <span className="text-muted-foreground">-</span>
+        )}
+      </DataTableCell>
 
-ReplenishmentTableRow.displayName = "ReplenishmentTableRow";
+      <DataTableCell numeric>
+        {item.reposicaoLocal.necessaria ? (
+          <div className="flex flex-col items-end gap-1">
+            <div className="flex items-center gap-1">
+              <ShoppingCart className="h-3 w-3 text-warning-text" />
+              <span className="font-medium text-warning-text">{item.reposicaoLocal.quantidadeSugerida}</span>
+            </div>
+            {item.custoIndefinido ? (
+              <Link href={`/produtos/${item.produtoId}`} className="text-xs text-warning-text underline underline-offset-2">
+                Custo não definido
+              </Link>
+            ) : (
+              <span className="text-xs text-muted-foreground">{formatarReais(item.reposicaoLocal.custoTotal)}</span>
+            )}
+          </div>
+        ) : (
+          <span className="text-muted-foreground">-</span>
+        )}
+      </DataTableCell>
+
+      <DataTableCell className="sticky right-0 z-20 border-l border-border bg-card py-3 pr-4 group-hover:bg-accent">
+        <AcoesDoItem item={item} onViewDetails={onViewDetails} comExplicacao={false} className="flex-nowrap justify-end" />
+      </DataTableCell>
+    </DataTableRow>
+  );
+});

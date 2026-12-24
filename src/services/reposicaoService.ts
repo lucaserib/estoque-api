@@ -1,6 +1,17 @@
 import { CanalVenda, StatusVendaCanal } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { calcularEstadosDaConta, estaVivo, type EstadoProduto } from "@/modules/catalogo/cicloDeVida";
+import {
+  calcularPrazosDaConta,
+  chegadaDoEnvio,
+  PRAZOS_PADRAO,
+  projetarSaldo,
+  type Chegada,
+  type DataLimite,
+  type ProdutoParaPrazo,
+} from "@/modules/reposicao/dominio/dataLimite";
+import { diaDe, maiorDia, somarDias, type Dia } from "@/modules/reposicao/dominio/dias";
+import { prazosEfetivos } from "@/modules/reposicao/dominio/prazosDaLoja";
 
 export interface ConfigReposicao {
   avgDeliveryDays: number;
@@ -35,6 +46,15 @@ export interface DadosProdutoReposicao {
   config: ConfigReposicao;
   estoqueEmKitsUnidades?: number;
   ehKit?: boolean;
+  hoje?: Dia;
+  chegadas?: Chegada[];
+  vendaDiaFull?: number;
+  vendaDiaGalpao?: number;
+  coberturaFullDias?: number;
+  prazo?: DataLimite | null;
+  entradaDoPrazo?: ProdutoParaPrazo | null;
+  contaMlId?: string | null;
+  inventoryIds?: string[];
 }
 
 export interface SugestaoReposicao {
@@ -67,16 +87,23 @@ export interface SugestaoReposicao {
   fornecedorPrincipalNome: string | null;
   status: "ok" | "atencao" | "critico";
   estadoCiclo?: EstadoProduto;
+  vendaDiaFull?: number;
+  vendaDiaGalpao?: number;
+  prazo?: DataLimite | null;
+  entradaDoPrazo?: ProdutoParaPrazo | null;
+  contaMlId?: string | null;
+  inventoryIds?: string[];
+}
+
+export function demandaDiariaDe(vendas30Dias: number, vendasPeriodoAnteriorDias: number, analysisPeriodDays: number): number {
+  const diasRestante = analysisPeriodDays - 30;
+  return diasRestante <= 0 ? vendas30Dias / 30 : (vendas30Dias / 30) * 0.7 + (vendasPeriodoAnteriorDias / diasRestante) * 0.3;
 }
 
 export function calcularSugestaoReposicao(
   dados: DadosProdutoReposicao
 ): SugestaoReposicao {
-  const diasRestante = dados.config.analysisPeriodDays - 30;
-  const demandaDiaria =
-    diasRestante <= 0
-      ? dados.vendas30Dias / 30
-      : (dados.vendas30Dias / 30) * 0.7 + (dados.vendasPeriodoAnteriorDias / diasRestante) * 0.3;
+  const demandaDiaria = demandaDiariaDe(dados.vendas30Dias, dados.vendasPeriodoAnteriorDias, dados.config.analysisPeriodDays);
 
   const leadTimeBase =
     dados.fornecedorPrincipal?.prazoEntregaDias ?? dados.config.avgDeliveryDays;
@@ -98,22 +125,27 @@ export function calcularSugestaoReposicao(
     demandaDiaria > 0 ? estoqueDisponivel / demandaDiaria : null;
   const coberturaDiasLocal =
     demandaDiaria > 0 ? dados.estoqueLocal / demandaDiaria : null;
-  const coberturaDiasFull =
-    demandaDiaria > 0 && dados.temAnuncioFull
-      ? (dados.estoqueFullDisponivel + dados.estoqueFullEmTransito) / demandaDiaria
-      : null;
+  const vendaDiaFull = dados.vendaDiaFull ?? demandaDiaria;
+  const estoqueNoFull = dados.estoqueFullDisponivel + dados.estoqueFullEmTransito;
+  const coberturaDiasFull = vendaDiaFull > 0 && dados.temAnuncioFull ? estoqueNoFull / vendaDiaFull : null;
   const dataRupturaPrevista =
-    coberturaDias != null
-      ? new Date(Date.now() + Math.floor(coberturaDias) * 24 * 60 * 60 * 1000)
-          .toISOString()
-          .slice(0, 10)
+    dados.hoje && demandaDiaria > 0
+      ? projetarSaldo({
+          hoje: dados.hoje,
+          saldo: dados.estoqueLocal + estoqueNoFull + estoqueEmKitsUnidades,
+          vendaDia: demandaDiaria,
+          chegadas: dados.chegadas ?? [],
+        }).ruptura
       : null;
 
+  const compraDoPrazo = dados.prazo?.compra ?? null;
+  const compraNoPrazo = compraDoPrazo !== null && compraDoPrazo.confianca === "FIRME" && compraDoPrazo.situacao !== "EM_DIA";
   let quantidadeSugeridaCompraUnidades = 0;
-  if (!dados.ehKit && estoqueDisponivel <= pontoPedido) {
+  if (!dados.ehKit && (estoqueDisponivel <= pontoPedido || compraNoPrazo)) {
     quantidadeSugeridaCompraUnidades = Math.max(
       0,
-      Math.ceil(coberturaAlvo - estoqueDisponivel)
+      Math.ceil(coberturaAlvo - estoqueDisponivel),
+      compraNoPrazo ? compraDoPrazo.unidadesEmFalta : 0
     );
 
     const fornecedor = dados.fornecedorPrincipal;
@@ -133,19 +165,12 @@ export function calcularSugestaoReposicao(
   }
 
   let quantidadeSugeridaEnvioFull = 0;
-  if (dados.temAnuncioFull) {
-    const necessarioNoFull = demandaDiaria * dados.config.fullReleaseDays;
-    const faltaNoFull = Math.max(
-      0,
-      Math.ceil(
-        necessarioNoFull -
-          (dados.estoqueFullDisponivel + dados.estoqueFullEmTransito)
-      )
-    );
-    const sobraLocal = Math.max(
-      0,
-      dados.estoqueLocal - dados.config.safetyStock
-    );
+  if (dados.prazo !== undefined) {
+    quantidadeSugeridaEnvioFull = dados.prazo?.envio?.quantidade ?? 0;
+  } else if (dados.temAnuncioFull) {
+    const coberturaAlvoFull = vendaDiaFull * (dados.coberturaFullDias ?? PRAZOS_PADRAO.coberturaFullDias);
+    const faltaNoFull = Math.max(0, Math.ceil(coberturaAlvoFull - estoqueNoFull));
+    const sobraLocal = Math.max(0, dados.estoqueLocal - dados.config.safetyStock);
     quantidadeSugeridaEnvioFull = Math.min(faltaNoFull, sobraLocal);
   }
 
@@ -163,7 +188,7 @@ export function calcularSugestaoReposicao(
   let status: SugestaoReposicao["status"] = "ok";
   if (estoqueDisponivel <= 0) {
     status = "critico";
-  } else if (estoqueDisponivel <= pontoPedido) {
+  } else if (estoqueDisponivel <= pontoPedido || (compraNoPrazo && quantidadeSugeridaCompraUnidades > 0)) {
     status = "atencao";
   }
 
@@ -196,6 +221,12 @@ export function calcularSugestaoReposicao(
     fornecedorPrincipalId: dados.fornecedorPrincipal?.fornecedorId ?? null,
     fornecedorPrincipalNome: dados.fornecedorPrincipal?.fornecedorNome ?? null,
     status,
+    vendaDiaFull: dados.temAnuncioFull ? vendaDiaFull : 0,
+    vendaDiaGalpao: dados.vendaDiaGalpao ?? (dados.temAnuncioFull ? 0 : demandaDiaria),
+    prazo: dados.prazo ?? null,
+    entradaDoPrazo: dados.entradaDoPrazo ?? null,
+    contaMlId: dados.contaMlId ?? null,
+    inventoryIds: dados.inventoryIds ?? [],
   };
 }
 
@@ -248,15 +279,30 @@ export interface ReposicaoContaResultado {
   parcial: boolean;
 }
 
+const SITUACOES_DE_ENVIO_A_CAMINHO = ["AGENDADO", "A_CAMINHO", "RECEBENDO"] as const;
+
+interface VendasPorLado {
+  full: VendasPorProduto;
+  galpao: VendasPorProduto;
+}
+
+function somarVenda(mapa: Map<string, VendasPorLado>, produtoId: string, lado: keyof VendasPorLado, recente: boolean, quantidade: number): void {
+  const atual = mapa.get(produtoId) ?? { full: { v30: 0, v90: 0 }, galpao: { v30: 0, v90: 0 } };
+  if (recente) atual[lado].v30 += quantidade;
+  else atual[lado].v90 += quantidade;
+  mapa.set(produtoId, atual);
+}
+
 export async function calcularReposicaoConta(
-  userId: string
+  userId: string,
+  agora: Date = new Date()
 ): Promise<ReposicaoContaResultado> {
-  const agora = new Date();
+  const hoje = diaDe(agora);
   const haNoventaDias = new Date(agora.getTime() - NOVENTA_DIAS_MS);
   const haTrintaDias = new Date(agora.getTime() - TRINTA_DIAS_MS);
 
   const estadosPromessa = calcularEstadosDaConta(userId, agora).catch(() => null);
-  const [produtos, configs, pedidosAbertos, configGeral, saidas, itensVendidos] =
+  const [produtos, configs, pedidosAbertos, configGeral, saidas, itensVendidos, enviosACaminho] =
     await Promise.all([
       prisma.produto.findMany({
         where: { userId, ativo: true },
@@ -281,10 +327,13 @@ export async function calcularReposicaoConta(
             },
           },
           ProdutoMercadoLivre: {
+            orderBy: { mlItemId: "asc" },
             select: {
               mlItemId: true,
               mlStatus: true,
               mlLogisticType: true,
+              mlInventoryId: true,
+              mercadoLivreAccountId: true,
               mlFullDisponivel: true,
               mlFullEmTransito: true,
               mlFullIndisponivel: true,
@@ -296,7 +345,7 @@ export async function calcularReposicaoConta(
       prisma.stockReplenishmentConfig.findMany({ where: { userId } }),
       prisma.pedidoProduto.findMany({
         where: { pedido: { userId, status: "pendente" } },
-        select: { produtoId: true, quantidade: true, multiplicador: true },
+        select: { produtoId: true, quantidade: true, multiplicador: true, pedido: { select: { dataPrevista: true } } },
       }),
       prisma.configuracaoGeral.findUnique({ where: { userId } }),
       prisma.detalhesSaida.findMany({
@@ -320,11 +369,17 @@ export async function calcularReposicaoConta(
         select: {
           produtoId: true,
           quantidade: true,
-          venda: { select: { dataVenda: true } },
+          precoUnitario: true,
+          venda: { select: { dataVenda: true, logistica: true } },
         },
+      }),
+      prisma.envioFull.findMany({
+        where: { contaId: userId, situacao: { in: [...SITUACOES_DE_ENVIO_A_CAMINHO] } },
+        select: { dataAgendada: true, dataDespacho: true, itens: { select: { produtoId: true, quantidadePlanejada: true, quantidadeRecebida: true } } },
       }),
     ]);
 
+  const prazosDaLoja = prazosEfetivos(configGeral);
   const configPorProduto = new Map(configs.map((c) => [c.produtoId, c]));
 
   const pedidosAbertosPorProduto = new Map<string, number>();
@@ -337,6 +392,8 @@ export async function calcularReposicaoConta(
   }
 
   const vendasPorProduto = new Map<string, VendasPorProduto>();
+  const vendasPorLado = new Map<string, VendasPorLado>();
+  const precoPorProduto = new Map<string, { valor: number; unidades: number }>();
 
   for (const item of itensVendidos) {
     const produtoId = item.produtoId as string;
@@ -345,6 +402,13 @@ export async function calcularReposicaoConta(
     if (recente) atual.v30 += item.quantidade;
     else atual.v90 += item.quantidade;
     vendasPorProduto.set(produtoId, atual);
+    somarVenda(vendasPorLado, produtoId, item.venda.logistica === "fulfillment" ? "full" : "galpao", recente, item.quantidade);
+    if (recente && item.quantidade > 0) {
+      const preco = precoPorProduto.get(produtoId) ?? { valor: 0, unidades: 0 };
+      preco.valor += item.precoUnitario * item.quantidade;
+      preco.unidades += item.quantidade;
+      precoPorProduto.set(produtoId, preco);
+    }
   }
 
   for (const detalhe of saidas) {
@@ -353,6 +417,7 @@ export async function calcularReposicaoConta(
     if (recente) atual.v30 += detalhe.quantidade;
     else atual.v90 += detalhe.quantidade;
     vendasPorProduto.set(detalhe.produtoId, atual);
+    somarVenda(vendasPorLado, detalhe.produtoId, "galpao", recente, detalhe.quantidade);
   }
 
   const componentesPorKit = new Map(
@@ -371,17 +436,29 @@ export async function calcularReposicaoConta(
     vendasPorProduto,
     componentesPorKit
   );
+  const galpaoExplodido = explodirDemandaKits(
+    new Map([...vendasPorLado].map(([produtoId, lados]) => [produtoId, lados.galpao])),
+    componentesPorKit
+  );
 
-  const fullPorProduto = new Map<string, { disponivel: number; emTransito: number; indisponivel: number }>();
+  const fullPorProduto = new Map<string, { disponivel: number; emTransito: number; indisponivel: number; contaMlId: string; inventoryIds: string[] }>();
   for (const produto of produtos) {
     const anunciosFull = produto.ProdutoMercadoLivre.filter(
       (p) => p.mlLogisticType === "fulfillment" && p.mlStatus === "active"
     );
     if (anunciosFull.length === 0) continue;
+    const porEstoque = new Map<string, (typeof anunciosFull)[number]>();
+    for (const anuncio of anunciosFull) {
+      const chave = anuncio.mlInventoryId ?? `anuncio:${anuncio.mlItemId}`;
+      if (!porEstoque.has(chave)) porEstoque.set(chave, anuncio);
+    }
+    const unicos = [...porEstoque.values()];
     fullPorProduto.set(produto.id, {
-      disponivel: anunciosFull.reduce((s, a) => s + (a.mlFullDisponivel ?? 0), 0),
-      emTransito: anunciosFull.reduce((s, a) => s + (a.mlFullEmTransito ?? 0), 0),
-      indisponivel: anunciosFull.reduce((s, a) => s + (a.mlFullIndisponivel ?? 0), 0),
+      disponivel: unicos.reduce((s, a) => s + (a.mlFullDisponivel ?? 0), 0),
+      emTransito: unicos.reduce((s, a) => s + (a.mlFullEmTransito ?? 0), 0),
+      indisponivel: unicos.reduce((s, a) => s + (a.mlFullIndisponivel ?? 0), 0),
+      contaMlId: anunciosFull[0].mercadoLivreAccountId,
+      inventoryIds: unicos.flatMap((a) => (a.mlInventoryId ? [a.mlInventoryId] : [])),
     });
   }
 
@@ -404,11 +481,84 @@ export async function calcularReposicaoConta(
   }
 
   const estados = await estadosPromessa;
+  const vivo = (produtoId: string) => {
+    const estado = estados?.get(produtoId)?.estado;
+    return !estado || estaVivo(estado);
+  };
+
+  const configDe = (produtoId: string) => {
+    const config = configPorProduto.get(produtoId);
+    return {
+      avgDeliveryDays: config?.avgDeliveryDays ?? configGeral?.avgDeliveryDaysPadrao ?? 7,
+      fullReleaseDays: config?.fullReleaseDays ?? 3,
+      safetyStock: config?.safetyStock ?? 10,
+      minCoverageDays: config?.minCoverageDays ?? 30,
+      analysisPeriodDays: config?.analysisPeriodDays ?? 90,
+    };
+  };
+  const prazoFornecedorPorProduto = new Map(
+    produtos.map((p) => [p.id, p.fornecedores[0]?.prazoEntregaDias ?? configDe(p.id).avgDeliveryDays])
+  );
+
+  const chegadasGalpao = new Map<string, Chegada[]>();
+  for (const pp of pedidosAbertos) {
+    const previsto = pp.pedido.dataPrevista ? diaDe(pp.pedido.dataPrevista) : somarDias(hoje, prazoFornecedorPorProduto.get(pp.produtoId) ?? 7);
+    const lista = chegadasGalpao.get(pp.produtoId) ?? [];
+    lista.push({ dia: maiorDia(previsto, hoje), unidades: pp.quantidade * pp.multiplicador });
+    chegadasGalpao.set(pp.produtoId, lista);
+  }
+
+  const chegadasFull = new Map<string, Chegada[]>();
+  for (const envio of enviosACaminho) {
+    const chegada = chegadaDoEnvio(prazosDaLoja, envio);
+    if (!chegada) continue;
+    for (const item of envio.itens) {
+      const unidades = item.quantidadePlanejada - item.quantidadeRecebida;
+      if (unidades <= 0) continue;
+      const lista = chegadasFull.get(item.produtoId) ?? [];
+      lista.push({ dia: maiorDia(chegada, hoje), unidades });
+      chegadasFull.set(item.produtoId, lista);
+    }
+  }
+
+  const vendaDoLado = (vendas: VendasPorProduto | undefined, analysisPeriodDays: number) =>
+    vendas ? demandaDiariaDe(vendas.v30, vendasNoPeriodoAnterior(vendas.v90, analysisPeriodDays), analysisPeriodDays) : 0;
+
+  const produtosParaPrazo: ProdutoParaPrazo[] = produtos
+    .filter((produto) => vivo(produto.id))
+    .map((produto) => {
+      const config = configDe(produto.id);
+      const full = fullPorProduto.get(produto.id);
+      const vendasFull = vendasPorLado.get(produto.id)?.full;
+      const vendasGalpao = galpaoExplodido.get(produto.id);
+      const preco = precoPorProduto.get(produto.id);
+      return {
+        produtoId: produto.id,
+        ehKit: produto.isKit,
+        componentes: produto.isKit ? componentesPorKit.get(produto.id) ?? [] : [],
+        temFull: !!full,
+        saldoFull: full ? full.disponivel + full.emTransito : 0,
+        saldoGalpao: estoqueLocalPorProduto.get(produto.id) ?? 0,
+        vendaDiaFull: vendaDoLado(vendasFull, config.analysisPeriodDays),
+        vendaDiaGalpao: vendaDoLado(vendasGalpao, config.analysisPeriodDays),
+        vendidas30Full: vendasFull?.v30 ?? 0,
+        vendidas30Galpao: vendasGalpao?.v30 ?? 0,
+        chegadasFull: chegadasFull.get(produto.id) ?? [],
+        chegadasGalpao: chegadasGalpao.get(produto.id) ?? [],
+        prazoFornecedorDias: prazoFornecedorPorProduto.get(produto.id) ?? config.avgDeliveryDays,
+        estoqueSeguranca: config.safetyStock,
+        multiploCaixa: produto.fornecedores[0]?.multiplicador ?? 1,
+        precoMedioCentavos: preco && preco.unidades > 0 ? Math.round(preco.valor / preco.unidades) : null,
+      };
+    });
+  const prazos = calcularPrazosDaConta(produtosParaPrazo, agora, prazosDaLoja);
+  const entradaDoPrazo = new Map(produtosParaPrazo.map((p) => [p.produtoId, p]));
+
   const sugestoes = produtos.map((produto) => {
     const estadoCiclo = estados?.get(produto.id)?.estado;
     const vendas = demandaExplodida.get(produto.id) ?? { v30: 0, v90: 0 };
-    const config = configPorProduto.get(produto.id);
-    const analysisPeriodDays = config?.analysisPeriodDays ?? 90;
+    const config = configDe(produto.id);
+    const analysisPeriodDays = config.analysisPeriodDays;
     const componentesKit = produto.isKit ? componentesPorKit.get(produto.id) ?? [] : [];
     const estoqueLocal =
       produto.isKit && componentesKit.length > 0
@@ -420,6 +570,7 @@ export async function calcularReposicaoConta(
         : estoqueLocalPorProduto.get(produto.id) ?? 0;
     const full = fullPorProduto.get(produto.id);
     const fornecedorPrincipal = produto.fornecedores[0];
+    const entrada = entradaDoPrazo.get(produto.id);
 
     const sugestao = calcularSugestaoReposicao({
       produtoId: produto.id,
@@ -445,14 +596,16 @@ export async function calcularReposicaoConta(
             multiplicador: fornecedorPrincipal.multiplicador,
           }
         : null,
-      config: {
-        avgDeliveryDays:
-          config?.avgDeliveryDays ?? configGeral?.avgDeliveryDaysPadrao ?? 7,
-        fullReleaseDays: config?.fullReleaseDays ?? 3,
-        safetyStock: config?.safetyStock ?? 10,
-        minCoverageDays: config?.minCoverageDays ?? 30,
-        analysisPeriodDays,
-      },
+      config,
+      hoje,
+      chegadas: [...(chegadasGalpao.get(produto.id) ?? []), ...(chegadasFull.get(produto.id) ?? [])],
+      vendaDiaFull: entrada?.vendaDiaFull ?? 0,
+      vendaDiaGalpao: entrada?.vendaDiaGalpao ?? 0,
+      coberturaFullDias: prazosDaLoja.coberturaFullDias,
+      prazo: prazos.get(produto.id) ?? null,
+      entradaDoPrazo: entrada ?? null,
+      contaMlId: full?.contaMlId ?? null,
+      inventoryIds: full?.inventoryIds ?? [],
     });
     if (!estadoCiclo) return sugestao;
     if (estaVivo(estadoCiclo)) return { ...sugestao, estadoCiclo };
@@ -464,6 +617,7 @@ export async function calcularReposicaoConta(
       quantidadeSugeridaEnvioFull: 0,
       custoTotalCompra: 0,
       status: "ok" as const,
+      prazo: null,
     };
   });
 

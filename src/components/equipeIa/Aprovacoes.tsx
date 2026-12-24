@@ -1,12 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, Loader2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -214,6 +215,13 @@ function DetalheDoPedido({ proposta, aoVoltar, aoDecidir }: { proposta: Proposta
       <p className="mt-4 text-base font-semibold text-foreground">{proposta.titulo}</p>
       <p className="mt-1 text-sm text-muted-foreground">{proposta.motivo}</p>
       {proposta.texto && <p className="mt-3 whitespace-pre-line text-base leading-relaxed text-foreground">{proposta.texto}</p>}
+      {proposta.href && (
+        <Button asChild variant="outline" size="lg" className="mt-4 gap-2">
+          <Link href={proposta.href} data-abrir-envio>
+            Abrir o envio <ArrowRight className="h-4 w-4" aria-hidden />
+          </Link>
+        </Button>
+      )}
       <p className="mt-4 rounded-lg bg-muted/60 px-3 py-2 text-sm text-foreground">
         Faça isso no Mercado Livre ou no Skubo. Depois marque Feito para {artigoDoAgente(proposta.agente)} {proposta.agenteNome} saber. A equipe não faz esta parte sozinha.
       </p>

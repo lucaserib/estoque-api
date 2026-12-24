@@ -389,7 +389,9 @@ export default function DashboardPage() {
                   <DataTableHead>Produto</DataTableHead>
                   <DataTableHead className="text-right">Local</DataTableHead>
                   <DataTableHead className="text-right">Full disp.</DataTableHead>
-                  <DataTableHead className="text-right">Full em trânsito</DataTableHead>
+                  <DataTableHead className="text-right">
+                    <span className="inline-block max-w-[12rem]">Full em transferência entre armazéns do ML</span>
+                  </DataTableHead>
                   <DataTableHead className="text-right">A caminho</DataTableHead>
                   {podeVerCusto && (
                     <DataTableHead className="text-right">Valor</DataTableHead>

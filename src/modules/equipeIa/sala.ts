@@ -90,6 +90,13 @@ export interface PropostaPublica {
   semDesfazer: boolean;
   antes: string | null;
   desfazerAte: string | null;
+  href: string | null;
+}
+
+const CAMINHO_INTERNO = /^\/(?![/\\])/;
+
+export function caminhoInterno(valor: unknown): string | null {
+  return typeof valor === "string" && CAMINHO_INTERNO.test(valor) ? valor : null;
 }
 
 export function propostaPublica(proposta: PropostaEquipeIa, nomes: Record<string, unknown>, papel: UserRole, podeVerCusto: boolean): PropostaPublica {
@@ -120,6 +127,7 @@ export function propostaPublica(proposta: PropostaEquipeIa, nomes: Record<string
     semDesfazer: proposta.tipoAcao === "RESPONDER_PERGUNTA" || proposta.tipoAcao === "RESPONDER_MENSAGEM" || proposta.tipoAcao === "RESPONDER_RECLAMACAO",
     antes: typeof (proposta.antes as Record<string, unknown> | null)?.texto === "string" ? String((proposta.antes as Record<string, unknown>).texto) : null,
     desfazerAte: proposta.status === "EXECUTADA" && proposta.desfazerAte ? proposta.desfazerAte.toISOString() : null,
+    href: caminhoInterno(depois.href),
   };
 }
 

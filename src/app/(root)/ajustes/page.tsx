@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { CartaoCreditosIa } from "@/components/ia/CartaoCreditosIa";
+import { PrazosDaLoja } from "@/components/reposicao/PrazosDaLoja";
 import { signOut, useSession } from "next-auth/react";
 import {
   Card,
@@ -96,6 +97,7 @@ const SECOES = [
   { id: "marca", label: "Loja e marca" },
   { id: "financeiro", label: "Impostos e faturamento" },
   { id: "reposicao", label: "Reposição" },
+  { id: "envios-full", label: "Envios ao Full" },
   { id: "integracoes", label: "Mercado Livre e Bling" },
   { id: "financeiro-link", label: "Financeiro" },
   { id: "usuarios", label: "Usuários" },
@@ -445,6 +447,8 @@ export default function AjustesPage() {
               <p className="mt-2 text-xs text-muted-foreground">Padrão: 7 dias.</p>
             </CardContent>
           </Card>
+
+          <PrazosDaLoja />
 
           <Card id="integracoes" className="scroll-mt-6">
             <CardHeader>

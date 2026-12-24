@@ -84,7 +84,13 @@ describe.skipIf(!URL_BANCO)("Beto, estoque e compras", () => {
     await prisma.trabalhoEquipeIa.deleteMany({ where: { contaId: { in: contas } } });
     await prisma.pedidoEntreAgentes.deleteMany({ where: { contaId: { in: contas } } });
     await prisma.sinalLoja.deleteMany({ where: { contaId: { in: contas } } });
+    await prisma.compraPlanejada.deleteMany({ where: { contaId: { in: contas } } });
+    await prisma.envioFull.deleteMany({ where: { contaId: { in: contas } } });
     await prisma.tarefa.deleteMany({ where: { contaId: { in: contas } } });
+    await prisma.quadroTarefas.deleteMany({ where: { contaId: { in: contas } } });
+    await prisma.etiquetaTarefa.deleteMany({ where: { contaId: { in: contas } } });
+    await prisma.sequenciaConta.deleteMany({ where: { contaId: { in: contas } } });
+    await prisma.configuracaoGeral.deleteMany({ where: { userId: { in: contas } } });
     await prisma.pedidoProduto.deleteMany({ where: { pedido: { userId: contaId } } });
     await prisma.pedidoCompra.deleteMany({ where: { userId: contaId } });
     await prisma.produtoMercadoLivre.deleteMany({ where: { mercadoLivreAccount: { userId: contaId } } });
@@ -135,14 +141,62 @@ describe.skipIf(!URL_BANCO)("Beto, estoque e compras", () => {
     fetchEspiao.mockRestore();
   });
 
-  it("o envio ao Full vira uma tarefa da Operação com o selo do Beto, uma por dia", async () => {
-    reposicaoMock.mockResolvedValue({ sugestoes: [sugestao({ status: "ok", coberturaDias: 40, quantidadeSugeridaCompraUnidades: 0, temAnuncioFull: true, quantidadeSugeridaEnvioFull: 12 })], parcial: false });
+  it("o envio ao Full vira um cartão por envio no quadro Reposição e envios, com a data limite, e não se repete a cada dia", async () => {
+    const { diaDe, somarDias, diaCurto } = await import("@/modules/reposicao/dominio/dias");
+    const hoje = diaDe(new Date());
+    const agendarAte = somarDias(hoje, 1);
+    const contaMl = await prisma.mercadoLivreAccount.findFirstOrThrow({ where: { userId: contaId } });
+    const comPrazo = sugestao({
+      status: "ok",
+      coberturaDias: 40,
+      quantidadeSugeridaCompraUnidades: 0,
+      temAnuncioFull: true,
+      quantidadeSugeridaEnvioFull: 12,
+      estoqueFullDisponivel: 10,
+      vendaDiaFull: 2,
+      contaMlId: contaMl.id,
+      inventoryIds: [`INV${sufixo}`],
+      prazo: {
+        vendaDiaFull: 2,
+        vendaDiaGalpao: 0,
+        rupturaFull: somarDias(hoje, 9),
+        rupturaGalpao: null,
+        envio: { ruptura: somarDias(hoje, 9), disponivelAte: somarDias(hoje, 7), despacharAte: somarDias(hoje, 3), agendarAte, chegadaPrevista: somarDias(hoje, 7), necessidade: 12, quantidade: 12, faltaNoGalpao: 0, situacao: "AGIR_HOJE", confianca: "FIRME", atraso: null },
+        compra: null,
+        acao: "AGENDAR_ENVIO",
+        agirAte: agendarAte,
+        situacao: "AGIR_HOJE",
+        confianca: "FIRME",
+        motivoDaConfianca: null,
+        linhaDoTempo: [],
+      },
+    });
+    reposicaoMock.mockResolvedValue({ sugestoes: [comPrazo], parcial: false });
+    await prisma.tarefa.deleteMany({ where: { contaId, chaveOrigem: { startsWith: "equipe:beto:sem-fornecedor" } } });
     await beto.processarEstoque(await novoTrabalho("full-1"));
     await beto.processarEstoque(await novoTrabalho("full-2"));
-    const tarefas = await prisma.tarefa.findMany({ where: { contaId, origem: "EQUIPE_IA" }, include: { checklist: true } });
-    expect(tarefas).toHaveLength(1);
-    expect(tarefas[0].agenteEquipe).toBe("beto");
-    expect(tarefas[0].checklist.map((c) => c.texto)).toEqual([`Garrafa térmica inox (GAR-${sufixo}): 12 un.`]);
+
+    const quadro = await prisma.quadroTarefas.findFirstOrThrow({ where: { contaId, nome: "Reposição e envios" }, include: { colunas: { orderBy: { posicao: "asc" } } } });
+    expect(quadro.colunas.map((c) => c.nome)).toEqual(["Para fazer", "Marcado", "A caminho", "Chegou"]);
+    const cartoes = await prisma.tarefa.findMany({ where: { contaId, chaveOrigem: { startsWith: "equipe:beto:envio:" } }, include: { checklist: true } });
+    expect(cartoes).toHaveLength(1);
+    expect(cartoes[0]).toMatchObject({ agenteEquipe: "beto", origem: "EQUIPE_IA", quadroId: quadro.id, titulo: `Agendar envio ao Full até ${diaCurto(agendarAte)}: 1 produto, 12 un.` });
+    expect(cartoes[0].checklist.map((c) => c.texto)).toEqual([`Garrafa térmica inox (GAR-${sufixo}): 12 un.`]);
+    expect(await prisma.tarefa.count({ where: { contaId, chaveOrigem: { startsWith: "equipe:beto:full:" } } })).toBe(0);
+
+    const envio = await prisma.envioFull.findFirstOrThrow({ where: { contaId } });
+    const prazos = await prisma.propostaEquipeIa.findMany({ where: { contaId, agente: "beto", tipoAcao: "PEDIDO_PARA_PESSOA", referenciaTipo: "ENVIO_FULL", referenciaId: envio.id } });
+    expect(prazos).toHaveLength(1);
+    expect(prazos[0]).toMatchObject({ status: "ABERTA", titulo: expect.stringContaining("Agendar o envio ao Full até amanhã") });
+    const sala = await import("../../sala");
+    const estados = await sala.estadosDosAgentes(contaId, await configuracao.agentesDaLoja(contaId), false, new Date());
+    expect(estados.beto.estado).toBe("ESPERANDO");
+    const resumo = await prisma.eventoEquipeIa.findFirstOrThrow({ where: { contaId, agente: "beto", tipo: "RESUMO" }, orderBy: { id: "desc" } });
+    expect(resumo.texto).toContain("1 envio ao Full para agendar, 1 prazo vence até amanhã");
+
+    const envios = await import("@/modules/reposicao/envios");
+    await envios.agendarEnvio(contaId, envio.id, { dataAgendada: somarDias(hoje, 1) }, { id: contaId, nome: "Lucas" });
+    expect((await prisma.propostaEquipeIa.findUniqueOrThrow({ where: { id: prazos[0].id } })).status).toBe("APROVADA");
   });
 
   it("o pedido do Caio sobre o fornecedor vira tarefa do Beto, sem falar com o fornecedor", async () => {

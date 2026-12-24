@@ -241,7 +241,7 @@ export async function detalharTarefa(contexto: ContextoOperacao, id: string): Pr
       where: { tarefaId: id },
       orderBy: { createdAt: "asc" },
       take: 300,
-      select: { id: true, corpo: true, autorId: true, createdAt: true, editadoEm: true, autor: { select: pessoaSelect } },
+      select: { id: true, corpo: true, autorId: true, agenteEquipe: true, createdAt: true, editadoEm: true, autor: { select: pessoaSelect } },
     }),
     prisma.atividadeTarefa.findMany({
       where: { tarefaId: id },
@@ -264,6 +264,7 @@ export async function detalharTarefa(contexto: ContextoOperacao, id: string): Pr
       id: comentario.id,
       corpo: comentario.corpo,
       autor: pessoa(comentario.autor),
+      agente: comentario.agenteEquipe,
       criadoEm: comentario.createdAt.toISOString(),
       editadoEm: comentario.editadoEm?.toISOString() ?? null,
       podeEditar: contexto.podeEditar && comentario.autorId === contexto.userId,

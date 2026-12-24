@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -16,6 +17,8 @@ import { PageHeader } from "@/components/ui/page-header";
 import { SincronizacaoCatalogo } from "@/components/sincronizacao/SincronizacaoCatalogo";
 import { StatCard, StatCardGrid, type StatCardItem } from "@/components/ui/stat-card";
 import { SectionCard } from "@/components/ui/section-card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Segmentos } from "@/components/ui/segmentos";
 import {
   DataTable,
   DataTableBody,
@@ -23,61 +26,18 @@ import {
   DataTableHeader,
   DataTableRow,
 } from "@/components/ui/data-table";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import { ReplenishmentTableRow } from "./components/ReplenishmentTableRow";
+import { ReposicaoCartao } from "./components/ReposicaoCartao";
 import { ReplenishmentDetailModal } from "./components/ReplenishmentDetailModal";
 import { CapitalParadoCard } from "./components/CapitalParadoCard";
+import { FILTRO_INICIAL, contarPorFiltro, opcoesDoFiltro, passaNoFiltro, type FiltroDeSituacao } from "./components/situacao";
+import type { ItemDaReposicao, RespostaDaReposicao } from "./components/tipos";
 import { BotaoResolverComKubo } from "@/components/agente/BotaoResolverComKubo";
 import { PedirAEquipe } from "@/components/kubo/PedirAEquipe";
 
-interface BatchAnalysisResult {
-  produtoId: string;
-  produtoNome: string;
-  sku: string;
-  custoMedio: number;
-  tipoAnuncio: "full" | "local" | "ambos";
-  estoqueLocal: number;
-  estoqueFull: number;
-  estoqueFullDisponivel: number;
-  estoqueFullEmTransito: number;
-  estoqueFullIndisponivel: number;
-  estoqueTotal: number;
-  mediaVendasPeriodo: number;
-  mediaDiaria: number;
-  analysisPeriodDays: number;
-  statusGeral: "ok" | "atencao" | "critico";
-  dataRupturaPrevista: string | null;
-  reposicaoFull: {
-    necessaria: boolean;
-    quantidadeSugerida: number;
-    diasRestantes: number;
-    status: "ok" | "atencao" | "critico";
-    custoTotal: number;
-  } | null;
-  reposicaoLocal: {
-    necessaria: boolean;
-    quantidadeSugerida: number;
-    diasRestantes: number;
-    status: "ok" | "atencao" | "critico";
-    custoTotal: number;
-  };
-  custoTotalReposicao: number;
-  custoIndefinido: boolean;
-}
-
-interface BatchAnalysisResponse {
-  success: boolean;
-  results: BatchAnalysisResult[];
-  summary: {
-    total: number;
-    critico: number;
-    atencao: number;
-    ok: number;
-    custoTotalCritico: number;
-    custoTotalAtencao: number;
-    custoTotalGeral: number;
-  };
-  parcial?: boolean;
-}
+const SEM_ITENS: ItemDaReposicao[] = [];
+const TELA_DA_TABELA = "(min-width: 1280px)";
 
 const ReposicaoPage = () => {
   const [analyzing, setAnalyzing] = useState(false);
@@ -86,9 +46,11 @@ const ReposicaoPage = () => {
   );
   const [showDetailsModal, setShowDetailsModal] = useState(false);
 
-  const [analysisData, setAnalysisData] = useState<BatchAnalysisResponse | null>(
+  const [analysisData, setAnalysisData] = useState<RespostaDaReposicao | null>(
     null
   );
+  const [filtro, setFiltro] = useState<FiltroDeSituacao>(FILTRO_INICIAL);
+  const emTabela = useMediaQuery(TELA_DA_TABELA);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -129,10 +91,10 @@ const ReposicaoPage = () => {
     }
   };
 
-  const handleViewDetails = (produtoId: string) => {
+  const handleViewDetails = useCallback((produtoId: string) => {
     setSelectedProdutoId(produtoId);
     setShowDetailsModal(true);
-  };
+  }, []);
 
   const handleCloseModal = () => {
     setShowDetailsModal(false);
@@ -177,9 +139,20 @@ const ReposicaoPage = () => {
       currency: "BRL",
     }).format(value);
 
+  const itens = analysisData?.results ?? SEM_ITENS;
+  const contagens = useMemo(() => contarPorFiltro(itens), [itens]);
+  const opcoes = useMemo(() => opcoesDoFiltro(contagens), [contagens]);
+  const visiveis = useMemo(() => itens.filter((item) => passaNoFiltro(item, filtro)), [itens, filtro]);
+  const itemSelecionado = selectedProdutoId
+    ? itens.find((item) => item.produtoId === selectedProdutoId) ?? null
+    : null;
+
   const statItems: StatCardItem[] = analysisData
     ? [
-        { label: "Produtos em alerta", value: String(analysisData.summary.total) },
+        {
+          label: "Produtos em alerta",
+          value: String(analysisData.summary.critico + analysisData.summary.atencao),
+        },
         { label: "Críticos", value: String(analysisData.summary.critico) },
         { label: "Atenção", value: String(analysisData.summary.atencao) },
       ]
@@ -189,7 +162,7 @@ const ReposicaoPage = () => {
     <div className="mx-auto w-full max-w-[1400px] space-y-8">
       <PageHeader
         title="Reposição"
-        subtitle="Produtos que precisam de reposição urgente"
+        subtitle="Até que dia comprar ou agendar o envio ao Full para não ficar sem estoque."
         actions={
           <div className="flex flex-wrap justify-end gap-2">
             <PedirAEquipe contexto="Sobre a reposição" />
@@ -227,6 +200,11 @@ const ReposicaoPage = () => {
           <strong>Importante:</strong> Esta análise considera as configurações
           de reposição de cada produto. Para ajustar os parâmetros, acesse a
           página de Produtos e clique em "Ver reposição" no produto desejado.
+          Os prazos de envio e a cobertura do Full são da loja e ficam em{" "}
+          <Link href="/ajustes#envios-full" className="font-medium underline underline-offset-2">
+            Ajustes
+          </Link>
+          .
         </AlertDescription>
       </Alert>
 
@@ -283,11 +261,10 @@ const ReposicaoPage = () => {
 
           <SectionCard
             title="Produtos"
-            contentClassName={
-              (analysisData?.results?.length || 0) === 0 ? undefined : "p-0"
-            }
+            description="Em ordem de data limite: quem vence primeiro aparece em cima."
+            contentClassName={itens.length === 0 ? undefined : "p-0"}
           >
-            {(analysisData?.results?.length || 0) === 0 ? (
+            {itens.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-16 px-4">
                 <div className="h-16 w-16 bg-success/10 rounded-full flex items-center justify-center mb-4">
                   <Package className="h-8 w-8 text-success-text" />
@@ -301,56 +278,102 @@ const ReposicaoPage = () => {
                 </p>
               </div>
             ) : (
-              <DataTable>
-                <DataTableHeader>
-                  <DataTableRow className="hover:bg-transparent">
-                    <DataTableHead className="pl-4">Status</DataTableHead>
-                    <DataTableHead sticky>Produto</DataTableHead>
-                    <DataTableHead>Tipo</DataTableHead>
-                    <DataTableHead className="text-right">
-                      Estoque local
-                    </DataTableHead>
-                    <DataTableHead className="text-right">
-                      Estoque Full
-                    </DataTableHead>
-                    <DataTableHead className="text-right">
-                      Dias rest.
-                    </DataTableHead>
-                    <DataTableHead className="text-right">
-                      Média/Dia
-                    </DataTableHead>
-                    <DataTableHead className="text-right">
-                      Repor Full
-                    </DataTableHead>
-                    <DataTableHead className="text-right">
-                      Comprar
-                    </DataTableHead>
-                    <DataTableHead className="text-right">
-                      Custo total
-                    </DataTableHead>
-                    <DataTableHead className="pr-4">Ações</DataTableHead>
-                  </DataTableRow>
-                </DataTableHeader>
-                <DataTableBody>
-                  {analysisData?.results?.map((item) => (
-                    <ReplenishmentTableRow
-                      key={item.produtoId}
-                      item={item}
-                      onViewDetails={handleViewDetails}
+              <>
+                <div
+                  data-testid="filtro-situacao"
+                  className="min-w-0 border-b border-divider px-4 py-3"
+                >
+                  <Segmentos
+                    rotulo="Filtrar por situação"
+                    opcoes={opcoes}
+                    valor={filtro}
+                    aoMudar={setFiltro}
+                  />
+                </div>
+
+                {visiveis.length === 0 ? (
+                  <div className="p-5">
+                    <EmptyState
+                      icon={Package}
+                      title={
+                        filtro === "PRECISA_AGIR"
+                          ? "Nada para agir agora"
+                          : "Nenhum produto nesta situação"
+                      }
+                      description={
+                        filtro === "PRECISA_AGIR"
+                          ? "Nenhum produto vence nesta semana nem está em alerta."
+                          : "Escolha outra situação ou veja todos os produtos."
+                      }
+                      action={
+                        <Button variant="outline" size="sm" onClick={() => setFiltro("TODOS")}>
+                          Ver todos
+                        </Button>
+                      }
                     />
-                  ))}
-                </DataTableBody>
-              </DataTable>
+                  </div>
+                ) : emTabela ? (
+                  <DataTable>
+                    <DataTableHeader>
+                      <DataTableRow className="hover:bg-transparent">
+                        <DataTableHead sticky className="z-20 pl-4">
+                          Produto
+                        </DataTableHead>
+                        <DataTableHead>Agir até</DataTableHead>
+                        <DataTableHead className="text-right">
+                          Estoque local
+                        </DataTableHead>
+                        <DataTableHead className="text-right">
+                          Estoque Full
+                        </DataTableHead>
+                        <DataTableHead className="text-right">
+                          Dias rest.
+                        </DataTableHead>
+                        <DataTableHead className="text-right">
+                          Média/Dia
+                        </DataTableHead>
+                        <DataTableHead className="text-right">
+                          Repor Full
+                        </DataTableHead>
+                        <DataTableHead className="text-right">
+                          Comprar
+                        </DataTableHead>
+                        <DataTableHead className="sticky right-0 z-20 border-l border-border bg-card pr-4 text-right">
+                          Ações
+                        </DataTableHead>
+                      </DataTableRow>
+                    </DataTableHeader>
+                    <DataTableBody>
+                      {visiveis.map((item) => (
+                        <ReplenishmentTableRow
+                          key={item.produtoId}
+                          item={item}
+                          onViewDetails={handleViewDetails}
+                        />
+                      ))}
+                    </DataTableBody>
+                  </DataTable>
+                ) : (
+                  <ul className="divide-y divide-border">
+                    {visiveis.map((item) => (
+                      <ReposicaoCartao
+                        key={item.produtoId}
+                        item={item}
+                        onViewDetails={handleViewDetails}
+                      />
+                    ))}
+                  </ul>
+                )}
+              </>
             )}
           </SectionCard>
 
-          {(analysisData?.results?.length || 0) > 0 && (
-            <div className="flex items-center justify-between p-4 bg-background rounded-md border border-border">
+          {itens.length > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-2 p-4 bg-background rounded-md border border-border">
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <TrendingDown className="h-4 w-4" />
-                <span>
-                  Exibindo {analysisData?.results?.length || 0} produto(s) que
-                  precisam de atenção
+                <TrendingDown className="h-4 w-4 shrink-0" />
+                <span data-testid="contagem-da-lista">
+                  Exibindo {visiveis.length} de {itens.length} produto(s)
                 </span>
               </div>
               <div className="text-sm font-medium text-foreground">
@@ -367,6 +390,7 @@ const ReposicaoPage = () => {
       {selectedProdutoId && (
         <ReplenishmentDetailModal
           produtoId={selectedProdutoId}
+          item={itemSelecionado}
           isOpen={showDetailsModal}
           onClose={handleCloseModal}
           onConfigUpdated={handleConfigUpdated}

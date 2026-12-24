@@ -34,9 +34,12 @@ import {
 } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { PrazoDoProduto } from "./PrazoDoProduto";
+import type { ItemDaReposicao } from "./tipos";
 
 interface ReplenishmentDetailModalProps {
   produtoId: string;
+  item?: ItemDaReposicao | null;
   isOpen: boolean;
   onClose: () => void;
   onConfigUpdated?: () => void;
@@ -104,6 +107,7 @@ interface ProdutoDetalhes {
 
 export function ReplenishmentDetailModal({
   produtoId,
+  item = null,
   isOpen,
   onClose,
   onConfigUpdated,
@@ -134,7 +138,7 @@ export function ReplenishmentDetailModal({
       const response = await fetch(`/api/produtos/${produtoId}`);
       if (response.ok) {
         const data = await response.json();
-        setProduto(data);
+        setProduto(data.produto ?? null);
       }
     } catch (error) {
       console.error("Erro ao buscar produto:", error);
@@ -215,6 +219,12 @@ export function ReplenishmentDetailModal({
     }).format(value / 100);
   };
 
+  const prazoDaLista = item?.prazo ?? null;
+  const acoesPrioritarias = (sugestao?.acoesPrioritarias ?? []).filter(
+    (acao) => !prazoDaLista || acao.tipo !== "transferir_full"
+  );
+  const statusDoCabecalho = item?.statusGeral ?? sugestao?.statusGeral ?? null;
+
   const getStatusBadge = (status: "ok" | "atencao" | "critico") => {
     switch (status) {
       case "critico":
@@ -244,16 +254,16 @@ export function ReplenishmentDetailModal({
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto p-0 gap-0">
-        <div className="sticky top-0 z-10 backdrop-blur-md bg-card/90 border-b border-border rounded-t-card">
+        <div className="sticky top-0 z-20 backdrop-blur-md bg-card/90 border-b border-border rounded-t-card">
           <DialogHeader className="p-6 pb-4">
-            <div className="flex items-start justify-between">
-              <div>
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
                 <DialogTitle className="flex items-center gap-2 text-xl font-bold text-foreground">
                   <Package className="h-5 w-5 text-primary" />
                   Análise detalhada de reposição
                 </DialogTitle>
                 <DialogDescription className="text-muted-foreground mt-2">
-                  {produto && (
+                  {produto ? (
                     <>
                       <span className="font-semibold text-foreground">
                         {produto.nome}
@@ -261,10 +271,20 @@ export function ReplenishmentDetailModal({
                       <br />
                       SKU: {produto.sku} • Custo: {formatCurrency(produto.custoMedio)}
                     </>
+                  ) : (
+                    item && (
+                      <>
+                        <span className="font-semibold text-foreground">
+                          {item.produtoNome}
+                        </span>
+                        <br />
+                        SKU: {item.sku}
+                      </>
+                    )
                   )}
                 </DialogDescription>
               </div>
-              {sugestao && getStatusBadge(sugestao.statusGeral)}
+              {statusDoCabecalho && getStatusBadge(statusDoCabecalho)}
             </div>
           </DialogHeader>
         </div>
@@ -272,21 +292,22 @@ export function ReplenishmentDetailModal({
         <div className="p-6">
           <Tabs defaultValue="analise" className="w-full">
             <TabsList className="grid w-full grid-cols-3 mb-6">
-              <TabsTrigger value="analise" className="gap-1.5">
-                <BarChart3 className="h-4 w-4" />
+              <TabsTrigger value="analise" className="gap-1.5 px-1.5 text-xs sm:px-3 sm:text-sm">
+                <BarChart3 className="hidden h-4 w-4 sm:block" />
                 Análise
               </TabsTrigger>
-              <TabsTrigger value="configuracao" className="gap-1.5">
-                <Settings className="h-4 w-4" />
+              <TabsTrigger value="configuracao" className="gap-1.5 px-1.5 text-xs sm:px-3 sm:text-sm">
+                <Settings className="hidden h-4 w-4 sm:block" />
                 Configuração
               </TabsTrigger>
-              <TabsTrigger value="detalhes" className="gap-1.5">
-                <Package className="h-4 w-4" />
+              <TabsTrigger value="detalhes" className="gap-1.5 px-1.5 text-xs sm:px-3 sm:text-sm">
+                <Package className="hidden h-4 w-4 sm:block" />
                 Detalhes
               </TabsTrigger>
             </TabsList>
 
             <TabsContent value="analise" className="space-y-6">
+              {item && <PrazoDoProduto item={item} />}
               {calculando ? (
                 <div className="flex items-center justify-center py-12">
                   <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -361,7 +382,7 @@ export function ReplenishmentDetailModal({
                     </Card>
                   </div>
 
-                  {sugestao.acoesPrioritarias.length > 0 && (
+                  {acoesPrioritarias.length > 0 && (
                     <Card className="border-primary/30">
                       <CardHeader>
                         <CardTitle className="flex items-center gap-2 text-lg">
@@ -370,10 +391,10 @@ export function ReplenishmentDetailModal({
                         </CardTitle>
                       </CardHeader>
                       <CardContent className="space-y-3">
-                        {sugestao.acoesPrioritarias.map((acao, index) => (
+                        {acoesPrioritarias.map((acao, index) => (
                           <div
                             key={index}
-                            className={`flex items-center justify-between p-4 rounded-lg border-2 ${
+                            className={`flex flex-wrap items-center justify-between gap-3 p-4 rounded-lg border-2 ${
                               acao.prioridade === "alta"
                                 ? "bg-destructive/10 border-destructive/30"
                                 : acao.prioridade === "media"
@@ -381,7 +402,7 @@ export function ReplenishmentDetailModal({
                                 : "bg-success/10 border-success/30"
                             }`}
                           >
-                            <div className="flex items-center gap-4 flex-1">
+                            <div className="flex flex-1 flex-wrap items-center gap-3 sm:gap-4">
                               <div
                                 className={`flex items-center justify-center w-10 h-10 rounded-full font-bold text-lg ${
                                   acao.prioridade === "alta"
@@ -393,7 +414,7 @@ export function ReplenishmentDetailModal({
                               >
                                 {index + 1}
                               </div>
-                              <div className="flex-1">
+                              <div className="min-w-[8rem] flex-1">
                                 <p className="font-semibold text-foreground">
                                   {acao.tipo === "transferir_full" ? (
                                     <>
@@ -410,7 +431,7 @@ export function ReplenishmentDetailModal({
                                 <p className="text-sm text-muted-foreground mt-1">
                                   {acao.origem} → {acao.destino}
                                 </p>
-                                <div className="flex items-center gap-3 mt-2">
+                                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2">
                                   <span className="flex items-center gap-1 text-xs text-muted-foreground">
                                     <Clock className="h-3 w-3" />
                                     Prazo: {acao.prazo}
@@ -444,7 +465,7 @@ export function ReplenishmentDetailModal({
                             </div>
                             <Button
                               size="sm"
-                              className={`ml-3 ${
+                              className={`${
                                 acao.tipo === "transferir_full"
                                   ? "bg-info text-info-foreground hover:bg-info/90"
                                   : "bg-warning text-warning-foreground hover:bg-warning/90"
@@ -462,7 +483,7 @@ export function ReplenishmentDetailModal({
                   )}
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {sugestao.reposicaoFull && (
+                    {sugestao.reposicaoFull && !prazoDaLista && (
                       <Card className="border-info/30">
                         <CardHeader className="bg-info/10">
                           <CardTitle className="flex items-center justify-between text-sm">
@@ -522,19 +543,23 @@ export function ReplenishmentDetailModal({
                             </p>
                           </div>
                         </div>
-                        <div className="pt-2 border-t">
-                          <p className="text-sm text-foreground">
-                            {sugestao.reposicaoLocal.mensagem}
-                          </p>
-                        </div>
+                        {(!prazoDaLista || sugestao.reposicaoLocal.quantidadeParaFull === 0) && (
+                          <div className="pt-2 border-t">
+                            <p className="text-sm text-foreground">
+                              {sugestao.reposicaoLocal.mensagem}
+                            </p>
+                          </div>
+                        )}
                       </CardContent>
                     </Card>
                   </div>
                 </div>
               ) : (
-                <div className="text-center py-8 text-muted-foreground">
-                  Nenhuma análise disponível
-                </div>
+                !item && (
+                  <div className="text-center py-8 text-muted-foreground">
+                    Nenhuma análise disponível
+                  </div>
+                )
               )}
             </TabsContent>
 
@@ -554,7 +579,7 @@ export function ReplenishmentDetailModal({
                         setConfig({ ...config, analysisPeriodDays: 30 });
                         setTimeout(calcularSugestao, 100);
                       }}
-                      className={`px-6 py-4 rounded-lg font-semibold text-lg transition-all ${
+                      className={`px-1 py-3 text-base sm:px-6 sm:py-4 sm:text-lg rounded-lg font-semibold transition-all ${
                         config.analysisPeriodDays === 30
                           ? "bg-primary text-primary-foreground"
                           : "bg-muted text-foreground border-2 border-input hover:border-primary/50"
@@ -568,7 +593,7 @@ export function ReplenishmentDetailModal({
                         setConfig({ ...config, analysisPeriodDays: 60 });
                         setTimeout(calcularSugestao, 100);
                       }}
-                      className={`px-6 py-4 rounded-lg font-semibold text-lg transition-all ${
+                      className={`px-1 py-3 text-base sm:px-6 sm:py-4 sm:text-lg rounded-lg font-semibold transition-all ${
                         config.analysisPeriodDays === 60
                           ? "bg-primary text-primary-foreground"
                           : "bg-muted text-foreground border-2 border-input hover:border-primary/50"
@@ -582,7 +607,7 @@ export function ReplenishmentDetailModal({
                         setConfig({ ...config, analysisPeriodDays: 90 });
                         setTimeout(calcularSugestao, 100);
                       }}
-                      className={`px-6 py-4 rounded-lg font-semibold text-lg transition-all ${
+                      className={`px-1 py-3 text-base sm:px-6 sm:py-4 sm:text-lg rounded-lg font-semibold transition-all ${
                         config.analysisPeriodDays === 90
                           ? "bg-primary text-primary-foreground"
                           : "bg-muted text-foreground border-2 border-input hover:border-primary/50"
@@ -636,6 +661,11 @@ export function ReplenishmentDetailModal({
                           })
                         }
                       />
+                      <p className="text-xs text-muted-foreground">
+                        Soma no prazo do fornecedor quando o produto vende pelo
+                        Full. A cobertura do Full é da loja, 30 dias por padrão,
+                        e fica em Ajustes.
+                      </p>
                     </div>
 
                     <div className="space-y-2">
@@ -731,7 +761,7 @@ export function ReplenishmentDetailModal({
           </Tabs>
         </div>
 
-        <div className="sticky bottom-0 backdrop-blur-md bg-card/90 border-t border-border p-6 rounded-b-card">
+        <div className="sticky bottom-0 z-20 backdrop-blur-md bg-card/90 border-t border-border p-6 rounded-b-card">
           <DialogFooter className="flex items-center justify-between">
             <Button variant="outline" onClick={onClose}>
               Fechar

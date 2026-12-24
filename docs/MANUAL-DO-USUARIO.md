@@ -219,9 +219,27 @@ Cada produto tem um estado: **novo** (cadastrado há menos de 30 dias), **ativo*
 
 `/reposicao` sugere quanto comprar de cada produto, com base na venda real dos últimos dias (incluindo saída manual e venda de kit explodida nos componentes) e no estoque disponível (local + Full + pedidos de compra já em aberto). "Gerar pedidos" monta rascunhos de pedido de compra agrupados pelo fornecedor principal de cada produto.
 
+**Agir até.** Cada produto que vende ganha uma data limite, com a ação e a consequência: "agendar envio até quinta, 07/01, senão zera no Full a partir de sábado, 16/01" ou "comprar até quarta, 23/12, senão fica sem estoque a partir de sexta, 01/01". A lista vem em ordem de data, e o filtro separa atrasado, agir hoje, esta semana e em dia. No detalhe do produto, a linha do tempo mostra hoje, agendar até, despachar até, disponível até e o dia em que acaba.
+
+- A venda por dia é separada: o que sai pelo Full e o que sai do galpão. O estoque do Full dura conforme a venda do Full, não a venda total.
+- A data do envio sai dos prazos da sua loja, em Ajustes: dias para conseguir agenda, transporte, recebimento pelo Mercado Livre, folga e os dias da semana em que você despacha. O padrão é 2, 1, 3 e 2 dias, de segunda a sábado.
+- A quantidade do envio é o que falta para o Full ter 30 dias de venda no dia da chegada (dá para mudar em Ajustes), sem tirar do galpão o que ele mesmo vende até a próxima compra chegar nem o estoque de segurança.
+- Quando o galpão não tem o que mandar, o produto ganha também a data de compra, que vem antes.
+- Com menos de 5 unidades vendidas em 30 dias a data aparece como aproximada e nunca vira urgente. Sem venda não há data limite.
+- No atrasado, a tela diz quantos dias o produto fica sem estoque mesmo agindo hoje e quanto deixa de vender.
+- "Em transferência entre armazéns do ML" é estoque seu que o Mercado Livre está mudando de centro. Não é a sua carga a caminho.
+
+**Quadro Reposição e envios.** Com o Beto ligado na Equipe IA, ele mantém um quadro em Operação com quatro colunas: Para fazer, Marcado, A caminho e Chegou. Cada envio ao Full é um cartão só, com a data limite no prazo, os produtos como lista e o que também vale incluir na mesma viagem. Todo dia às 7h ele refaz a conta: se a data mudou, atualiza o prazo e deixa um comentário dizendo por quê.
+
+- O Skubo não cria o envio nem agenda no Mercado Livre: isso é feito por você no painel do Mercado Livre. Depois, mova o cartão para **Marcado** (ele pergunta para que dia ficou) ou use **Agendei** na página do envio. Quando a carga sair, mova para **A caminho** ou use **Despachei**.
+- Se a data marcada faz a carga chegar depois que o produto zera, o Beto avisa na hora, com os dias sem estoque e o que dá para fazer.
+- O Beto percebe sozinho quando o estoque sobe no Full e leva o cartão para **Chegou**, dizendo o que chegou, o que faltou e quantos dias levou. Depois de 3 envios fechados, ele passa a usar os prazos reais da sua loja.
+- O cartão de compra ("Comprar até 23/12 de Fornecedor") fica no mesmo quadro: vai para Marcado quando o pedido de compra é feito e para Chegou quando é recebido.
+- Se você arquivar o quadro, os cartões passam para o quadro padrão com a etiqueta Reposição.
+
 ## Ajustes
 
-Uma tela só (`/ajustes`) pra conta, loja e marca, impostos e faturamento, prazo padrão de reposição, status das integrações, link pro Financeiro e aparência (tema claro/escuro).
+Uma tela só (`/ajustes`) pra conta, loja e marca, impostos e faturamento, prazo padrão de reposição, prazos do envio ao Full (agenda, transporte, recebimento, folga, cobertura alvo, dias de despacho e modo de envio, com um exemplo que muda enquanto você digita), status das integrações, link pro Financeiro e aparência (tema claro/escuro).
 
 ## Celular
 

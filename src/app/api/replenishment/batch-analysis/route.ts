@@ -3,17 +3,23 @@ import { verifyUserAtivo } from "@/helpers/verifyUserAtivo";
 import { podeVer, permissaoErrorResponse } from "@/lib/permissoes";
 import { calcularReposicaoConta } from "@/services/reposicaoService";
 import { registrarEvento } from "@/modules/clientes/eventos";
+import { diaDe } from "@/modules/reposicao/dominio/dias";
+import { enviosAbertosPorProduto } from "@/modules/reposicao/envios";
+import { descreverPrazo } from "@/modules/reposicao/dominio/textos";
 
 export async function GET(request: NextRequest) {
   try {
     const user = await verifyUserAtivo(request);
     const verCusto = podeVer(user.role, "VER_CUSTO");
 
-    const { sugestoes, parcial } = await calcularReposicaoConta(user.contaId);
+    const agora = new Date();
+    const hoje = diaDe(agora);
+    const { sugestoes, parcial } = await calcularReposicaoConta(user.contaId, agora);
+    const envioPorProduto = await enviosAbertosPorProduto(user.contaId);
     await registrarEvento(user.contaId, "PRIMEIRA_REPOSICAO_VISTA", { userId: user.id });
 
     const results = sugestoes
-      .filter((s) => s.status === "critico" || s.status === "atencao")
+      .filter((s) => s.status === "critico" || s.status === "atencao" || Boolean(s.prazo?.agirAte))
       .map((s) => {
         const custoTotalCompraReais =
           verCusto && s.custoTotalCompra ? s.custoTotalCompra / 100 : 0;
@@ -78,10 +84,27 @@ export async function GET(request: NextRequest) {
           custoIndefinido: s.custoIndefinido,
           fornecedorPrincipalId: s.fornecedorPrincipalId,
           fornecedorPrincipalNome: s.fornecedorPrincipalNome,
+          vendaDiaFull: parseFloat((s.vendaDiaFull ?? 0).toFixed(2)),
+          vendaDiaGalpao: parseFloat((s.vendaDiaGalpao ?? 0).toFixed(2)),
+          prazo: s.prazo
+            ? {
+                ...descreverPrazo(s.prazo, hoje),
+                rupturaFull: s.prazo.rupturaFull,
+                rupturaGalpao: s.prazo.rupturaGalpao,
+                envio: s.prazo.envio
+                  ? { agendarAte: s.prazo.envio.agendarAte, despacharAte: s.prazo.envio.despacharAte, disponivelAte: s.prazo.envio.disponivelAte, ruptura: s.prazo.envio.ruptura, quantidade: s.prazo.envio.quantidade, faltaNoGalpao: s.prazo.envio.faltaNoGalpao }
+                  : null,
+                compra: s.prazo.compra ? { comprarAte: s.prazo.compra.comprarAte, motivo: s.prazo.compra.motivo, ruptura: s.prazo.compra.ruptura, unidadesEmFalta: s.prazo.compra.unidadesEmFalta } : null,
+              }
+            : null,
+          envioAberto: envioPorProduto.get(s.produtoId) ?? null,
         };
       });
 
     results.sort((a, b) => {
+      const limiteA = a.prazo?.agirAte ?? "9999-12-31";
+      const limiteB = b.prazo?.agirAte ?? "9999-12-31";
+      if (limiteA !== limiteB) return limiteA.localeCompare(limiteB);
       const prioridadeOrdem = { critico: 1, atencao: 2, ok: 3 };
       if (a.statusGeral !== b.statusGeral) {
         return prioridadeOrdem[a.statusGeral] - prioridadeOrdem[b.statusGeral];
@@ -100,6 +123,10 @@ export async function GET(request: NextRequest) {
           acc.custoTotalAtencao += r.custoTotalReposicao;
         }
         acc.custoTotalGeral += r.custoTotalReposicao;
+        if (r.prazo?.situacao === "ATRASADO") acc.atrasados++;
+        else if (r.prazo?.situacao === "AGIR_HOJE") acc.agirHoje++;
+        else if (r.prazo?.situacao === "ESTA_SEMANA") acc.estaSemana++;
+        else if (r.prazo?.situacao === "EM_DIA") acc.emDia++;
         return acc;
       },
       {
@@ -107,6 +134,10 @@ export async function GET(request: NextRequest) {
         critico: 0,
         atencao: 0,
         ok: 0,
+        atrasados: 0,
+        agirHoje: 0,
+        estaSemana: 0,
+        emDia: 0,
         custoTotalCritico: 0,
         custoTotalAtencao: 0,
         custoTotalGeral: 0,
@@ -118,6 +149,7 @@ export async function GET(request: NextRequest) {
       results,
       summary,
       parcial,
+      hoje,
     });
   } catch (error) {
     const respostaAcesso = permissaoErrorResponse(error);

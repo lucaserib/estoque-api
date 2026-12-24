@@ -351,3 +351,46 @@ describe("calcularSugestaoReposicao — kits (Ciclo 12)", () => {
     expect(com.quantidadeSugeridaCompraUnidades).toBeLessThan(sem.quantidadeSugeridaCompraUnidades);
   });
 });
+
+describe("calcularSugestaoReposicao, data limite (Ciclo 27)", () => {
+  const janelaDe30 = { avgDeliveryDays: 7, fullReleaseDays: 3, safetyStock: 0, minCoverageDays: 30, analysisPeriodDays: 30 };
+
+  it("a cobertura do Full divide o estoque do Full pela venda do Full, não pela venda total", () => {
+    const resultado = calcularSugestaoReposicao(
+      dadosBase({ temAnuncioFull: true, estoqueFullDisponivel: 60, vendas30Dias: 300, vendasPeriodoAnteriorDias: 0, vendaDiaFull: 2, config: janelaDe30 })
+    );
+    expect(resultado.demandaDiaria).toBe(10);
+    expect(resultado.coberturaDiasFull).toBe(30);
+  });
+
+  it("a ruptura prevista sai do dia recebido e respeita a data de cada chegada", () => {
+    const dados = dadosBase({ estoqueLocal: 100, vendas30Dias: 300, vendasPeriodoAnteriorDias: 0, config: janelaDe30 });
+    expect(calcularSugestaoReposicao({ ...dados, hoje: "2026-12-22" }).dataRupturaPrevista).toBe("2027-01-01");
+    expect(calcularSugestaoReposicao({ ...dados, hoje: "2026-12-22", chegadas: [{ dia: "2026-12-28", unidades: 50 }] }).dataRupturaPrevista).toBe("2027-01-06");
+    expect(calcularSugestaoReposicao(dados).dataRupturaPrevista).toBeNull();
+  });
+
+  it("o alvo de cobertura do Full não é mais o tempo de liberação", () => {
+    const dados = dadosBase({ temAnuncioFull: true, estoqueLocal: 1000, vendas30Dias: 300, vendasPeriodoAnteriorDias: 0, config: janelaDe30 });
+    expect(calcularSugestaoReposicao(dados).quantidadeSugeridaEnvioFull).toBe(300);
+    expect(calcularSugestaoReposicao({ ...dados, coberturaFullDias: 45 }).quantidadeSugeridaEnvioFull).toBe(450);
+  });
+
+  it("com a data limite calculada, a quantidade do envio vem dela", () => {
+    const dados = dadosBase({ temAnuncioFull: true, estoqueLocal: 1000, vendas30Dias: 300, vendasPeriodoAnteriorDias: 0, config: janelaDe30 });
+    expect(calcularSugestaoReposicao({ ...dados, prazo: null }).quantidadeSugeridaEnvioFull).toBe(0);
+  });
+
+  it("compra com data limite nesta semana vira sugestão e atenção, mesmo acima do ponto de pedido de antes", () => {
+    const dados = dadosBase({ estoqueLocal: 100, vendas30Dias: 300, vendasPeriodoAnteriorDias: 0, config: { ...janelaDe30, safetyStock: 10 } });
+    const semPrazo = calcularSugestaoReposicao(dados);
+    expect(semPrazo).toMatchObject({ pontoPedido: 80, quantidadeSugeridaCompraUnidades: 0, status: "ok" });
+
+    const compra = { comprarAte: "2026-12-23", motivo: "RUPTURA_NO_GALPAO" as const, ruptura: "2027-01-01", unidadesEmFalta: 0, situacao: "AGIR_HOJE" as const, confianca: "FIRME" as const, atraso: null };
+    const prazo = { vendaDiaFull: 0, vendaDiaGalpao: 10, rupturaFull: null, rupturaGalpao: "2027-01-01", envio: null, compra, acao: "COMPRAR" as const, agirAte: "2026-12-23", situacao: "AGIR_HOJE" as const, confianca: "FIRME" as const, motivoDaConfianca: null, linhaDoTempo: [] };
+    expect(calcularSugestaoReposicao({ ...dados, prazo })).toMatchObject({ quantidadeSugeridaCompraUnidades: 210, status: "atencao" });
+    expect(calcularSugestaoReposicao({ ...dados, prazo: { ...prazo, compra: { ...compra, motivo: "ENVIO_AO_FULL", unidadesEmFalta: 336 } } }).quantidadeSugeridaCompraUnidades).toBe(336);
+    expect(calcularSugestaoReposicao({ ...dados, prazo: { ...prazo, compra: { ...compra, situacao: "EM_DIA" } } })).toMatchObject({ quantidadeSugeridaCompraUnidades: 0, status: "ok" });
+    expect(calcularSugestaoReposicao({ ...dados, prazo: { ...prazo, compra: { ...compra, confianca: "APROXIMADA", situacao: "ESTA_SEMANA" } } })).toMatchObject({ quantidadeSugeridaCompraUnidades: 0, status: "ok" });
+  });
+});

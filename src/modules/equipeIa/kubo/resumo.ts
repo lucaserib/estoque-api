@@ -14,6 +14,8 @@ import type { ResultadoTrabalho } from "../fila";
 import { inicioDoDiaSp } from "../orcamento";
 import { planoDaConta } from "../plano";
 import { mediana } from "../diagnostico/volume";
+import { prazosAbertos } from "@/modules/reposicao/envios";
+import { quadroDeReposicaoAtual } from "@/modules/reposicao/quadro";
 
 const DIA_MS = 24 * 60 * 60 * 1000;
 export const VERSAO_PROMPT_RESUMO = "resumo-2026-12-08";
@@ -22,6 +24,7 @@ export interface NumerosDoDia {
   respondidas: number;
   medianaMinutos: number | null;
   esperando: number;
+  prazosAteAmanha: number;
   pedidos: number;
   faturamentoCentavos: number;
   sobraCentavos: number | null;
@@ -33,22 +36,29 @@ function reais(centavos: number): string {
 }
 
 export async function numerosDoDia(contaId: string, desde: Date, ate: Date): Promise<NumerosDoDia> {
-  const [respondidas, perguntas, esperando, urgente, indicadores] = await Promise.all([
+  const [respondidas, perguntas, esperando, urgente, indicadores, prazos, quadro] = await Promise.all([
     prisma.propostaEquipeIa.count({ where: { contaId, tipoAcao: { in: ["RESPONDER_PERGUNTA", "RESPONDER_MENSAGEM"] }, status: { in: ["EXECUTADA", "SIMULADA"] }, executadaEm: { gte: desde, lt: ate } } }),
     prisma.perguntaMl.findMany({ where: { contaId, respondidaPeloSkubo: true, respondidaEm: { gte: desde, lt: ate } }, select: { criadaNoMlEm: true, respondidaEm: true } }),
     prisma.propostaEquipeIa.count({ where: { contaId, status: "ABERTA" } }),
     prisma.propostaEquipeIa.findFirst({ where: { contaId, status: "ABERTA" }, orderBy: [{ expiraEm: "asc" }, { createdAt: "asc" }], select: { id: true, titulo: true } }),
     calcularIndicadores(contaId, desde, new Date(ate.getTime() - 1)).catch(() => null),
+    prazosAbertos(contaId, ate, 1).catch(() => []),
+    quadroDeReposicaoAtual(contaId).catch(() => null),
   ]);
   const minutos = perguntas.filter((p) => p.respondidaEm).map((p) => (p.respondidaEm!.getTime() - p.criadaNoMlEm.getTime()) / 60_000);
   return {
     respondidas,
     medianaMinutos: mediana(minutos),
     esperando,
+    prazosAteAmanha: prazos.length,
     pedidos: indicadores?.pedidos ?? 0,
     faturamentoCentavos: indicadores?.faturamento ?? 0,
     sobraCentavos: indicadores && indicadores.vendas ? indicadores.margemContribuicao : null,
-    acao: urgente ? { rotulo: "Ver o que espera você", link: `/equipe-ia/aprovacoes?proposta=${urgente.id}` } : null,
+    acao: urgente
+      ? { rotulo: "Ver o que espera você", link: `/equipe-ia/aprovacoes?proposta=${urgente.id}` }
+      : prazos.length > 0
+        ? { rotulo: "Abrir o quadro de reposição", link: quadro ? `/operacao/quadros/${quadro.id}` : "/operacao/quadros" }
+        : null,
   };
 }
 
@@ -66,6 +76,9 @@ export function textoDoResumoPorCodigo(numeros: NumerosDoDia, comCusto: boolean)
   partes.push(numeros.respondidas > 0 ? `A equipe respondeu ${numeros.respondidas} ${numeros.respondidas === 1 ? "pergunta" : "perguntas"}.` : "A equipe não respondeu pergunta ontem.");
   if (numeros.medianaMinutos !== null) partes.push(`Tempo mediano até a resposta: ${Math.round(numeros.medianaMinutos)} min.`);
   partes.push(numeros.esperando > 0 ? `${numeros.esperando} ${numeros.esperando === 1 ? "coisa espera" : "coisas esperam"} por você.` : "Nada parado esperando você.");
+  if (numeros.prazosAteAmanha > 0) {
+    partes.push(numeros.prazosAteAmanha === 1 ? "1 prazo de reposição vence até amanhã." : `${numeros.prazosAteAmanha} prazos de reposição vencem até amanhã.`);
+  }
   return partes.join(" ");
 }
 

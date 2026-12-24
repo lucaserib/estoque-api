@@ -20,6 +20,7 @@ function comentarioDto(
     id: string;
     corpo: string;
     autorId: string | null;
+    agenteEquipe: string | null;
     createdAt: Date;
     editadoEm: Date | null;
     autor: { id: string; name: string | null; email: string; image: string | null } | null;
@@ -29,6 +30,7 @@ function comentarioDto(
     id: comentario.id,
     corpo: comentario.corpo,
     autor: pessoa(comentario.autor),
+    agente: comentario.agenteEquipe,
     criadoEm: comentario.createdAt.toISOString(),
     editadoEm: comentario.editadoEm?.toISOString() ?? null,
     podeEditar: contexto.podeEditar && comentario.autorId === contexto.userId,
@@ -40,6 +42,7 @@ const comentarioSelect = {
   id: true,
   corpo: true,
   autorId: true,
+  agenteEquipe: true,
   createdAt: true,
   editadoEm: true,
   autor: { select: pessoaSelect },

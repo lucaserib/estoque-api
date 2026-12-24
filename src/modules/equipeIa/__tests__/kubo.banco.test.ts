@@ -161,8 +161,10 @@ describe.skipIf(!URL_BANCO)("Kubo gerente no Postgres, com IA falsa", () => {
   });
 
   it("o texto do resumo por código não traz custo para quem não vê custo", () => {
-    const numeros = { respondidas: 3, medianaMinutos: 4, esperando: 1, pedidos: 5, faturamentoCentavos: 25_000, sobraCentavos: 4_120, acao: null };
+    const numeros = { respondidas: 3, medianaMinutos: 4, esperando: 1, prazosAteAmanha: 2, pedidos: 5, faturamentoCentavos: 25_000, sobraCentavos: 4_120, acao: null };
     expect(resumo.textoDoResumoPorCodigo(numeros, false)).not.toContain("41,20");
     expect(resumo.textoDoResumoPorCodigo(numeros, true)).toContain("41,20");
+    expect(resumo.textoDoResumoPorCodigo(numeros, false)).toContain("2 prazos de reposição vencem até amanhã.");
+    expect(resumo.textoDoResumoPorCodigo({ ...numeros, prazosAteAmanha: 0 }, false)).not.toContain("reposição");
   });
 });

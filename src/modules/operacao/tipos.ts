@@ -74,6 +74,7 @@ export interface ComentarioDto {
   id: string;
   corpo: string;
   autor: PessoaResumo | null;
+  agente: string | null;
   criadoEm: string;
   editadoEm: string | null;
   podeEditar: boolean;

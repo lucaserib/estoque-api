@@ -71,7 +71,7 @@ export async function montarAgenda(contaId: string, podeConfigurar: boolean, ref
     prisma.rotinaAgente.findMany({ where: { contaId, ativa: true }, orderBy: [{ horaMin: "asc" }, { titulo: "asc" }] }),
     prisma.trabalhoEquipeIa.findMany({ where: { contaId, origem: "ROTINA", createdAt: { gte: desde, lte: ate } }, select: { agente: true, tipo: true, status: true, createdAt: true, instrucao: true } }),
     prisma.tarefa.findMany({
-      where: { contaId, origem: "EQUIPE_IA", OR: [{ concluidaEm: null }, { concluidaEm: { gte: desde } }] },
+      where: { contaId, origem: "EQUIPE_IA", arquivadaEm: null, OR: [{ concluidaEm: null }, { concluidaEm: { gte: desde } }] },
       orderBy: [{ concluidaEm: { sort: "asc", nulls: "first" } }, { prazo: { sort: "asc", nulls: "last" } }],
       take: 20,
       select: { id: true, titulo: true, agenteEquipe: true, prazo: true, concluidaEm: true, responsavel: { select: { name: true, email: true } } },

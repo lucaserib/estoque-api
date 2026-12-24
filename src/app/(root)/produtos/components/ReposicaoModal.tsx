@@ -754,17 +754,17 @@ export function ReposicaoModal({
               </div>
               <div>
                 <p className="font-medium text-foreground">
-                  Reposição Full (Transferência):
+                  Envio ao Full:
                 </p>
                 <ul className="list-disc list-inside space-y-0.5 ml-2">
                   <li>
-                    Considera tempo de liberação após coleta (~
-                    {config.fullReleaseDays} dias)
+                    A quantidade é o que falta para o Full ter a cobertura alvo da loja (30 dias por
+                    padrão, em Ajustes) no dia em que a carga chega
                   </li>
                   <li>
-                    Verifica se há estoque local suficiente para transferir
+                    O galpão só cede o que sobra depois do que ele mesmo vende e do estoque de segurança
                   </li>
-                  <li>Mais rápido: produtos chegam ao Full em poucos dias</li>
+                  <li>A data limite para agendar aparece na Reposição, na coluna Agir até</li>
                 </ul>
               </div>
               <div>

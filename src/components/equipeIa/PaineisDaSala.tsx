@@ -64,7 +64,7 @@ export function ItemDaProposta({ proposta, cor }: { proposta: PropostaPublica; c
       </p>
       <p className="mt-1 line-clamp-3 text-sm text-muted-foreground">
         {proposta.tipoAcao === "PEDIDO_PARA_PESSOA"
-          ? `Pedido da ${proposta.agenteNome}: ${proposta.motivo}`
+          ? `Pedido de ${proposta.agenteNome}: ${proposta.motivo}`
           : proposta.texto
             ? `${proposta.agenteNome}: ${proposta.texto}`
             : `${proposta.agenteNome}: ${proposta.risco ?? "Ficou para você responder."}`}
@@ -105,6 +105,11 @@ export function ItemDaProposta({ proposta, cor }: { proposta: PropostaPublica; c
           ) : (
             <Link href={`/equipe-ia/aprovacoes?proposta=${proposta.id}`} className="inline-flex min-h-[40px] items-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground">
               {proposta.tipoAcao === "PEDIDO_PARA_PESSOA" ? "Ver pedido" : proposta.texto ? "Ver" : "Responder"}
+            </Link>
+          )}
+          {proposta.href && (
+            <Link href={proposta.href} data-abrir-envio className="inline-flex min-h-[40px] items-center rounded-lg border border-input bg-card px-4 text-sm font-semibold text-foreground hover:bg-muted">
+              Abrir o envio
             </Link>
           )}
           {proposta.podeAprovar && proposta.tipoAcao !== "PEDIDO_PARA_PESSOA" && (

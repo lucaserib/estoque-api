@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { MessageSquare, X } from "lucide-react";
+import { PrazosDoBeto } from "@/components/reposicao/PrazosDoBeto";
 import type { AgenteNaSala, PropostaPublica } from "@/modules/equipeIa/sala";
 import type { CaminhoDoErro } from "./cena/estados";
 import { FormaDoEstado, TEXTO_DO_ESTADO } from "./EstadoDoAgente";
@@ -82,6 +83,8 @@ export function PainelAgente({ agente, podeConfigurar, aoFechar, embutido = fals
           </ul>
         )}
       </div>
+
+      {agente.id === "beto" && <PrazosDoBeto />}
 
       <p className="mt-4 text-sm text-foreground">{agente.faz}</p>
 

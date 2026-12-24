@@ -53,4 +53,17 @@ describe("proposta como a tela recebe", () => {
   it("resposta avisa que não tem desfazer", () => {
     expect(propostaPublica(BASE, {}, "ADMIN", true).semDesfazer).toBe(true);
   });
+
+  it("o pedido para a pessoa leva o caminho interno do envio, com ou sem VER_CUSTO", () => {
+    const pedido: PropostaEquipeIa = { ...BASE, agente: "beto", tipoAcao: "PEDIDO_PARA_PESSOA", depois: { texto: null, href: "/reposicao/envios/e1" } };
+    expect(propostaPublica(pedido, {}, "ADMIN", true).href).toBe("/reposicao/envios/e1");
+    expect(propostaPublica(pedido, {}, "VENDAS", false).href).toBe("/reposicao/envios/e1");
+    expect(propostaPublica(BASE, {}, "ADMIN", true).href).toBeNull();
+  });
+
+  it("endereço de fora, com duas barras ou que não é texto nunca vira link", () => {
+    for (const href of ["https://fora.example/x", "//fora.example/x", "/\\fora.example/x", "reposicao/envios/e1", "javascript:alert(1)", "", 7, null, { caminho: "/x" }]) {
+      expect(propostaPublica({ ...BASE, depois: { texto: null, href } }, {}, "ADMIN", true).href).toBeNull();
+    }
+  });
 });
